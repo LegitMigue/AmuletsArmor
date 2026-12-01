@@ -20,3 +20,5 @@ Build/Windows/VC2013/**/*.user
 error.log
 character_dump.json
 spec/
+# Visual Studio
+.vs/

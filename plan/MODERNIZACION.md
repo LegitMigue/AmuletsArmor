@@ -1,0 +1,44 @@
+# Plan de modernización de Amulets & Armor
+
+Investigación del 2 de diciembre de 2026.
+
+## Por qué este fork
+Hay seis proyectos relacionados con el juego:
+
+| Proyecto | Tecnología | Último commit | Estado |
+| --- | --- | --- | --- |
+| ExiguusEntertainment/AAUnreal | Unreal Engine 5.6 | 30 nov 2026 | Remaster del programador original; incompleto, sin multijugador |
+| amigagfosports/amigaamuletsarmor | AmigaOS 3.x | 20 nov 2026 | Port retro |
+| lebbe/AmuletsArmorWebPortal | Emscripten | 12 oct 2026 | Versión en el navegador |
+| ExiguusEntertainment/AmuletsArmor (master) | C99, CMake, SDL 1.2 | 20 sep 2026 | **Base de este fork** |
+| ChrisBushman/AmuletsArmor + Bundle | C, SDL 1.2, render RAVE | 16 ago 2026 | Plataformas retro (Win9x, Mac PPC, IRIX) |
+| Web oficial (amuletsandarmor.com) | Binarios DOS/Windows | 2016 (v1.5.3a) | Versión antigua |
+
+Se eligió un source port propio en C en lugar de sumarse a AAUnreal por cuatro motivos: el proyecto es de Migue, el ciclo de compilar y probar dura segundos, la licencia GPLv3 está clara y es fiel al original.
+
+Ramas antiguas del repo oficial que sirven de referencia (llevan paradas desde 2013–2015): `HighResExperiment` (alta resolución, fijada en tiempo de compilación), `OpenGLEngine` y `CommunityEdition` (scripts en Lua).
+
+## Fases
+Cada fase termina con el juego jugable y una "puerta" que hay que superar antes de pasar a la siguiente.
+
+0. **Compilar tal cual.** Windows 11 con CMake, MSVC y vcpkg, en 64 bits. Corregir lo que falle sin tocar la jugabilidad.
+   Puerta: arranca, se juega una misión y carga partidas guardadas.
+1. **Capa de plataforma en SDL3.** Sustituir SDL 1.2 para tener ventana redimensionable, pantalla completa, escalado nítido, vsync y ratón relativo.
+   Puerta: la jugabilidad es la misma que en la fase 0 y las partidas siguen siendo compatibles.
+2. **Resolución alta y panorámico.** Render 3D interno a más de 320x200, HUD escalado, formato 16:9 y campo de visión ajustable.
+   Puerta: 1080p fluido y sin fallos visuales en la campaña.
+3. **Controles y comodidad.** Mando con SDL3, remapeo de teclas, guardado rápido y opciones en el menú en lugar de editar CONFIG.INI.
+   Puerta: la campaña se puede jugar entera solo con mando.
+4. **Red y distribución.** Multijugador fiable sobre UDP, servidor dedicado (ver ExiguusEntertainment/AAServer) y builds de Windows y Linux con GitHub Actions.
+   Puerta: 2 a 4 jugadores por internet sin desincronizarse.
+5. **Extras opcionales.** Renderer OpenGL o Vulkan, filtrado de texturas, música en OGG y soporte para mapas de la comunidad.
+
+Las fases 0 a 2 son el núcleo. A partir de la 3, el orden es libre.
+
+## Riesgos
+- **Licencia:** el código es GPLv3, así que si se distribuyen binarios hay que publicar también el código. Los datos del juego son freeware de la web oficial; revisa sus condiciones antes de empaquetarlos.
+- **Red:** es lockstep con IPX emulado sobre UDP. Cualquier cambio de temporización o del bucle principal puede desincronizar las partidas.
+- **Código de 1997:** tiene mucho estado global, tipos de 16 y 32 bits y algo de ensamblador. Compilar en 64 bits puede destapar errores de punteros.
+
+## Primer encargo (fase 0)
+Lee README.md, CMakeLists.txt y Build/Windows/VC2013/AA/main.c y direct.cpp. Explica cómo está organizado el juego y qué partes dependen de SDL 1.2. Después haz que compile en Windows 11 con CMake + MSVC + vcpkg sin cambiar la jugabilidad, y explica cómo arrancarlo con los datos de Exe/.
