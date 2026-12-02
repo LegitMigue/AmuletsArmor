@@ -1153,6 +1153,20 @@ static T_void IUpdateFov(T_void)
 }
 
 /*-------------------------------------------------------------------------*
+ * Routine:  View3dUpdateScreenBuffer
+ *-------------------------------------------------------------------------*/
+/**
+ *  View3dUpdateScreenBuffer finds the view in the frame buffer again after
+ *  the screen has changed width.  Call View3dSetSize() afterwards.
+ *
+ *<!-----------------------------------------------------------------------*/
+T_void View3dUpdateScreenBuffer(T_void)
+{
+    /* The view sits at logical (4, 3) inside the HUD frame. */
+    P_doubleBuffer = GrGetFrameBuffer()+(3*SCREEN_SIZE_X+4)*G_uiScale ;
+}
+
+/*-------------------------------------------------------------------------*
  * Routine:  View3dSetFov
  *-------------------------------------------------------------------------*/
 /**

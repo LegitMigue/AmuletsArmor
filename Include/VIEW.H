@@ -45,6 +45,9 @@ typedef T_byte8 T_viewPalette ;
 #define VIEW_PALETTE_MAIN_TITLE        2
 #define VIEW_PALETTE_UNKNOWN           3
 
+/* Needed after GraphicsResizeScreen(). */
+T_void ViewResize(T_void) ;
+
 T_void ViewInitialize(T_void) ;
 
 T_void ViewFinish(T_void) ;

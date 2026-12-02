@@ -13,6 +13,7 @@ extern T_word16 BannerGetMouseMargin(T_void);
 
 extern SDL_Window *G_sdlWindow;
 extern SDL_Renderer *G_sdlRenderer;
+extern int G_aaDisplayHeight;
 
 static T_buttonClick G_mouseButton = 0 ;
 static T_word16 G_mouseX = 0 ;
@@ -55,7 +56,8 @@ void OutsideMouseDriverSet(T_word16 xPos, T_word16 yPos)
      * the OS cursor (the window can be any size -- resizable, fullscreen,
      * any monitor DPI). */
     SDL_RenderCoordinatesToWindow(
-        G_sdlRenderer, (float)(((T_sword16)xPos+G_uiMarginX)*G_uiScale), (float)(yPos*G_uiScale), &winX, &winY);
+        G_sdlRenderer, (float)(((T_sword16)xPos+G_uiMarginX)*G_uiScale), (float)(yPos*G_uiScale) * G_aaDisplayHeight / SCREEN_SIZE_Y,
+        &winX, &winY);
     SDL_WarpMouseInWindow(G_sdlWindow, winX, winY);
     DirectMouseSet((T_sword16)xPos, yPos);
 }

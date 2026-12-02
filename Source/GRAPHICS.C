@@ -137,6 +137,54 @@ T_void GraphicsSetScreenSize(T_word16 width, T_word16 height)
 }
 
 /*-------------------------------------------------------------------------*
+ * Routine:  GraphicsResizeScreen
+ *-------------------------------------------------------------------------*/
+/**
+ *  GraphicsResizeScreen changes the width of the screen while the game is
+ *  running.  The 320 wide HUD keeps what it shows; the margins are cleared.
+ *  The caller's frame buffer must have room for MAX_SCREEN_SIZE_X columns,
+ *  and the 3D view has to be resized afterwards.
+ *
+ *  @param width -- New physical width, valid for GraphicsSetScreenSize()
+ *
+ *<!-----------------------------------------------------------------------*/
+T_void GraphicsResizeScreen(T_word16 width)
+{
+    T_byte8 *p_base ;
+    T_byte8 *p_copy ;
+    T_word32 oldWidth, oldMargin, hudWidth ;
+    T_word16 y ;
+    E_Boolean drawingOnScreen ;
+
+    DebugRoutine("GraphicsResizeScreen") ;
+
+    p_base = GrGetFrameBuffer() ;
+    drawingOnScreen = (G_ActiveScreen == GRAPHICS_ACTUAL_SCREEN) ? TRUE : FALSE ;
+    oldWidth = SCREEN_SIZE_X ;
+    oldMargin = (T_word32)G_uiMarginX*G_uiScale ;
+    hudWidth = (T_word32)320*G_uiScale ;
+
+    p_copy = MemAlloc(oldWidth*SCREEN_SIZE_Y) ;
+    DebugCheck(p_copy != NULL) ;
+    memcpy(p_copy, p_base, oldWidth*SCREEN_SIZE_Y) ;
+
+    GraphicsSetScreenSize(width, SCREEN_SIZE_Y) ;
+    GRAPHICS_ACTUAL_SCREEN = (T_screen)(p_base + G_uiMarginX*G_uiScale) ;
+    if (drawingOnScreen)
+        G_ActiveScreen = GRAPHICS_ACTUAL_SCREEN ;
+
+    memset(p_base, 0, (T_word32)SCREEN_SIZE_X*SCREEN_SIZE_Y) ;
+    for (y=0; y<SCREEN_SIZE_Y; y++)
+        memcpy((T_byte8 *)GRAPHICS_ACTUAL_SCREEN + (T_word32)y*SCREEN_SIZE_X,
+               p_copy + y*oldWidth + oldMargin,
+               hudWidth) ;
+
+    MemFree(p_copy) ;
+
+    DebugEnd() ;
+}
+
+/*-------------------------------------------------------------------------*
  * Routine:  GrGetFrameBuffer
  *-------------------------------------------------------------------------*/
 /**
@@ -268,9 +316,10 @@ T_screen GrScreenAlloc(T_void)
 
     DebugRoutine("GrScreenAlloc") ;
 
-    /* Allocate enough memory for a SCREEN_SIZE_X x SCREEN_SIZE_Y area. */
-    screen = MemAlloc((T_word32)SCREEN_SIZE_X*(T_word32)SCREEN_SIZE_Y) ;
-    memset(screen, 0, (T_word32)SCREEN_SIZE_X*(T_word32)SCREEN_SIZE_Y) ;
+    /* Room for the widest screen, as GraphicsResizeScreen() can widen it
+       while this one is in use. */
+    screen = MemAlloc((T_word32)MAX_SCREEN_SIZE_X*(T_word32)SCREEN_SIZE_Y) ;
+    memset(screen, 0, (T_word32)MAX_SCREEN_SIZE_X*(T_word32)SCREEN_SIZE_Y) ;
     DebugCheck(screen != NULL) ;
 
     DebugEnd() ;
@@ -2972,7 +3021,7 @@ T_void GrActualScreenPush(T_void)
     DebugRoutine("GrActualScreenPush") ;
 
     /* The whole physical screen, which can be larger than 320x200. */
-    p_screen = MemAlloc((T_word32)SCREEN_SIZE_X*SCREEN_SIZE_Y) ;
+    p_screen = MemAlloc((T_word32)MAX_SCREEN_SIZE_X*SCREEN_SIZE_Y) ;
     DebugCheck(p_screen != NULL) ;
 
     if (p_screen)

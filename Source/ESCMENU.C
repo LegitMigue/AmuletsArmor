@@ -28,7 +28,8 @@
 #define ESC_MENU_DYING_DROPS_ALL_ITEMS      4
 #define ESC_MENU_FIELD_OF_VIEW              5
 #define ESC_MENU_WIDESCREEN                 6
-#define ESC_MENU_NUM_OPTIONS                7
+#define ESC_MENU_ORIGINAL_ASPECT            7
+#define ESC_MENU_NUM_OPTIONS                8
 
 /*---------------------------------------------------------------------------
  * Types:
@@ -46,6 +47,10 @@ void EscapeMenuExitState(void);
 void EscapeMenuGotoState(T_byte8 aState);
 static const T_byte8 *EscMenuKeyToString(T_byte8 scankey);
 static void EscapeMenuSetOptions(void);
+#ifdef AA_SDL3
+/* In the SDL3 platform layer (main.c). */
+extern void PlatformApplyVideoSettings(void);
+#endif
 
 /*---------------------------------------------------------------------------
  * Globals:
@@ -558,9 +563,11 @@ static T_void EscMenuSaveSettings(void)
             G_escMenuToggleOptions[ESC_MENU_DYING_DROPS_ALL_ITEMS] ? "1" : "0");
     sprintf(value, "%d", G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW]);
     INIFilePut(G_iniFile, "video", "fov", value);
-    /* Read by the platform layer when the game starts. */
+    /* These two are read by the platform layer. */
     INIFilePut(G_iniFile, "video", "widescreen",
             G_escMenuToggleOptions[ESC_MENU_WIDESCREEN] ? "1" : "0");
+    INIFilePut(G_iniFile, "video", "originalaspect",
+            G_escMenuToggleOptions[ESC_MENU_ORIGINAL_ASPECT] ? "1" : "0");
 
     DebugEnd();
 }
@@ -624,6 +631,10 @@ static T_void EscMenuLoadSettings(void)
     if (p)
         G_escMenuToggleOptions[ESC_MENU_WIDESCREEN] = (atoi(p)!=0)?1:0;
 
+    p = (char *)INIFileGet(G_iniFile, "video", "originalaspect");
+    if (p)
+        G_escMenuToggleOptions[ESC_MENU_ORIGINAL_ASPECT] = (atoi(p)!=0)?1:0;
+
     DebugEnd();
 }
 
@@ -659,6 +670,8 @@ static void EscapeMenuSetOptions(void)
     EscapeMenuSetOptionButtonText(ESC_MENU_FIELD_OF_VIEW, value, 31);
     EscapeMenuSetOptionButtonText(ESC_MENU_WIDESCREEN,
             G_escMenuToggleOptions[ESC_MENU_WIDESCREEN] ? "YES" : "NO", 31);
+    EscapeMenuSetOptionButtonText(ESC_MENU_ORIGINAL_ASPECT,
+            G_escMenuToggleOptions[ESC_MENU_ORIGINAL_ASPECT] ? "YES" : "NO", 31);
 
     DebugEnd();
 }
@@ -795,6 +808,10 @@ void EscapeMenuClose(void)
         ConfigOpen();
 
         BannerFinish();
+#ifdef AA_SDL3
+        // The shape of the screen may have changed
+        PlatformApplyVideoSettings();
+#endif
         BannerInit();
 
         SpellsClearRunes(NULL);

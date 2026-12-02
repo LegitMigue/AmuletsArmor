@@ -83,6 +83,9 @@ extern T_word16 G_uiMarginX ;
 extern T_word16 G_grClipMarginX ;
 
 /* Start of the whole frame buffer, margins included. */
+/* Changes the screen width while running; see GRAPHICS.C. */
+T_void GraphicsResizeScreen(T_word16 width) ;
+
 T_byte8 *GrGetFrameBuffer(T_void) ;
 
 /* Paints the side margins black. */

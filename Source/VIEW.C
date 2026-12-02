@@ -66,6 +66,7 @@ static T_sbyte8 G_darkSight = 0 ;
 
 /* Internal prototypes: */
 static T_void IViewUpdateEarthquake(T_void) ;
+static T_void IViewSetSize(T_void) ;
 
 static T_word16 G_viewOffsetView = 0 ;
 
@@ -92,16 +93,39 @@ T_void ViewInitialize(T_void)
     View3dInitialize() ;
     ObjectsInitialize() ;
 
-    /* Keep the original view/HUD proportions (312x148 out of 320x200)
-       regardless of the actual screen resolution. */
-    View3dSetSize((T_word16)((312 + 2*G_uiMarginX) * G_uiScale),
-                  (T_word16)(((T_word32)SCREEN_SIZE_Y * 148) / 200)) ;
+    IViewSetSize() ;
 
     MapInitialize() ;
     OverheadInitialize() ;
     OverlayInitialize() ;
 
     G_viewOffsetView = 0 ;
+
+    DebugEnd() ;
+}
+
+/* Keep the original view/HUD proportions (312x148 out of 320x200)
+   regardless of the actual screen resolution. */
+static T_void IViewSetSize(T_void)
+{
+    View3dSetSize((T_word16)((312 + 2*G_uiMarginX) * G_uiScale),
+                  (T_word16)(((T_word32)SCREEN_SIZE_Y * 148) / 200)) ;
+}
+
+/*-------------------------------------------------------------------------*
+ * Routine:  ViewResize
+ *-------------------------------------------------------------------------*/
+/**
+ *  ViewResize adapts the 3D view after the screen has changed width.
+ *
+ *<!-----------------------------------------------------------------------*/
+T_void ViewResize(T_void)
+{
+    DebugRoutine("ViewResize") ;
+    DebugCheck(G_viewInitialized == TRUE) ;
+
+    View3dUpdateScreenBuffer() ;
+    IViewSetSize() ;
 
     DebugEnd() ;
 }

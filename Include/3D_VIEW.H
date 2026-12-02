@@ -62,6 +62,9 @@ T_word16 CalculateEstimateDistance(
 
 T_word16 IFindSectorNum(T_sword16 x, T_sword16 y) ;
 
+/* Needed after GraphicsResizeScreen(), before View3dSetSize(). */
+T_void View3dUpdateScreenBuffer(T_void) ;
+
 T_void View3dSetSize(T_word16 width, T_word16 height) ;
 
 T_void View3dClipCenter(T_word16 centerWidth) ;

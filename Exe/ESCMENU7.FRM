@@ -66,13 +66,23 @@ FontTiny
 
 # ------------------- Widescreen ---------------------
 5,102,14,79,266,86,0,0,0,2,0,0,0,0,FontTiny
-^007Widescreen (after restarting)
+^007Widescreen
 ENDOFTEXT
 
 4,7006,268,79,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 YES
+
+# ------------------- Original proportions ---------------------
+5,102,14,88,266,95,0,0,0,2,0,0,0,0,FontTiny
+^007Original 1997 Proportions
+ENDOFTEXT
+
+4,7007,268,88,31,0,0
+UI/3DUI/KEYBUT
+FontTiny
+NO
 
 # ------------------- Done ---------------------
 4,300,14,136,31,0,0
