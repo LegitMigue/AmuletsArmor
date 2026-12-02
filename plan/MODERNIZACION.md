@@ -29,15 +29,15 @@ Cada fase termina con el juego jugable y una "puerta" que hay que superar antes 
    Puerta: 1080p fluido y sin fallos visuales en la campaña.
 3. **Controles y comodidad.** Remapeo de teclas, guardado rápido y opciones en el menú en lugar de editar CONFIG.INI. El mando queda descartado (decisión de Migue, diciembre de 2026).
    Puerta: teclas y opciones se cambian desde el juego, sin editar CONFIG.INI.
-4. **Red y distribución.** Multijugador fiable sobre UDP, servidor dedicado (ver ExiguusEntertainment/AAServer) y builds de Windows y Linux con GitHub Actions.
-   Puerta: 2 a 4 jugadores por internet sin desincronizarse.
+4. **Distribución.** Builds de Windows y Linux con GitHub Actions. El multijugador queda descartado (decisión de Migue, diciembre de 2026: se juega en solitario).
+   Puerta: GitHub genera builds de Windows y Linux que arrancan y permiten jugar una misión.
 5. **Extras opcionales.** Renderer OpenGL o Vulkan, filtrado de texturas, música en OGG y soporte para mapas de la comunidad.
 
 Las fases 0 a 2 son el núcleo. A partir de la 3, el orden es libre.
 
 ## Riesgos
 - **Licencia:** el código es GPLv3, así que si se distribuyen binarios hay que publicar también el código. Los datos del juego son freeware de la web oficial; revisa sus condiciones antes de empaquetarlos.
-- **Red:** es lockstep con IPX emulado sobre UDP. Cualquier cambio de temporización o del bucle principal puede desincronizar las partidas.
+- **Red:** es lockstep con IPX emulado sobre UDP. El juego en solitario usa ese mismo bucle, así que cualquier cambio de temporización puede alterar la partida.
 - **Código de 1997:** tiene mucho estado global, tipos de 16 y 32 bits y algo de ensamblador. Compilar en 64 bits puede destapar errores de punteros.
 
 ## Primer encargo (fase 0)
