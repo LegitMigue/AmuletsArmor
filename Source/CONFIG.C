@@ -12,6 +12,7 @@
  *
  *<!-----------------------------------------------------------------------*/
 #include "CONFIG.H"
+#include "3D_VIEW.H"
 #include "GENERAL.H"
 #include "KEYMAP.H"
 #include "MEMORY.H"
@@ -269,6 +270,18 @@ void ConfigReadOptions(T_iniFile iniFile)
         }
     } else {
         G_dyingdropsitems = FALSE ;
+    }
+
+    /* Horizontal field of view in degrees; 90 is the original game. */
+    p_value = INIFileGet(iniFile, "video", "fov");
+    if (p_value) {
+        int fov = atoi(p_value);
+        if (fov < 60)
+            fov = 60;
+        if (fov > 110)
+            fov = 110;
+        /* Half the angle, in 0x10000-per-circle units. */
+        View3dSetFov((T_word16)((fov * 0x8000L) / 360));
     }
 
     DebugEnd();

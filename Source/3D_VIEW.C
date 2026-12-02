@@ -1142,7 +1142,23 @@ T_void View3dSetView(
 T_void View3dSetFov(T_word16 halfFovAngle)
 {
     G_halfFovAngle = halfFovAngle ;
-    G_fovTanHalf = MathTangentLookup(halfFovAngle) ;
+    /* Computed rather than looked up: the tangent table only has 1024
+       steps per circle, and 45 degrees must give exactly 65536. */
+    G_fovTanHalf = (T_sword32)
+        (tan(halfFovAngle * 2.0 * M_PI / 65536.0) * 65536.0 + 0.5) ;
+}
+
+/*-------------------------------------------------------------------------*
+ * Routine:  View3dGetFovTangent
+ *-------------------------------------------------------------------------*/
+/**
+ *  @return Tangent of half the horizontal field of view in 16.16 fixed
+ *      point (65536 at the original 90 degrees).
+ *
+ *<!-----------------------------------------------------------------------*/
+T_sword32 View3dGetFovTangent(T_void)
+{
+    return G_fovTanHalf ;
 }
 
 /*-------------------------------------------------------------------------*
@@ -2097,7 +2113,7 @@ G_relativeFromZOld = G_relativeFromZ ;
     if (G_relativeFromX > G_relativeFromZ)  {
         /* Clip along the x = z line. */
         /* check if edge is facing us, then don't draw. */
-        if (tanAngle == ((T_sword32)65536))  {
+        if (tanAngle == G_fovTanHalf)  {
 //.printf("edge.\n") ;
             return FALSE ;
         }
@@ -2746,6 +2762,8 @@ T_sword32 testa, testb, testc, testd, teste ;
 
 T_sword32 relBot32 ;
 T_sword32 relTop32 ;
+    /* Per-column steps of the wall texture matrix. */
+    T_sword32 stepA, stepD, stepG ;
 
 INDICATOR_LIGHT(821, INDICATOR_GREEN) ;
 
@@ -2844,10 +2862,17 @@ INDICATOR_LIGHT(837, INDICATOR_RED) ;
 //G_newLine = TRUE ;
     /* Start up some calculations. */
 //    if (G_newLine)  {
-    bottomCalc = G_wall.a*halfOffX + G_wall.c ;
-    topv = G_wall.g*halfOffX + G_wall.i ;
+    /* The matrix assumes a screen column is as wide as it is at 90
+       degrees.  Its horizontal terms scale with the field of view; the
+       constant and vertical ones do not.  (No-op at 90 degrees.) */
+    stepA = (T_sword32)(((double)G_wall.a * G_fovTanHalf) / 65536.0) ;
+    stepD = (T_sword32)(((double)G_wall.d * G_fovTanHalf) / 65536.0) ;
+    stepG = (T_sword32)(((double)G_wall.g * G_fovTanHalf) / 65536.0) ;
 
-    topu = G_wall.d * halfOffX + G_wall.eprime + G_wall.f ;
+    bottomCalc = stepA*halfOffX + G_wall.c ;
+    topv = stepG*halfOffX + G_wall.i ;
+
+    topu = stepD * halfOffX + G_wall.eprime + G_wall.f ;
 
 //    topu = ((G_wall.d * halfOffX)>>1) + (G_wall.eprime>>1) + (G_wall.f>>1) ;
 
@@ -2960,9 +2985,9 @@ INDICATOR_LIGHT(849, INDICATOR_GREEN) ;
             topv += stepV ;
             bottomCalc += stepB ;
 */
-        topu += G_wall.d ;
-        bottomCalc += G_wall.a ;
-        topv += G_wall.g ;
+        topu += stepD ;
+        bottomCalc += stepA ;
+        topv += stepG ;
 /*
         } else {
             interZ = G_zArray[x] ;

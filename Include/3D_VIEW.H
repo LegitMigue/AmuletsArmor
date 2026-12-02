@@ -72,6 +72,9 @@ T_void View3dClipCenter(T_word16 centerWidth) ;
    vertical FOV is untouched. */
 T_void View3dSetFov(T_word16 halfFovAngle) ;
 
+/* Tangent of half the horizontal FOV, 16.16 (65536 at 90 degrees). */
+T_sword32 View3dGetFovTangent(T_void) ;
+
 T_3dObject *View3dAllocateObject(T_void) ;
 
 T_void View3dFreeObject(T_3dObject *p_obj) ;

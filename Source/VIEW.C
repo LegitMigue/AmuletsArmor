@@ -441,6 +441,8 @@ T_3dObject *ViewGetMiddleTarget(T_void)
 
     width = StatsGetPlayerAccuracy() ;
     width = width*(VIEW3D_HALF_WIDTH-1)/260L ;
+    /* Accuracy is an angle: keep it the same at any field of view. */
+    width = (T_sword32)(((double)width * 65536.0) / View3dGetFovTangent()) ;
     for (i=0; (i<width) && (found == FALSE); i++)  {
         objectPos = 0xFFFF ;
         x = VIEW3D_HALF_WIDTH - i + ControlGetLookOffset()*(T_sword16)G_uiScale ;
