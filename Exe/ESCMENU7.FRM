@@ -84,6 +84,26 @@ UI/3DUI/KEYBUT
 FontTiny
 NO
 
+# ------------------- Full screen ---------------------
+5,102,14,97,266,104,0,0,0,2,0,0,0,0,FontTiny
+^007Full Screen (ALT+Enter)
+ENDOFTEXT
+
+4,7008,268,97,31,0,0
+UI/3DUI/KEYBUT
+FontTiny
+NO
+
+# ------------------- Fill screen ---------------------
+5,102,14,106,266,113,0,0,0,2,0,0,0,0,FontTiny
+^007Fill the Screen (F11)
+ENDOFTEXT
+
+4,7009,268,106,31,0,0
+UI/3DUI/KEYBUT
+FontTiny
+NO
+
 # ------------------- Done ---------------------
 4,300,14,136,31,0,0
 UI/3DUI/KEYBUT

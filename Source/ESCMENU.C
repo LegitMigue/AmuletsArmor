@@ -29,7 +29,9 @@
 #define ESC_MENU_FIELD_OF_VIEW              5
 #define ESC_MENU_WIDESCREEN                 6
 #define ESC_MENU_ORIGINAL_ASPECT            7
-#define ESC_MENU_NUM_OPTIONS                8
+#define ESC_MENU_FULL_SCREEN                8
+#define ESC_MENU_FILL_SCREEN                9
+#define ESC_MENU_NUM_OPTIONS                10
 
 /*---------------------------------------------------------------------------
  * Types:
@@ -50,6 +52,14 @@ static void EscapeMenuSetOptions(void);
 #ifdef AA_SDL3
 /* In the SDL3 platform layer (main.c). */
 extern void PlatformApplyVideoSettings(void);
+extern int PlatformGetFullscreen(void);
+extern int PlatformGetFillScreen(void);
+extern void PlatformSetFullscreen(int fullscreen);
+extern void PlatformSetFillScreen(int fill);
+/* What the window was like when the menu was opened, so closing it does not
+   undo ALT-Enter or F11 pressed while it was open. */
+static T_byte8 G_escMenuWasFullScreen = 0;
+static T_byte8 G_escMenuWasFillScreen = 0;
 #endif
 
 /*---------------------------------------------------------------------------
@@ -635,6 +645,13 @@ static T_void EscMenuLoadSettings(void)
     if (p)
         G_escMenuToggleOptions[ESC_MENU_ORIGINAL_ASPECT] = (atoi(p)!=0)?1:0;
 
+#ifdef AA_SDL3
+    G_escMenuWasFullScreen = PlatformGetFullscreen()?1:0;
+    G_escMenuWasFillScreen = PlatformGetFillScreen()?1:0;
+    G_escMenuToggleOptions[ESC_MENU_FULL_SCREEN] = G_escMenuWasFullScreen;
+    G_escMenuToggleOptions[ESC_MENU_FILL_SCREEN] = G_escMenuWasFillScreen;
+#endif
+
     DebugEnd();
 }
 
@@ -672,6 +689,10 @@ static void EscapeMenuSetOptions(void)
             G_escMenuToggleOptions[ESC_MENU_WIDESCREEN] ? "YES" : "NO", 31);
     EscapeMenuSetOptionButtonText(ESC_MENU_ORIGINAL_ASPECT,
             G_escMenuToggleOptions[ESC_MENU_ORIGINAL_ASPECT] ? "YES" : "NO", 31);
+    EscapeMenuSetOptionButtonText(ESC_MENU_FULL_SCREEN,
+            G_escMenuToggleOptions[ESC_MENU_FULL_SCREEN] ? "YES" : "NO", 31);
+    EscapeMenuSetOptionButtonText(ESC_MENU_FILL_SCREEN,
+            G_escMenuToggleOptions[ESC_MENU_FILL_SCREEN] ? "YES" : "NO", 31);
 
     DebugEnd();
 }
@@ -811,6 +832,10 @@ void EscapeMenuClose(void)
 #ifdef AA_SDL3
         // The shape of the screen may have changed
         PlatformApplyVideoSettings();
+        if (G_escMenuToggleOptions[ESC_MENU_FILL_SCREEN] != G_escMenuWasFillScreen)
+            PlatformSetFillScreen(G_escMenuToggleOptions[ESC_MENU_FILL_SCREEN]);
+        if (G_escMenuToggleOptions[ESC_MENU_FULL_SCREEN] != G_escMenuWasFullScreen)
+            PlatformSetFullscreen(G_escMenuToggleOptions[ESC_MENU_FULL_SCREEN]);
 #endif
         BannerInit();
 

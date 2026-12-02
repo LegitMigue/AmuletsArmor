@@ -29,6 +29,11 @@ SDL_Window *G_sdlWindow = NULL;
 SDL_Renderer *G_sdlRenderer = NULL;
 static SDL_Texture *G_sdlTexture = NULL;
 static unsigned char *G_linearFrameBuffer = NULL;
+/* The frame enlarged by whole factors, from which the window is filled. */
+static SDL_Texture *G_sdlScaled = NULL;
+static int G_scaledW = 0;
+static int G_scaledH = 0;
+static int G_fullscreen = FALSE;
 static Uint32 G_palette32[256];
 
 /* Height of the picture in square pixels: SCREEN_SIZE_Y, or 6/5 of it for
@@ -36,12 +41,9 @@ static Uint32 G_palette32[256];
 int G_aaDisplayHeight = 400;
 
 /* F11 toggles between the two logical-presentation modes: nitido
- * (SDL_LOGICAL_PRESENTATION_INTEGER_SCALE, crisp pixel-art, but with
- * letterbox bars on both axes when the window/monitor isn't an exact
- * integer multiple of SCREEN_SIZE_X/Y) and panoramico
- * (SDL_LOGICAL_PRESENTATION_LETTERBOX, fills the screen much more by
- * scaling by a non-integer factor on one axis, at the cost of a slightly
- * less crisp image). */
+ * (SDL_LOGICAL_PRESENTATION_INTEGER_SCALE, whole multiples only, with black
+ * bars around) and panoramico (SDL_LOGICAL_PRESENTATION_LETTERBOX, as large
+ * as the window allows).  IPresent() keeps pixels sharp in both. */
 static int G_wideMode = FALSE;
 
 static void ISetScaleMode(int wide)
@@ -50,7 +52,97 @@ static void ISetScaleMode(int wide)
     SDL_SetRenderLogicalPresentation(
         G_sdlRenderer, SCREEN_SIZE_X, G_aaDisplayHeight,
         wide ? SDL_LOGICAL_PRESENTATION_LETTERBOX : SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
-    SDL_SetTextureScaleMode(G_sdlTexture, wide ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+}
+
+/* Full screen and F11 are remembered here.  It is a file of the platform
+ * layer's own, so the game's rewrites of config.ini cannot undo them. */
+#define DISPLAY_FILE "display.ini"
+
+static void ISaveDisplaySettings(void)
+{
+    FILE *fp = fopen(DISPLAY_FILE, "w");
+
+    if (fp != NULL) {
+        fprintf(fp, "fullscreen = %d\nfill = %d\n", G_fullscreen, G_wideMode);
+        fclose(fp);
+    }
+}
+
+static void ISetFullscreen(int fullscreen)
+{
+    G_fullscreen = fullscreen;
+    SDL_SetWindowFullscreen(G_sdlWindow, fullscreen ? true : false);
+}
+
+/* For the options menu. */
+int PlatformGetFullscreen(void)
+{
+    return G_fullscreen;
+}
+
+int PlatformGetFillScreen(void)
+{
+    return G_wideMode;
+}
+
+void PlatformSetFullscreen(int fullscreen)
+{
+    ISetFullscreen(fullscreen ? TRUE : FALSE);
+    ISaveDisplaySettings();
+}
+
+void PlatformSetFillScreen(int fill)
+{
+    ISetScaleMode(fill ? TRUE : FALSE);
+    ISaveDisplaySettings();
+}
+
+/* Draws the frame in two steps: enlarged by whole factors without smoothing,
+ * then reduced to the window with smoothing.  Pixels stay sharp and evenly
+ * sized even when the final scale is not a whole number. */
+static void IPresent(void)
+{
+    int outW, outH, factorX, factorY;
+    float scale, scaleX;
+
+    SDL_GetRenderOutputSize(G_sdlRenderer, &outW, &outH);
+    scale = (float)outW / SCREEN_SIZE_X;
+    if (((float)outH / G_aaDisplayHeight) < scale)
+        scale = (float)outH / G_aaDisplayHeight;
+    if (!G_wideMode)
+        scale = (scale < 1.0f) ? 1.0f : floorf(scale);
+    scaleX = scale;
+
+    factorX = (int)ceilf(scaleX);
+    factorY = (int)ceilf(scale * G_aaDisplayHeight / SCREEN_SIZE_Y);
+    if (factorX < 1) factorX = 1;
+    if (factorX > 6) factorX = 6;
+    if (factorY < 1) factorY = 1;
+    if (factorY > 6) factorY = 6;
+
+    if ((G_sdlScaled == NULL) || (G_scaledW != SCREEN_SIZE_X * factorX) ||
+            (G_scaledH != SCREEN_SIZE_Y * factorY)) {
+        if (G_sdlScaled != NULL)
+            SDL_DestroyTexture(G_sdlScaled);
+        G_scaledW = SCREEN_SIZE_X * factorX;
+        G_scaledH = SCREEN_SIZE_Y * factorY;
+        G_sdlScaled = SDL_CreateTexture(
+            G_sdlRenderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET,
+            G_scaledW, G_scaledH);
+        if (G_sdlScaled != NULL)
+            SDL_SetTextureScaleMode(G_sdlScaled, SDL_SCALEMODE_LINEAR);
+    }
+
+    if (G_sdlScaled != NULL) {
+        SDL_SetRenderTarget(G_sdlRenderer, G_sdlScaled);
+        SDL_RenderTexture(G_sdlRenderer, G_sdlTexture, NULL, NULL);
+        SDL_SetRenderTarget(G_sdlRenderer, NULL);
+    }
+
+    SDL_RenderClear(G_sdlRenderer);
+    SDL_RenderTexture(G_sdlRenderer,
+        (G_sdlScaled != NULL) ? G_sdlScaled : G_sdlTexture, NULL, NULL);
+    SDL_RenderPresent(G_sdlRenderer);
 }
 
 extern T_void KeyboardUpdate(E_Boolean updateBuffers);
@@ -133,12 +225,6 @@ void WindowsUpdateMouse(void)
     DirectMouseSetButton(flags);
 }
 
-static void IToggleFullscreen(void)
-{
-    SDL_WindowFlags flags = SDL_GetWindowFlags(G_sdlWindow);
-    SDL_SetWindowFullscreen(G_sdlWindow, (flags & SDL_WINDOW_FULLSCREEN) ? false : true);
-}
-
 void WindowsUpdateEvents(void)
 {
     SDL_Event event;
@@ -155,12 +241,18 @@ void WindowsUpdateEvents(void)
                     altPressed = TRUE;
                 } else if ((event.key.scancode == SDL_SCANCODE_RETURN) && (altPressed)) {
                     /* ALT-Enter toggles full screen, same as the SDL 1.2 build. */
-                    IToggleFullscreen();
+                    PlatformSetFullscreen(!G_fullscreen);
                 } else if (event.key.scancode == SDL_SCANCODE_F11) {
                     /* F11 toggles nitido (integer scale) vs panoramico
                      * (letterbox, fills more of the screen). */
-                    ISetScaleMode(!G_wideMode);
+                    PlatformSetFillScreen(!G_wideMode);
                 }
+                break;
+            case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
+            case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+                /* Also when the system changes it, not just ALT-Enter. */
+                G_fullscreen = (event.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN);
+                ISaveDisplaySettings();
                 break;
             case SDL_EVENT_KEY_UP:
                 if ((event.key.scancode == SDL_SCANCODE_LALT) || (event.key.scancode == SDL_SCANCODE_RALT)) {
@@ -209,20 +301,17 @@ void WindowsUpdate(char *p_screen, unsigned char *palette)
         SDL_UnlockTexture(G_sdlTexture);
     }
 
-    SDL_RenderClear(G_sdlRenderer);
-    SDL_RenderTexture(G_sdlRenderer, G_sdlTexture, NULL, NULL);
-    SDL_RenderPresent(G_sdlRenderer);
+    IPresent();
 
     WindowsUpdateEvents();
     WindowsUpdateMouse();
     KeyboardUpdate(TRUE);
 }
 
-/* The frame buffer is sized before the game loads its configuration, so the
- * [video] settings that shape it are read from config.ini here. */
-static int IReadVideoSetting(const char *p_format, int value)
+/* Returns the number in a "name = number" line of a settings file. */
+static int IReadSetting(const char *p_file, const char *p_format, int value)
 {
-    FILE *fp = fopen("config.ini", "r");
+    FILE *fp = fopen(p_file, "r");
     char line[256];
 
     if (fp != NULL) {
@@ -231,6 +320,13 @@ static int IReadVideoSetting(const char *p_format, int value)
         fclose(fp);
     }
     return value;
+}
+
+/* The frame buffer is sized before the game loads its configuration, so the
+ * [video] settings that shape it are read from config.ini here. */
+static int IReadVideoSetting(const char *p_format, int value)
+{
+    return IReadSetting("config.ini", p_format, value);
 }
 
 /* Logical pixels to add on each side of the 320x200 HUD so the picture has
@@ -273,6 +369,7 @@ static int ICreateTexture(void)
         printf("Could not create texture: %s\n", SDL_GetError());
         return FALSE;
     }
+    SDL_SetTextureScaleMode(G_sdlTexture, SDL_SCALEMODE_NEAREST);
     return TRUE;
 }
 
@@ -348,10 +445,10 @@ int main(int argc, char *argv[])
 
     if (!ICreateTexture())
         return 1;
-    /* Crisp pixel-art scaling by default (nitido): always scale 320x200 by
-     * an integer factor and letterbox the remainder, rather than a blurry
-     * fractional stretch. F11 toggles to panoramico (see ISetScaleMode). */
-    ISetScaleMode(FALSE);
+    /* As it was left; the first time, a window with whole multiples. */
+    ISetScaleMode(IReadSetting(DISPLAY_FILE, " fill = %d", 0) != 0);
+    if (IReadSetting(DISPLAY_FILE, " fullscreen = %d", 0) != 0)
+        ISetFullscreen(TRUE);
 
     /* Room for the widest screen: the options menu can change the shape. */
     G_linearFrameBuffer = (unsigned char *)calloc(MAX_SCREEN_SIZE_X, SCREEN_SIZE_Y);
