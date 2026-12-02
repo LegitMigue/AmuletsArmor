@@ -25,12 +25,79 @@ static SDL_Texture *G_sdlTexture = NULL;
 static unsigned char *G_linearFrameBuffer = NULL;
 static Uint32 G_palette32[256];
 
+/* F11 toggles between the two logical-presentation modes: nitido
+ * (SDL_LOGICAL_PRESENTATION_INTEGER_SCALE, crisp pixel-art, but with
+ * letterbox bars on both axes when the window/monitor isn't an exact
+ * integer multiple of SCREEN_SIZE_X/Y) and panoramico
+ * (SDL_LOGICAL_PRESENTATION_LETTERBOX, fills the screen much more by
+ * scaling by a non-integer factor on one axis, at the cost of a slightly
+ * less crisp image). */
+static int G_wideMode = FALSE;
+
+static void ISetScaleMode(int wide)
+{
+    G_wideMode = wide;
+    SDL_SetRenderLogicalPresentation(
+        G_sdlRenderer, SCREEN_SIZE_X, SCREEN_SIZE_Y,
+        wide ? SDL_LOGICAL_PRESENTATION_LETTERBOX : SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
+    SDL_SetTextureScaleMode(G_sdlTexture, wide ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+}
+
 extern T_void KeyboardUpdate(E_Boolean updateBuffers);
 extern T_void game_main(T_word16 argc, char *argv[]);
 
 void SleepMS(T_word32 aMS)
 {
     SDL_Delay(aMS);
+}
+
+/* SDL's own window-to-render coordinate helpers (SDL_RenderCoordinatesFromWindow,
+ * SDL_ConvertEventToRenderCoordinates) were tried first, but both proved
+ * unreliable with SDL_LOGICAL_PRESENTATION_INTEGER_SCALE once the window goes
+ * fullscreen (the mouse cursor visibly drifts from the real OS cursor). So
+ * instead we replicate the INTEGER_SCALE math ourselves: compute the actual
+ * integer scale and letterbox offset from the render output's pixel size,
+ * and invert it by hand. This only depends on SDL_GetRenderOutputSize,
+ * which is not known to have the same issue. */
+static void IWindowToLogical(float winX, float winY, float *p_logX, float *p_logY)
+{
+    int outW, outH;
+    float scale;
+    float offX, offY;
+    float logX, logY;
+
+    SDL_GetRenderOutputSize(G_sdlRenderer, &outW, &outH);
+
+    if (G_wideMode) {
+        /* LETTERBOX: fit to the largest dimension, non-integer scale. */
+        scale = (float)outW / SCREEN_SIZE_X;
+        if (((float)outH / SCREEN_SIZE_Y) < scale)
+            scale = (float)outH / SCREEN_SIZE_Y;
+    } else {
+        /* INTEGER_SCALE: floor to a whole multiple. */
+        int iscale = outW / SCREEN_SIZE_X;
+        if ((outH / SCREEN_SIZE_Y) < iscale)
+            iscale = outH / SCREEN_SIZE_Y;
+        if (iscale < 1)
+            iscale = 1;
+        scale = (float)iscale;
+    }
+
+    offX = (outW - scale * SCREEN_SIZE_X) / 2.0f;
+    offY = (outH - scale * SCREEN_SIZE_Y) / 2.0f;
+
+    /* (winX, winY) -> physical SCREEN_SIZE_X/Y space -> fixed 320x200
+     * logical UI space (divide out G_uiScale). */
+    logX = ((winX - offX) / scale) / G_uiScale;
+    logY = ((winY - offY) / scale) / G_uiScale;
+
+    if (logX < 0) logX = 0;
+    if (logX > 320 - 1) logX = 320 - 1;
+    if (logY < 0) logY = 0;
+    if (logY > 200 - 1) logY = 200 - 1;
+
+    *p_logX = logX;
+    *p_logY = logY;
 }
 
 void WindowsUpdateMouse(void)
@@ -41,12 +108,7 @@ void WindowsUpdateMouse(void)
 
     SDL_PumpEvents();
     state = SDL_GetMouseState(&winX, &winY);
-    SDL_RenderCoordinatesFromWindow(G_sdlRenderer, winX, winY, &logX, &logY);
-
-    if (logX < 0) logX = 0;
-    if (logX > SCREEN_SIZE_X - 1) logX = SCREEN_SIZE_X - 1;
-    if (logY < 0) logY = 0;
-    if (logY > SCREEN_SIZE_Y - 1) logY = SCREEN_SIZE_Y - 1;
+    IWindowToLogical(winX, winY, &logX, &logY);
 
     DirectMouseSet((T_word16)logX, (T_word16)logY);
     if (state & SDL_BUTTON_LMASK)
@@ -81,6 +143,10 @@ void WindowsUpdateEvents(void)
                 } else if ((event.key.scancode == SDL_SCANCODE_RETURN) && (altPressed)) {
                     /* ALT-Enter toggles full screen, same as the SDL 1.2 build. */
                     IToggleFullscreen();
+                } else if (event.key.scancode == SDL_SCANCODE_F11) {
+                    /* F11 toggles nitido (integer scale) vs panoramico
+                     * (letterbox, fills more of the screen). */
+                    ISetScaleMode(!G_wideMode);
                 }
                 break;
             case SDL_EVENT_KEY_UP:
@@ -158,15 +224,25 @@ int main(int argc, char *argv[])
      * game_main(), que es quien llama a ViewInitialize(). */
     GraphicsSetScreenSize(640, 400);
 
+    /* Open at a fixed, reasonable size (2x the physical SCREEN_SIZE_X/Y,
+     * an exact integer multiple so SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
+     * fills it exactly) -- SCREEN_SIZE_X/Y is already the full internal
+     * resolution now (see GraphicsSetScreenSize above), not the original
+     * 320x200, so multiplying it further would make the window bigger
+     * than most monitors. */
     G_sdlWindow = SDL_CreateWindow(
         "Amulets & Armor",
-        SCREEN_SIZE_X * 3,
-        SCREEN_SIZE_Y * 3,
+        SCREEN_SIZE_X * 2,
+        SCREEN_SIZE_Y * 2,
         SDL_WINDOW_RESIZABLE);
     if (G_sdlWindow == NULL) {
         printf("Could not create window: %s\n", SDL_GetError());
         return 1;
     }
+
+    /* The game draws its own cursor (see MOUSEMOD.C); hide the OS one so
+     * there is only ever a single, correctly-positioned pointer on screen. */
+    SDL_HideCursor();
 
     G_sdlRenderer = SDL_CreateRenderer(G_sdlWindow, NULL);
     if (G_sdlRenderer == NULL) {
@@ -174,10 +250,6 @@ int main(int argc, char *argv[])
         return 1;
     }
     SDL_SetRenderVSync(G_sdlRenderer, 1);
-    /* Crisp pixel-art scaling: always scale 320x200 by an integer factor and
-     * letterbox the remainder, rather than a blurry fractional stretch. */
-    SDL_SetRenderLogicalPresentation(
-        G_sdlRenderer, SCREEN_SIZE_X, SCREEN_SIZE_Y, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
 
     G_sdlTexture = SDL_CreateTexture(
         G_sdlRenderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING,
@@ -186,7 +258,10 @@ int main(int argc, char *argv[])
         printf("Could not create texture: %s\n", SDL_GetError());
         return 1;
     }
-    SDL_SetTextureScaleMode(G_sdlTexture, SDL_SCALEMODE_NEAREST);
+    /* Crisp pixel-art scaling by default (nitido): always scale 320x200 by
+     * an integer factor and letterbox the remainder, rather than a blurry
+     * fractional stretch. F11 toggles to panoramico (see ISetScaleMode). */
+    ISetScaleMode(FALSE);
 
     G_linearFrameBuffer = (unsigned char *)malloc(SCREEN_SIZE_X * SCREEN_SIZE_Y);
     if (G_linearFrameBuffer == NULL) {

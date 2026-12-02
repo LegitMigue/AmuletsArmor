@@ -1,4 +1,4 @@
-/*-------------------------------------------------------------------------*
+﻿/*-------------------------------------------------------------------------*
  * File:  TESTME.C
  *-------------------------------------------------------------------------*/
 /**
@@ -155,7 +155,7 @@ static E_Boolean IShowScreen(
             }
         }
 
-//        GrDrawRectangle(0, 0, SCREEN_SIZE_X-1, SCREEN_SIZE_Y-1, 0) ;
+//        GrDrawRectangle(0, 0, 319, 199, 0) ;
     }
     MousePopEventHandler();
 
@@ -397,13 +397,13 @@ extern void SleepMS(T_word32 sleepMS);
         //if (IShowScreen("UI/SCREENS/USA1", VIEW_PALETTE_MAIN_TITLE, 400, FALSE, TRUE) == FALSE)  {
         if (IShowScreen("UI/SCREENS/COMPANY", VIEW_PALETTE_STANDARD, 400, TRUE, TRUE) == FALSE)  {
             ColorFadeTo(0,0,0);
-            GrDrawRectangle(0, 0, SCREEN_SIZE_X-1, SCREEN_SIZE_Y-1, 0) ;
+            GrDrawRectangle(0, 0, 319, 199, 0) ;
             ColorUpdate(1) ;
             ViewSetPalette(VIEW_PALETTE_STANDARD) ;
             //if (IShowScreen("UI/SCREENS/USA2", VIEW_PALETTE_MAIN_TITLE, 250, FALSE, FALSE) == FALSE)  {
             if (IShowScreen("UI/SCREENS/PRESENTS", VIEW_PALETTE_STANDARD, 250, TRUE, FALSE) == FALSE)  {
                 ColorFadeTo(0,0,0);
-                GrDrawRectangle(0, 0, SCREEN_SIZE_X-1, SCREEN_SIZE_Y-1, 0) ;
+                GrDrawRectangle(0, 0, 319, 199, 0) ;
                 ColorUpdate(1) ;
                 ViewSetPalette(VIEW_PALETTE_STANDARD) ;
 //                SoundPlayByNumber(3501, 255) ;
@@ -412,7 +412,7 @@ extern void SleepMS(T_word32 sleepMS);
 //                    SoundPlayByNumber(3501, 255) ;
                     if (IShowScreen("UI/SCREENS/BEGIN1", VIEW_PALETTE_STANDARD, 1000, TRUE, FALSE) == FALSE)  {
                         ColorFadeTo(0,0,0);
-                        GrDrawRectangle(0, 0, SCREEN_SIZE_X-1, SCREEN_SIZE_Y-1, 0) ;
+                        GrDrawRectangle(0, 0, 319, 199, 0) ;
                         ColorUpdate(1) ;
                         ViewSetPalette(VIEW_PALETTE_STANDARD) ;
 #                   ifdef COMPILE_OPTION_SHAREWARE_DEMO
@@ -426,7 +426,7 @@ extern void SleepMS(T_word32 sleepMS);
 //    }
 //#endif
 
-    GrDrawRectangle(0, 0, SCREEN_SIZE_X-1, SCREEN_SIZE_Y-1, 0) ;
+    GrDrawRectangle(0, 0, 319, 199, 0) ;
     ColorUpdate(1) ;
     ViewSetPalette(VIEW_PALETTE_STANDARD) ;
     ClientInit();
@@ -462,11 +462,11 @@ extern void SleepMS(T_word32 sleepMS);
 
 #ifdef COMPILE_OPTION_SHAREWARE_DEMO
     ColorFadeTo(0,0,0);
-    GrDrawRectangle(0, 0, SCREEN_SIZE_X-1, SCREEN_SIZE_Y-1, 0) ;
+    GrDrawRectangle(0, 0, 319, 199, 0) ;
     ColorUpdate(1) ;
     IShowScreen("UI/SCREENS/END1", VIEW_PALETTE_STANDARD, 350, FALSE, FALSE) ;
     ColorFadeTo(0,0,0);
-    GrDrawRectangle(0, 0, SCREEN_SIZE_X-1, SCREEN_SIZE_Y-1, 0) ;
+    GrDrawRectangle(0, 0, 319, 199, 0) ;
     ColorUpdate(1) ;
     IShowScreen("UI/SCREENS/END2", VIEW_PALETTE_STANDARD, 350, FALSE, FALSE) ;
     ColorFadeTo(0,0,0);

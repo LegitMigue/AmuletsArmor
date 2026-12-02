@@ -65,6 +65,13 @@ extern T_screen GRAPHICS_ACTUAL_SCREEN ;
 extern T_word16 SCREEN_SIZE_X ;
 extern T_word16 SCREEN_SIZE_Y ;
 
+/* How many physical pixels each 320x200-space "logical" UI pixel is
+   replicated into. 1 = no scaling (the original 320x200). Everything
+   that draws 2D UI (buttons, banner, text, bitmaps) keeps using its
+   original 320x200-space coordinates; only GRAPHICS.C's low-level
+   primitives know about G_uiScale. */
+extern T_word16 G_uiScale ;
+
 /* Changes SCREEN_SIZE_X/Y and reallocates GRAPHICS_ACTUAL_SCREEN and the
    active screen to match. Call before ViewInitialize(). */
 T_void GraphicsSetScreenSize(T_word16 width, T_word16 height) ;

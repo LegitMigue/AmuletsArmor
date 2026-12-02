@@ -88,6 +88,15 @@ T_screen GRAPHICS_ACTUAL_SCREEN ;
 T_word16 SCREEN_SIZE_X = 320 ;
 T_word16 SCREEN_SIZE_Y = 200 ;
 
+/* All 2D UI drawing (buttons, banner, text, bitmaps) is still laid out at
+   its original 1997 pixel coordinates, in a fixed 320x200 "logical" space.
+   G_uiScale is how many physical pixels each logical pixel is replicated
+   into, so the HUD gets bigger (nearest-neighbor, same pixel-art look)
+   without touching any of that 1997 layout code. The 3D view is not
+   affected: it renders natively at VIEW3D_WIDTH/HEIGHT, which already
+   scales with SCREEN_SIZE_X/Y directly (see View3dSetSize in VIEW.C). */
+T_word16 G_uiScale = 1 ;
+
 static T_sword16 G_lefts[MAX_SCREEN_SIZE_Y] ;
 static T_sword16 G_rights[MAX_SCREEN_SIZE_Y] ;
 static T_void IResetLeftsAndRights(T_void) ;
@@ -98,9 +107,11 @@ static T_byte8 G_lastPalette[256][3] ;
  * Routine:  GraphicsSetScreenSize
  *-------------------------------------------------------------------------*/
 /**
- *  Changes SCREEN_SIZE_X/Y. Must be called before any screen is allocated
- *  (GrScreenAlloc(), ViewInitialize(), etc.) since those size themselves
- *  off of SCREEN_SIZE_X/Y at the time they run.
+ *  Changes SCREEN_SIZE_X/Y and the 2D UI integer scale (G_uiScale). Must
+ *  be called before any screen is allocated (GrScreenAlloc(),
+ *  ViewInitialize(), etc.) since those size themselves off of
+ *  SCREEN_SIZE_X/Y at the time they run. width/height must both be exact
+ *  integer multiples of 320/200.
  *
  *<!-----------------------------------------------------------------------*/
 T_void GraphicsSetScreenSize(T_word16 width, T_word16 height)
@@ -108,9 +119,15 @@ T_void GraphicsSetScreenSize(T_word16 width, T_word16 height)
     DebugRoutine("GraphicsSetScreenSize") ;
     DebugCheck(width <= MAX_SCREEN_SIZE_X) ;
     DebugCheck(height <= MAX_SCREEN_SIZE_Y) ;
+    DebugCheck((width % 320) == 0) ;
+    DebugCheck((height % 200) == 0) ;
+    DebugCheck((width/320) == (height/200)) ;
 
     SCREEN_SIZE_X = width ;
     SCREEN_SIZE_Y = height ;
+    G_uiScale = width / 320 ;
+    if (G_uiScale == 0)
+        G_uiScale = 1 ;
 
     DebugEnd() ;
 }
@@ -228,8 +245,11 @@ T_screen GrScreenGet(T_void)
  *<!-----------------------------------------------------------------------*/
 T_void GrDrawPixel(T_word16 x, T_word16 y, T_color color)
 {
+    T_byte8 *p_row ;
+    T_word16 sx, sy ;
+
     DebugRoutine("GrDrawPixel") ;
-    DebugCheck(x < SCREEN_SIZE_X) ;
+    DebugCheck(x < 320) ;
     DebugCheck(y < 200) ;
 
     GrInvalidateRect(
@@ -238,18 +258,23 @@ T_void GrDrawPixel(T_word16 x, T_word16 y, T_color color)
         x,
         y) ;
 
-    /* Draw a dot on the active screen at the (x,y) location. */
-    G_ActiveScreen[(y*SCREEN_SIZE_X) + x] = color ;
+    /* Draw a dot (scaled to a G_uiScale x G_uiScale block) on the active
+       screen at the (x,y) logical location. */
+    p_row = G_ActiveScreen + ((T_word32)y*G_uiScale*SCREEN_SIZE_X) + (x*G_uiScale) ;
+    for (sy=0; sy<G_uiScale; sy++, p_row+=SCREEN_SIZE_X)
+        for (sx=0; sx<G_uiScale; sx++)
+            p_row[sx] = color ;
 
     DebugEnd() ;
 }
 
 T_void GrDrawTranslucentPixel(T_word16 x, T_word16 y, T_color color)
 {
-    T_byte8 *p_destination;
+    T_byte8 *p_row ;
+    T_word16 sx, sy ;
 
     DebugRoutine("GrDrawTranslucentPixel") ;
-    DebugCheck(x < SCREEN_SIZE_X) ;
+    DebugCheck(x < 320) ;
     DebugCheck(y < 200) ;
 
     GrInvalidateRect(
@@ -258,10 +283,12 @@ T_void GrDrawTranslucentPixel(T_word16 x, T_word16 y, T_color color)
         x,
         y) ;
 
-    p_destination = G_ActiveScreen + (y*SCREEN_SIZE_X) + x;
+    p_row = G_ActiveScreen + ((T_word32)y*G_uiScale*SCREEN_SIZE_X) + (x*G_uiScale) ;
 
-    /* Draw a dot on the active screen at the (x,y) location. */
-    *p_destination = G_translucentTable[color][*p_destination];
+    /* Draw a dot (scaled) on the active screen at the (x,y) location. */
+    for (sy=0; sy<G_uiScale; sy++, p_row+=SCREEN_SIZE_X)
+        for (sx=0; sx<G_uiScale; sx++)
+            p_row[sx] = G_translucentTable[color][p_row[sx]];
 
     DebugEnd() ;
 }
@@ -290,9 +317,10 @@ T_void GrDrawVerticalLine(
 {
     T_word16 y_pos ;
     T_byte8 *p_dot ;
+    T_word16 width ;
 
     DebugRoutine("GrDrawVerticalLine") ;
-    DebugCheck(x < SCREEN_SIZE_X) ;
+    DebugCheck(x < 320) ;
     DebugCheck(y_bottom < 200) ;
     DebugCheck(y_top <= y_bottom) ;
 
@@ -303,11 +331,15 @@ T_void GrDrawVerticalLine(
         y_bottom) ;
 
     /* Find a pointer to the start point on the active screen. */
-    p_dot = G_ActiveScreen+(y_top*SCREEN_SIZE_X)+x ;
+    p_dot = G_ActiveScreen+((T_word32)y_top*G_uiScale*SCREEN_SIZE_X)+(x*G_uiScale) ;
+    width = G_uiScale ;
 
-    /* Loop through each pixel and draw a dot for each line. */
-    for (y_pos = y_top; y_pos <= y_bottom; y_pos++, p_dot += SCREEN_SIZE_X)
-        *p_dot = color ;
+    /* Loop through each scaled row and fill a width-G_uiScale run. */
+    for (y_pos = y_top; y_pos <= y_bottom; y_pos++) {
+        T_word16 i ;
+        for (i=0; i<G_uiScale; i++, p_dot += SCREEN_SIZE_X)
+            memset(p_dot, color, width) ;
+    }
 
     DebugEnd() ;
 }
@@ -338,9 +370,13 @@ T_void GrDrawHorizontalLine(
            T_word16 x_right,
            T_color color)
 {
+    T_byte8 *p_row ;
+    T_word16 length ;
+    T_word16 i ;
+
     DebugRoutine("GrDrawHorizontalLine") ;
     DebugCheck(y < 200) ;
-    DebugCheck(x_right < SCREEN_SIZE_X) ;
+    DebugCheck(x_right < 320) ;
     DebugCheck(x_left <= x_right) ;
 
     GrInvalidateRect(
@@ -349,10 +385,11 @@ T_void GrDrawHorizontalLine(
         x_right,
         y) ;
     /* Find a pointer to the start point on the active screen and set */
-    /* a group of sequence bytes to the color. */
-    memset(G_ActiveScreen+(y*SCREEN_SIZE_X)+x_left,
-           color,
-           1+x_right-x_left) ;
+    /* a group of sequence bytes to the color, G_uiScale rows tall. */
+    p_row = G_ActiveScreen+((T_word32)y*G_uiScale*SCREEN_SIZE_X)+(x_left*G_uiScale) ;
+    length = (1+x_right-x_left) * G_uiScale ;
+    for (i=0; i<G_uiScale; i++, p_row+=SCREEN_SIZE_X)
+        memset(p_row, color, length) ;
 
     DebugEnd() ;
 }
@@ -432,7 +469,7 @@ T_void GrDrawBitmap(
 #endif
     ) ;
 
-    p_screen = G_ActiveScreen+(y_top*SCREEN_SIZE_X)+x_left ;
+    p_screen = G_ActiveScreen+((T_word32)y_top*G_uiScale*SCREEN_SIZE_X)+(x_left*G_uiScale) ;
     p_bitmapData = p_bitmap->data ;
     x_size = p_bitmap->sizex ;
 
@@ -445,11 +482,23 @@ T_void GrDrawBitmap(
             p_bitmap->sizey
 #endif
         ; y_count>0; y_count--)  {
-        /* Copy the bitmap line from the picture to the screen. */
-        memcpy(p_screen, p_bitmapData, x_size) ;
+        T_byte8 *p_destRow = p_screen ;
+        T_word16 x, sx, sy ;
+
+        /* Build one scaled-width row, replicating each source byte
+           G_uiScale times horizontally. */
+        for (x=0; x<x_size; x++)  {
+            T_byte8 c = p_bitmapData[x] ;
+            for (sx=0; sx<G_uiScale; sx++)
+                *(p_destRow++) = c ;
+        }
+
+        /* Replicate that finished row G_uiScale times vertically. */
+        for (sy=1; sy<G_uiScale; sy++)
+            memcpy(p_screen + (T_word32)sy*SCREEN_SIZE_X, p_screen, (T_word32)x_size*G_uiScale) ;
 
         /* Skip down to the next screen line. */
-        p_screen += SCREEN_SIZE_X;
+        p_screen += (T_word32)SCREEN_SIZE_X * G_uiScale;
 
         /* Skip down to the next bitmap line. */
         p_bitmapData += p_bitmap->sizex ;
@@ -540,7 +589,7 @@ T_void GrDrawShadedBitmap(
 #endif
     ) ;
 
-    p_screen = G_ActiveScreen+(y_top*SCREEN_SIZE_X)+x_left ;
+    p_screen = G_ActiveScreen+((T_word32)y_top*G_uiScale*SCREEN_SIZE_X)+(x_left*G_uiScale) ;
     p_bitmapData = p_bitmap->data ;
     x_size = p_bitmap->sizex ;
 
@@ -555,12 +604,21 @@ T_void GrDrawShadedBitmap(
             p_bitmap->sizey
 #endif
         ; y_count>0; y_count--)  {
-        /* Draw the shaded version of each pixel on the screen. */
-        for (x=0; x<x_size; x++)
-            p_screen[x] = p_shadeLookup[p_bitmapData[x]] ;
+        T_byte8 *p_destRow = p_screen ;
+        T_word16 sx, sy ;
+
+        /* Draw the shaded version of each pixel on the screen, scaled. */
+        for (x=0; x<x_size; x++)  {
+            T_byte8 c = p_shadeLookup[p_bitmapData[x]] ;
+            for (sx=0; sx<G_uiScale; sx++)
+                *(p_destRow++) = c ;
+        }
+
+        for (sy=1; sy<G_uiScale; sy++)
+            memcpy(p_screen + (T_word32)sy*SCREEN_SIZE_X, p_screen, (T_word32)x_size*G_uiScale) ;
 
         /* Skip down to the next screen line. */
-        p_screen += SCREEN_SIZE_X;
+        p_screen += (T_word32)SCREEN_SIZE_X * G_uiScale;
 
         /* Skip down to the next bitmap line. */
         p_bitmapData += p_bitmap->sizex ;
@@ -631,7 +689,7 @@ T_void GrDrawShadedAndMaskedBitmap(
 #endif
     ) ;
 
-    p_screen = G_ActiveScreen+(y_top*SCREEN_SIZE_X)+x_left ;
+    p_screen = G_ActiveScreen+((T_word32)y_top*G_uiScale*SCREEN_SIZE_X)+(x_left*G_uiScale) ;
     p_bitmapData = p_bitmap->data ;
     x_size = p_bitmap->sizex ;
 
@@ -646,15 +704,23 @@ T_void GrDrawShadedAndMaskedBitmap(
             p_bitmap->sizey
 #endif
         ; y_count>0; y_count--)  {
-        /* Draw the shaded version of each pixel on the screen. */
+        T_word16 sx, sy ;
+
+        /* Draw the shaded version of each pixel on the screen, scaled. */
         for (x=0; x<x_size; x++)
         {
-            if (p_bitmapData[x]!=0x00)
-              p_screen[x] = p_shadeLookup[p_bitmapData[x]] ;
+            if (p_bitmapData[x]!=0x00)  {
+                T_byte8 c = p_shadeLookup[p_bitmapData[x]] ;
+                for (sx=0; sx<G_uiScale; sx++)
+                    p_screen[x*G_uiScale+sx] = c ;
+            }
         }
 
+        for (sy=1; sy<G_uiScale; sy++)
+            memcpy(p_screen + (T_word32)sy*SCREEN_SIZE_X, p_screen, (T_word32)x_size*G_uiScale) ;
+
         /* Skip down to the next screen line. */
-        p_screen += SCREEN_SIZE_X;
+        p_screen += (T_word32)SCREEN_SIZE_X * G_uiScale;
 
         /* Skip down to the next bitmap line. */
         p_bitmapData += p_bitmap->sizex ;
@@ -740,7 +806,7 @@ T_void GrDrawBitmapMasked(
 #endif
     ) ;
 
-    p_screen = G_ActiveScreen+(y_top*SCREEN_SIZE_X)+x_left ;
+    p_screen = G_ActiveScreen+((T_word32)y_top*G_uiScale*SCREEN_SIZE_X)+(x_left*G_uiScale) ;
     p_bitmapData = p_bitmap->data ;
     x_size = p_bitmap->sizex ;
 
@@ -753,23 +819,29 @@ T_void GrDrawBitmapMasked(
             p_bitmap->sizey
 #endif
         ; y_count>0; y_count--)  {
+        T_word16 sx, sy ;
+
         p_bitmapPoint = p_bitmapData ;
         p_screenPoint = p_screen ;
 
         /* Loop for each x pixel. */
         for (x_count=x_size; x_count>0; x_count--)  {
             /* Check if the bitmap pixel is a 0x00.  If it is not, */
-            /* copy the pixel.  Otherwise, skip it. */
+            /* copy the pixel (scaled).  Otherwise, skip it. */
             if (*p_bitmapPoint != 0x00)
-                *p_screenPoint = *p_bitmapPoint ;
+                for (sx=0; sx<G_uiScale; sx++)
+                    p_screenPoint[sx] = *p_bitmapPoint ;
 
             /* Go to the next pixel position. */
-            p_screenPoint++ ;
+            p_screenPoint += G_uiScale ;
             p_bitmapPoint++ ;
         }
 
+        for (sy=1; sy<G_uiScale; sy++)
+            memcpy(p_screen + (T_word32)sy*SCREEN_SIZE_X, p_screen, (T_word32)x_size*G_uiScale) ;
+
         /* Skip down to the next screen line. */
-        p_screen += SCREEN_SIZE_X;
+        p_screen += (T_word32)SCREEN_SIZE_X * G_uiScale;
 
         /* Skip down to the next bitmap line. */
         p_bitmapData += p_bitmap->sizex ;
@@ -819,7 +891,7 @@ T_void GrTransferRectangle(
 
     DebugRoutine("GrTransferRectangle") ;
     DebugCheck(destination != G_ActiveScreen) ;
-    DebugCheck(x_right < SCREEN_SIZE_X) ;
+    DebugCheck(x_right < 320) ;
     DebugCheck(x_left <= x_right) ;
     DebugCheck(y_bottom < 200) ;
     DebugCheck(y_top <= y_bottom) ;
@@ -832,18 +904,16 @@ T_void GrTransferRectangle(
             1+dest_y+y_bottom-y_top) ;
 
 //printf("%d\n", G_verticalCount) ;
-    /* Calculate the width and height of this rectangle. */
-    width = x_right - x_left + 1 ;
-    height = y_bottom - y_top + 1 ;
-
-    DebugCheck(dest_x+width <= SCREEN_SIZE_X) ;
-    DebugCheck(dest_y+height <= 200) ;
+    /* Calculate the width and height of this rectangle, in physical
+       (scaled) pixels -- x_left/y_top/etc are in logical 320x200 space. */
+    width = (x_right - x_left + 1) * G_uiScale ;
+    height = (y_bottom - y_top + 1) * G_uiScale ;
 
     /* Find the starting point of where we are going to copy from. */
-    p_screenFrom = G_ActiveScreen+(y_top*SCREEN_SIZE_X)+x_left ;
+    p_screenFrom = G_ActiveScreen+((T_word32)y_top*G_uiScale*SCREEN_SIZE_X)+(x_left*G_uiScale) ;
 
     /* Find the starting point of where we are going to transfer to. */
-    p_screenTo = destination+(dest_y*SCREEN_SIZE_X)+dest_x;
+    p_screenTo = destination+((T_word32)dest_y*G_uiScale*SCREEN_SIZE_X)+(dest_x*G_uiScale);
 
     /* Loop through each line in the rectangle. */
     for (; height>0; height--)  {
@@ -1016,7 +1086,7 @@ T_void GrDrawRectangle(
     T_byte8 *p_screen ;
 
     DebugRoutine("GrDrawRectangle") ;
-    DebugCheck(x_right < SCREEN_SIZE_X) ;
+    DebugCheck(x_right < 320) ;
     DebugCheck(x_left <= x_right) ;
     DebugCheck(y_bottom < 200) ;
     DebugCheck(y_top <= y_bottom) ;
@@ -1026,11 +1096,11 @@ T_void GrDrawRectangle(
         y_top,
         x_right,
         y_bottom) ;
-    width = x_right-x_left+1 ;
-    height = y_bottom-y_top+1 ;
+    width = (x_right-x_left+1) * G_uiScale ;
+    height = (y_bottom-y_top+1) * G_uiScale ;
 
     /* Find the starting point of where we are going to fill. */
-    p_screen = G_ActiveScreen+(y_top*SCREEN_SIZE_X)+x_left ;
+    p_screen = G_ActiveScreen+((T_word32)y_top*G_uiScale*SCREEN_SIZE_X)+(x_left*G_uiScale) ;
 
     /* Loop through each line and fill those lines. */
     for (; height > 0; height--, p_screen+= SCREEN_SIZE_X)
@@ -1471,7 +1541,7 @@ T_void GrDrawCharacter(T_byte8 character, T_color color)
     width = G_CurrentBitFont->widths[character] ;
     height = G_CurrentBitFont->height ;
 
-    if (G_cursorXPosition+width >= SCREEN_SIZE_X)  {
+    if (G_cursorXPosition+width >= 320)  {
         /* We are too far to the right, let's move down to the next line. */
         G_cursorXPosition = 0 ;
         G_cursorYPosition += height ;
@@ -1484,8 +1554,8 @@ T_void GrDrawCharacter(T_byte8 character, T_color color)
 
     /* Ok, now we have room to draw the character. */
     /* Find a pointer to the current position for the character. */
-    p_line = G_ActiveScreen+(G_cursorYPosition*SCREEN_SIZE_X)+
-                            G_cursorXPosition ;
+    p_line = G_ActiveScreen+((T_word32)G_cursorYPosition*G_uiScale*SCREEN_SIZE_X)+
+                            (G_cursorXPosition*G_uiScale) ;
 
     GrInvalidateRect(
         G_cursorXPosition,
@@ -1497,16 +1567,26 @@ T_void GrDrawCharacter(T_byte8 character, T_color color)
 
     /* Go through each line in the font character. */
     for (; height>0; height--)  {
-        /* Go through each pixel in the font character line and draw. */
+        T_word16 sy ;
+
+        /* Go through each pixel in the font character line and draw,
+           each logical pixel becoming a G_uiScale x G_uiScale block. */
         for (p_dot=p_line, bitmask = 0x80, count=width;
              count>0;
-             count--, bitmask>>=1, p_dot++)  {
+             count--, bitmask>>=1, p_dot+=G_uiScale)  {
             /* If the bit is set in the font character, draw a pixel */
-            if ((*p_font_character & bitmask)!=0)
-                *p_dot = color ;
+            if ((*p_font_character & bitmask)!=0)  {
+                T_word16 sx ;
+                for (sx=0; sx<G_uiScale; sx++)
+                    p_dot[sx] = color ;
+            }
         }
+        /* Replicate this finished row G_uiScale times vertically. */
+        for (sy=1; sy<G_uiScale; sy++)
+            memcpy(p_line + (T_word32)sy*SCREEN_SIZE_X, p_line, (T_word32)width*G_uiScale) ;
+
         p_font_character++ ;
-        p_line+= SCREEN_SIZE_X;
+        p_line+= (T_word32)SCREEN_SIZE_X * G_uiScale;
     }
 
     /* Now update the x position of the character.  Since we know that */
@@ -1907,14 +1987,16 @@ T_void GrDrawLine(
     T_sword16 step_x ;
     T_sword16 step_y ;
     T_byte8 *p_screen = (T_byte8 *)G_ActiveScreen ;
-    T_word16 offset ;
-    T_sword16 ystep ;
+    T_sword32 offset ;
+    T_sword32 ystep ;
+    T_sword32 xstep ;
+    T_word16 sx, sy ;
 
     DebugRoutine("GrDrawLine") ;
-    DebugCheck(x1 < SCREEN_SIZE_X) ;
-    DebugCheck(y1 < SCREEN_SIZE_Y) ;
-    DebugCheck(x2 < SCREEN_SIZE_X) ;
-    DebugCheck(y2 < SCREEN_SIZE_Y) ;
+    DebugCheck(x1 < 320) ;
+    DebugCheck(y1 < 200) ;
+    DebugCheck(x2 < 320) ;
+    DebugCheck(y2 < 200) ;
     DebugCheck(x1 >= 0) ;
     DebugCheck(y1 >= 0) ;
     DebugCheck(x2 >= 0) ;
@@ -1938,9 +2020,15 @@ T_void GrDrawLine(
     }
     fract_y = 0 ;
 
-    offset = y1*SCREEN_SIZE_X + x1 ;
-    p_screen[offset] = color ;
-    ystep = diry * SCREEN_SIZE_X ;
+    /* x1/y1 remain logical (320x200-space) for the Bresenham stepping;
+       offset/xstep/ystep are in physical (scaled) screen units, and
+       each logical pixel is plotted as a G_uiScale x G_uiScale block. */
+    offset = (T_sword32)y1*G_uiScale*SCREEN_SIZE_X + (T_sword32)x1*G_uiScale ;
+    for (sy=0; sy<G_uiScale; sy++)
+        for (sx=0; sx<G_uiScale; sx++)
+            p_screen[offset + (T_sword32)sy*SCREEN_SIZE_X + sx] = color ;
+    ystep = (T_sword32)diry * G_uiScale * SCREEN_SIZE_X ;
+    xstep = (T_sword32)dirx * G_uiScale ;
 
     if (step_x > step_y)  {
         while (x1 != x2)  {
@@ -1951,8 +2039,10 @@ T_void GrDrawLine(
                 offset += ystep ;
             }
             x1 += dirx ;
-            offset += dirx ;
-            p_screen[offset] = color ;
+            offset += xstep ;
+            for (sy=0; sy<G_uiScale; sy++)
+                for (sx=0; sx<G_uiScale; sx++)
+                    p_screen[offset + (T_sword32)sy*SCREEN_SIZE_X + sx] = color ;
         }
     } else {
         while (y1 != y2)  {
@@ -1960,11 +2050,13 @@ T_void GrDrawLine(
             if (fract_x >= step_y)  {
                 fract_x -= step_y ;
                 x1 += dirx ;
-                offset += dirx ;
+                offset += xstep ;
             }
             y1 += diry ;
             offset += ystep ;
-            p_screen[offset] = color ;
+            for (sy=0; sy<G_uiScale; sy++)
+                for (sx=0; sx<G_uiScale; sx++)
+                    p_screen[offset + (T_sword32)sy*SCREEN_SIZE_X + sx] = color ;
         }
     }
 
@@ -2117,7 +2209,7 @@ T_void GrDrawCompressedBitmap(
 
             /* Where on the screen does it go next? */
             y_start = y_top + p_entry->start ;
-            p_screen = G_ActiveScreen+(y_start*SCREEN_SIZE_X)+x+x_left ;
+            p_screen = G_ActiveScreen+((T_word32)y_start*G_uiScale*SCREEN_SIZE_X)+((T_word32)(x+x_left)*G_uiScale) ;
 
             /* Get the count of how many pixels to copy. */
             count = 1+p_entry->end - p_entry->start ;
@@ -2134,13 +2226,19 @@ T_void GrDrawCompressedBitmap(
 
             /* Loop over that line. */
             for (i=0; i<count; i++, p_bitmapData++)  {
-                /* Copy the pixel to the screen. */
+                /* Copy the pixel to the screen, as a G_uiScale x G_uiScale
+                   block. */
                 pixel = *p_bitmapData ;
-                if (pixel)
-                    *p_screen = pixel ;
+                if (pixel)  {
+                    T_byte8 *p = p_screen ;
+                    T_word16 sx, sy ;
+                    for (sy=0; sy<G_uiScale; sy++, p+=SCREEN_SIZE_X)
+                        for (sx=0; sx<G_uiScale; sx++)
+                            p[sx] = pixel ;
+                }
 
                 /* Skip down to the next screen line. */
-                p_screen += SCREEN_SIZE_X;
+                p_screen += (T_word32)SCREEN_SIZE_X * G_uiScale;
             }
         }
     }
@@ -2220,7 +2318,7 @@ T_void GrDrawCompressedBitmapAndColor(
 
                 /* Where on the screen does it go next? */
                 y_start = y_top + p_entry->start ;
-                p_screen = G_ActiveScreen+(y_start*SCREEN_SIZE_X)+x+x_left ;
+                p_screen = G_ActiveScreen+((T_word32)y_start*G_uiScale*SCREEN_SIZE_X)+((T_word32)(x+x_left)*G_uiScale) ;
 
                 /* Get the count of how many pixels to copy. */
                 count = 1+p_entry->end - p_entry->start ;
@@ -2237,13 +2335,19 @@ T_void GrDrawCompressedBitmapAndColor(
 
                 /* Loop over that line. */
                 for (i=0; i<count; i++, p_bitmapData++)  {
-                    /* Copy the pixel to the screen. */
+                    /* Copy the pixel to the screen, as a scaled block. */
                     pixel = *p_bitmapData ;
-                    if (pixel)
-                        *p_screen = p_colorize[pixel] ;
+                    if (pixel)  {
+                        T_byte8 *p = p_screen ;
+                        T_word16 sx, sy ;
+                        T_byte8 c = p_colorize[pixel] ;
+                        for (sy=0; sy<G_uiScale; sy++, p+=SCREEN_SIZE_X)
+                            for (sx=0; sx<G_uiScale; sx++)
+                                p[sx] = c ;
+                    }
 
                     /* Skip down to the next screen line. */
-                    p_screen += SCREEN_SIZE_X;
+                    p_screen += (T_word32)SCREEN_SIZE_X * G_uiScale;
                 }
             }
         }
@@ -2308,8 +2412,8 @@ T_void GrDrawCompressedBitmapAndClip(
     }
 
     /* Clip to the right. */
-    if (x_left+x_size >= SCREEN_SIZE_X)
-        x_size -= ((x_left+x_size)-SCREEN_SIZE_X) ;
+    if (x_left+x_size >= 320)
+        x_size -= ((x_left+x_size)-320) ;
 
     /* This is the fastest way to blip an unmasked bitmap on the screen */
     /* Without going into assembly language. */
@@ -2320,7 +2424,7 @@ T_void GrDrawCompressedBitmapAndClip(
 
             /* Where on the screen does it go next? */
             y_start = y_top + p_entry->start ;
-            p_screen = G_ActiveScreen+(y_start*SCREEN_SIZE_X)+x+x_left ;
+            p_screen = G_ActiveScreen+((T_sword32)y_start*G_uiScale*SCREEN_SIZE_X)+((T_sword32)(x+x_left)*G_uiScale) ;
 
             /* Get the count of how many pixels to copy. */
             count = 1+p_entry->end - p_entry->start ;
@@ -2332,14 +2436,19 @@ T_void GrDrawCompressedBitmapAndClip(
             /* Loop over that line. */
             for (y=y_start, i=0; i<count; i++, p_bitmapData++, y++)  {
                 if (y>=0)  {
-                    /* Copy the pixel to the screen. */
+                    /* Copy the pixel to the screen, as a scaled block. */
                     pixel = *p_bitmapData ;
-                    if (pixel)
-                        *p_screen = pixel ;
+                    if (pixel)  {
+                        T_byte8 *p = p_screen ;
+                        T_word16 sx, sy ;
+                        for (sy=0; sy<G_uiScale; sy++, p+=SCREEN_SIZE_X)
+                            for (sx=0; sx<G_uiScale; sx++)
+                                p[sx] = pixel ;
+                    }
                 }
 
                 /* Skip down to the next screen line. */
-                p_screen += SCREEN_SIZE_X;
+                p_screen += (T_sword32)SCREEN_SIZE_X * G_uiScale;
             }
         }
     }
@@ -2415,8 +2524,8 @@ T_void GrDrawCompressedBitmapAndClipAndColor(
         }
 
         /* Clip to the right. */
-        if (x_left+x_size >= SCREEN_SIZE_X)
-            x_size -= ((x_left+x_size)-SCREEN_SIZE_X) ;
+        if (x_left+x_size >= 320)
+            x_size -= ((x_left+x_size)-320) ;
 
         /* This is the fastest way to blip an unmasked bitmap on the screen */
         /* Without going into assembly language. */
@@ -2427,7 +2536,7 @@ T_void GrDrawCompressedBitmapAndClipAndColor(
 
                 /* Where on the screen does it go next? */
                 y_start = y_top + p_entry->start ;
-                p_screen = G_ActiveScreen+(y_start*SCREEN_SIZE_X)+x+x_left ;
+                p_screen = G_ActiveScreen+((T_sword32)y_start*G_uiScale*SCREEN_SIZE_X)+((T_sword32)(x+x_left)*G_uiScale) ;
 
                 /* Get the count of how many pixels to copy. */
                 count = 1+p_entry->end - p_entry->start ;
@@ -2439,14 +2548,20 @@ T_void GrDrawCompressedBitmapAndClipAndColor(
                 /* Loop over that line. */
                 for (y=y_start, i=0; i<count; i++, p_bitmapData++, y++)  {
                     if (y>=0)  {
-                        /* Copy the pixel to the screen. */
+                        /* Copy the pixel to the screen, as a scaled block. */
                         pixel = *p_bitmapData ;
-                        if (pixel)
-                            *p_screen = p_colorize[pixel] ;
+                        if (pixel)  {
+                            T_byte8 *p = p_screen ;
+                            T_word16 sx, sy ;
+                            T_byte8 c = p_colorize[pixel] ;
+                            for (sy=0; sy<G_uiScale; sy++, p+=SCREEN_SIZE_X)
+                                for (sx=0; sx<G_uiScale; sx++)
+                                    p[sx] = c ;
+                        }
                     }
 
                     /* Skip down to the next screen line. */
-                    p_screen += SCREEN_SIZE_X;
+                    p_screen += (T_sword32)SCREEN_SIZE_X * G_uiScale;
                 }
             }
         }
@@ -2889,8 +3004,8 @@ T_void GrDrawCompressedBitmapAndClipAndColorAndCenterAndResize(
     x_width = (((T_word32)x_size)<<16) / deltaX ;
 
     /* Clip to the right. */
-    if (x_left+x_width >= SCREEN_SIZE_X)
-        x_width -= ((x_left+x_width)-SCREEN_SIZE_X) ;
+    if (x_left+x_width >= 320)
+        x_width -= ((x_left+x_width)-320) ;
 
     /* This is the fastest way to blip an unmasked bitmap on the screen */
     /* Without going into assembly language. */
@@ -2901,7 +3016,7 @@ T_void GrDrawCompressedBitmapAndClipAndColorAndCenterAndResize(
 
             /* Where on the screen does it go next? */
             y_start = y_top + ((((T_sword32)p_entry->start)<<16) / deltaY) ;
-            p_screen = G_ActiveScreen+(y_start*SCREEN_SIZE_X)+x+x_left ;
+            p_screen = G_ActiveScreen+((T_sword32)y_start*G_uiScale*SCREEN_SIZE_X)+((T_sword32)(x+x_left)*G_uiScale) ;
 
             /* Get the count of how many pixels to copy. */
             count = 1+p_entry->end - p_entry->start ;
@@ -2918,18 +3033,20 @@ T_void GrDrawCompressedBitmapAndClipAndColorAndCenterAndResize(
             yOffset = 0 ;
             for (y=y_start, i=0; i<count; i++, y++)  {
                 if (y>=0)  {
-                    /* Copy the pixel to the screen. */
+                    /* Copy the pixel to the screen, as a scaled block. */
                     pixel = p_bitmapData[yOffset] ;
                     if (pixel)  {
-                        if (p_colorize)
-                            *p_screen = p_colorize[pixel] ;
-                        else
-                            *p_screen = pixel ;
+                        T_byte8 c = p_colorize ? p_colorize[pixel] : pixel ;
+                        T_byte8 *p = p_screen ;
+                        T_word16 sx, sy ;
+                        for (sy=0; sy<G_uiScale; sy++, p+=SCREEN_SIZE_X)
+                            for (sx=0; sx<G_uiScale; sx++)
+                                p[sx] = c ;
                     }
                 }
 
                 /* Skip down to the next screen line. */
-                p_screen += SCREEN_SIZE_X;
+                p_screen += (T_sword32)SCREEN_SIZE_X * G_uiScale;
                 yFract += deltaY ;
                 yOffset = (yFract>>16) ;
             }

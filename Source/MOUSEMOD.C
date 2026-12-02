@@ -874,14 +874,17 @@ T_void IMouseTransfer(T_word16 x, T_word16 y, T_screen from, T_screen to)
     left = x ;
     right = x + PictureGetWidth(G_bitmap)-1 ;
 
+    /* x/y/top/bottom/left/right here are all in the fixed 320x200
+       logical UI space (GrTransferRectangle scales them internally via
+       G_uiScale), not the physical SCREEN_SIZE_X/Y. */
     if (top < 0)
         top = 0 ;
-    if (bottom >= SCREEN_SIZE_Y)
-        bottom = SCREEN_SIZE_Y-1 ;
+    if (bottom >= 200)
+        bottom = 199 ;
     if (left < 0)
         left = 0 ;
-    if (right >= SCREEN_SIZE_X)
-        right = SCREEN_SIZE_X-1 ;
+    if (right >= 320)
+        right = 319 ;
 
     GrTransferRectangle(
            to,
@@ -909,34 +912,22 @@ T_void IMouseGetUpperLeft(T_word16 *p_x, T_word16 *p_y)
     IMouseGetMousePosition(&mx, &my) ;
 
     /* Get the picture size. */
-    PictureGetXYSize(G_bitmap, &sy, &sx) ;
+    PictureGetXYSize(G_bitmap, &sx, &sy) ;
 
     gx = mx ;
     gy = my ;
     gx -= G_hotSpotX ;
     gy -= G_hotSpotY ;
 
-/*
-    if (gx < 0)
-        gx = 0 ;
-    else if (gx+sx >= 320)
-        gx = 319-sx ;
-
-    if (gy < 0)
-        gy = 0 ;
-    else if (gy+sy >= 200)
-        gy = 199-sy ;
-*/
-
+    /* Not clamped to keep the whole bitmap on screen: the hotspot (the
+       pixel within the bitmap that acts as the actual pointer tip) is
+       always exactly at (mx,my), the true, unclamped mouse position --
+       clamping gx/gy to fit the whole bitmap on screen would drag that
+       tip away from the true position, so the cursor would visually sit
+       somewhere other than where clicks actually land. Near an edge the
+       bitmap is simply drawn clipped (its far side off-screen) instead. */
     *p_x = gx ;
     *p_y = gy ;
-
-/*
-    DebugCheck(gx < 320) ;
-    DebugCheck(gy < 200) ;
-    DebugCheck(gx+sx < 320) ;
-    DebugCheck(gy+sy < 200) ;
-*/
 
     DebugEnd() ;
 }

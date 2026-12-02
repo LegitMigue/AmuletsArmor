@@ -1508,7 +1508,10 @@ INDICATOR_LIGHT(114, INDICATOR_GREEN) ;
         IDrawObjectAndWallRuns() ;
         INDICATOR_LIGHT(130, INDICATOR_RED) ;
     } else {
-        GrDrawRectangle(4+0, 3+0, 4+VIEW3D_WIDTH-1, 3+VIEW3D_HEIGHT-1, 15) ;
+        /* GrDrawRectangle takes logical (320x200-space) coordinates, but
+           VIEW3D_WIDTH/HEIGHT are already physical -- use the original
+           logical footprint of the 3D viewport instead. */
+        GrDrawRectangle(4+0, 3+0, 4+312-1, 3+148-1, 15) ;
     }
 
     GrScreenSet((T_screen)P_doubleBuffer) ;

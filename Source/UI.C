@@ -1,4 +1,4 @@
-/*-------------------------------------------------------------------------*
+﻿/*-------------------------------------------------------------------------*
  * File:  UI.C
  *-------------------------------------------------------------------------*/
 /**
@@ -260,7 +260,7 @@ T_void UIGroupDraw(T_void)
     MouseHide() ;
 
     /* Start by drawing a black background over everything. */
-    GrDrawRectangle(0, 0, SCREEN_SIZE_X-1, SCREEN_SIZE_Y-1, COLOR_BLACK) ;
+    GrDrawRectangle(0, 0, 319, 199, COLOR_BLACK) ;
 
     /* Check to see if we have a background resource. */
     if (p_group->background != RESOURCE_BAD)  {

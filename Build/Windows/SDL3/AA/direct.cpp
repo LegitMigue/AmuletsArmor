@@ -5,6 +5,7 @@ extern "C" {
 #define AA_SDL3_NATIVE_FILE
 #include <SDL3/SDL.h>
 #include "GENERAL.H"
+#include "GRAPHICS.H"
 #include "KEYBOARD.H"
 #include "MOUSEMOD.H"
 
@@ -40,10 +41,13 @@ void OutsideMouseDriverSet(T_word16 xPos, T_word16 yPos)
 {
     float winX, winY;
 
-    /* xPos/yPos are in the engine's 320x200 logical space; convert to real
-     * window coordinates before warping the OS cursor (the window can be
-     * any size -- resizable, fullscreen, any monitor DPI). */
-    SDL_RenderCoordinatesToWindow(G_sdlRenderer, (float)xPos, (float)yPos, &winX, &winY);
+    /* xPos/yPos are in the engine's fixed 320x200 logical UI space; scale
+     * up to the renderer's logical presentation space (SCREEN_SIZE_X/Y,
+     * physical) before converting to real window coordinates and warping
+     * the OS cursor (the window can be any size -- resizable, fullscreen,
+     * any monitor DPI). */
+    SDL_RenderCoordinatesToWindow(
+        G_sdlRenderer, (float)(xPos*G_uiScale), (float)(yPos*G_uiScale), &winX, &winY);
     SDL_WarpMouseInWindow(G_sdlWindow, winX, winY);
     DirectMouseSet(xPos, yPos);
 }
