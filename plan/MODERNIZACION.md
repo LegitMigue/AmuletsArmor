@@ -27,10 +27,9 @@ Cada fase termina con el juego jugable y una "puerta" que hay que superar antes 
    Puerta: la jugabilidad es la misma que en la fase 0 y las partidas siguen siendo compatibles.
 2. **Resolución alta y panorámico.** Render 3D interno a más de 320x200, HUD escalado, formato 16:9 y campo de visión ajustable.
    Puerta: 1080p fluido y sin fallos visuales en la campaña.
-3. **Controles y comodidad.** Remapeo de teclas, guardado rápido y opciones en el menú en lugar de editar CONFIG.INI. El mando queda descartado (decisión de Migue, diciembre de 2026).
+3. **Controles y comodidad.** (Cerrada; el guardado rápido no se hace.) Remapeo de teclas y opciones en el menú en lugar de editar CONFIG.INI. El mando queda descartado (decisión de Migue, diciembre de 2026).
    Puerta: teclas y opciones se cambian desde el juego, sin editar CONFIG.INI.
-4. **Distribución.** Builds de Windows y Linux con GitHub Actions. El multijugador queda descartado (decisión de Migue, diciembre de 2026: se juega en solitario).
-   Puerta: GitHub genera builds de Windows y Linux que arrancan y permiten jugar una misión.
+4. ~~**Distribución.**~~ Descartada (decisión de Migue, diciembre de 2026): solo se juega en Windows y en solitario, sin multijugador.
 5. **Extras opcionales.** Renderer OpenGL o Vulkan, filtrado de texturas, música en OGG y soporte para mapas de la comunidad.
 
 Las fases 0 a 2 son el núcleo. A partir de la 3, el orden es libre.

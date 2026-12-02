@@ -1,7 +1,7 @@
 # Amulets & Armor: source port moderno
 
 Fork personal (de Migue) de https://github.com/ExiguusEntertainment/AmuletsArmor, el código C original del juego de DOS Amulets & Armor (1997), con licencia GPLv3.
-Objetivo: un *source port* moderno y fiel al original, al estilo de Chocolate Doom o GZDoom, que se compile en Windows 11 y Linux y tenga alta resolución y formato panorámico, para jugar en solitario. El soporte de mando y el multijugador están descartados.
+Objetivo: un *source port* moderno y fiel al original, al estilo de Chocolate Doom o GZDoom, que se compile en Windows 11 y tenga alta resolución y formato panorámico, para jugar en solitario. El soporte de mando y el multijugador están descartados.
 No es el port a Unreal (ExiguusEntertainment/AAUnreal); ese es otro proyecto, de Lysle Shields.
 
 El plan completo, con el estado de los demás proyectos y el motivo de cada decisión, está en `plan/MODERNIZACION.md`. Léelo antes de empezar una fase nueva.
