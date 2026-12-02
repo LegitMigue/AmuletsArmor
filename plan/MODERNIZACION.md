@@ -31,7 +31,7 @@ Cada fase termina con el juego jugable y una "puerta" que hay que superar antes 
    Puerta: teclas y opciones se cambian desde el juego, sin editar CONFIG.INI.
 4. ~~**Distribución.**~~ Descartada (decisión de Migue, diciembre de 2026): solo se juega en Windows y en solitario, sin multijugador.
 5. **Extras opcionales.** Renderer OpenGL o Vulkan, filtrado de texturas, música en OGG y soporte para mapas de la comunidad.
-   Hecho (diciembre de 2026): imagen ampliada con nitidez, pantalla completa recordada, música original MIDI como opción y arreglo de la música grabada, que solo sonaba hasta la mitad. También la resolución de la vista 3D a elegir en el menú (400, 600 o 1000 líneas), probada a 1080p.
+   Hecho (diciembre de 2026): imagen ampliada con nitidez, pantalla completa recordada, música original MIDI como opción y arreglo de la música grabada, que solo sonaba hasta la mitad. También la resolución de la vista 3D a elegir en el menú (400, 600 o 1000 líneas), probada a 1080p. Y dos opciones de aspecto, también probadas: «Enhanced Graphics» (paredes, suelos, techos, objetos y criaturas ampliados con Real-ESRGAN, 70 % IA y 30 % original; el archivo `Exe/HDART.DAT`, de 1,3 GB, no está en git y se genera con `python tools/hd_textures.py <realesrgan-ncnn-vulkan.exe>`) y «Millions of Colors» (luz y texturas a todo color en la vista 3D; el juego sigue pintando en 256 colores). Siguen como el original el arma en la mano, la interfaz, el cielo y las transparencias.
 
 Las fases 0 a 2 son el núcleo. A partir de la 3, el orden es libre.
 
