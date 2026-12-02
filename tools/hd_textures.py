@@ -25,6 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PICS = os.path.join(ROOT, 'Exe', 'PICS.RES')
 OUTPUT = os.path.join(ROOT, 'Exe', 'HDART.DAT')
 MODEL = 'realesrgan-x4plus-anime'
+AI_SHARE = 0.7      # the rest is the original, to keep some of its grain
 PAD = 8             # context around each texture, taken from its repetition
 FIXED_COLORS = 224  # from here on the game changes the colors while running
 
@@ -160,7 +161,9 @@ def main():
                                 g += big[at + dx * 3 + 1]
                                 bl += big[at + dx * 3 + 2]
                         n = step * step
-                        out[x * H + y] = nearest(r // n, g // n, bl // n)
+                        mixed = (int(AI_SHARE * v / n + (1 - AI_SHARE) * palette[old][c] + 0.5)
+                                 for c, v in enumerate((r, g, bl)))
+                        out[x * H + y] = nearest(*mixed)
                 sizes.append(bytes(out))
             blocks.append(sizes)
             if number % 40 == 39:
