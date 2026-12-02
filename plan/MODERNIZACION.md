@@ -27,8 +27,8 @@ Cada fase termina con el juego jugable y una "puerta" que hay que superar antes 
    Puerta: la jugabilidad es la misma que en la fase 0 y las partidas siguen siendo compatibles.
 2. **Resolución alta y panorámico.** Render 3D interno a más de 320x200, HUD escalado, formato 16:9 y campo de visión ajustable.
    Puerta: 1080p fluido y sin fallos visuales en la campaña.
-3. **Controles y comodidad.** Mando con SDL3, remapeo de teclas, guardado rápido y opciones en el menú en lugar de editar CONFIG.INI.
-   Puerta: la campaña se puede jugar entera solo con mando.
+3. **Controles y comodidad.** Remapeo de teclas, guardado rápido y opciones en el menú en lugar de editar CONFIG.INI. El mando queda descartado (decisión de Migue, diciembre de 2026).
+   Puerta: teclas y opciones se cambian desde el juego, sin editar CONFIG.INI.
 4. **Red y distribución.** Multijugador fiable sobre UDP, servidor dedicado (ver ExiguusEntertainment/AAServer) y builds de Windows y Linux con GitHub Actions.
    Puerta: 2 a 4 jugadores por internet sin desincronizarse.
 5. **Extras opcionales.** Renderer OpenGL o Vulkan, filtrado de texturas, música en OGG y soporte para mapas de la comunidad.
