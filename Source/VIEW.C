@@ -126,6 +126,7 @@ T_void ViewResize(T_void)
 
     View3dUpdateScreenBuffer() ;
     IViewSetSize() ;
+    MapRebuildBackdrop() ;
 
     DebugEnd() ;
 }

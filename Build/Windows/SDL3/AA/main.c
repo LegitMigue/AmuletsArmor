@@ -39,6 +39,8 @@ static Uint32 G_palette32[256];
 /* Height of the picture in square pixels: SCREEN_SIZE_Y, or 6/5 of it for
    the tall pixels of 320x200 on a 4:3 monitor.  Also used by direct.cpp. */
 int G_aaDisplayHeight = 400;
+/* Rows rendered per row of the 320x200 interface. */
+static int G_viewScale = 2;
 
 /* F11 toggles between the two logical-presentation modes: nitido
  * (SDL_LOGICAL_PRESENTATION_INTEGER_SCALE, whole multiples only, with black
@@ -46,12 +48,38 @@ int G_aaDisplayHeight = 400;
  * as the window allows).  IPresent() keeps pixels sharp in both. */
 static int G_wideMode = FALSE;
 
+/* Whole multiples are impossible when the picture is rendered larger than
+ * the window, so it is then reduced to fit, as in the other mode. */
+static int IFillsWindow(void)
+{
+    int outW = 0, outH = 0;
+
+    SDL_GetRenderOutputSize(G_sdlRenderer, &outW, &outH);
+    return G_wideMode || (outW < SCREEN_SIZE_X) || (outH < G_aaDisplayHeight);
+}
+
+static void IApplyPresentation(void)
+{
+    SDL_SetRenderLogicalPresentation(
+        G_sdlRenderer, SCREEN_SIZE_X, G_aaDisplayHeight,
+        IFillsWindow() ? SDL_LOGICAL_PRESENTATION_LETTERBOX : SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
+}
+
 static void ISetScaleMode(int wide)
 {
     G_wideMode = wide;
-    SDL_SetRenderLogicalPresentation(
-        G_sdlRenderer, SCREEN_SIZE_X, G_aaDisplayHeight,
-        wide ? SDL_LOGICAL_PRESENTATION_LETTERBOX : SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
+    IApplyPresentation();
+}
+
+/* The size of a new window: two screen pixels per pixel of the interface. */
+static int IWindowWidth(void)
+{
+    return SCREEN_SIZE_X * 2 / G_viewScale;
+}
+
+static int IWindowHeight(void)
+{
+    return G_aaDisplayHeight * 2 / G_viewScale;
 }
 
 /* Full screen and F11 are remembered here.  It is a file of the platform
@@ -105,12 +133,13 @@ static void IPresent(void)
     int outW, outH, factorX, factorY;
     float scale, scaleX;
 
+    IApplyPresentation();    /* the window may have changed size */
     SDL_GetRenderOutputSize(G_sdlRenderer, &outW, &outH);
     scale = (float)outW / SCREEN_SIZE_X;
     if (((float)outH / G_aaDisplayHeight) < scale)
         scale = (float)outH / G_aaDisplayHeight;
-    if (!G_wideMode)
-        scale = (scale < 1.0f) ? 1.0f : floorf(scale);
+    if (!IFillsWindow())
+        scale = floorf(scale);
     scaleX = scale;
 
     factorX = (int)ceilf(scaleX);
@@ -171,7 +200,7 @@ static void IWindowToLogical(float winX, float winY, float *p_logX, float *p_log
 
     SDL_GetRenderOutputSize(G_sdlRenderer, &outW, &outH);
 
-    if (G_wideMode) {
+    if (IFillsWindow()) {
         /* LETTERBOX: fit to the largest dimension, non-integer scale. */
         scale = (float)outW / SCREEN_SIZE_X;
         if (((float)outH / G_aaDisplayHeight) < scale)
@@ -263,6 +292,25 @@ void WindowsUpdateEvents(void)
     }
 }
 
+/* Every ten seconds, writes the picture size and frames per second. */
+static void IReportSpeed(void)
+{
+    static Uint64 since = 0;
+    static int frames = 0;
+    Uint64 now = SDL_GetTicks();
+
+    frames++;
+    if (since == 0)
+        since = now;
+    if (now - since >= 10000) {
+        printf("video %dx%d: %.1f fps\n", SCREEN_SIZE_X, SCREEN_SIZE_Y,
+               frames * 1000.0 / (double)(now - since));
+        fflush(stdout);
+        since = now;
+        frames = 0;
+    }
+}
+
 void WindowsUpdate(char *p_screen, unsigned char *palette)
 {
     void *pixels;
@@ -302,6 +350,7 @@ void WindowsUpdate(char *p_screen, unsigned char *palette)
     }
 
     IPresent();
+    IReportSpeed();
 
     WindowsUpdateEvents();
     WindowsUpdateMouse();
@@ -351,13 +400,21 @@ static int IWidescreenMargin(int rows)
     return margin;
 }
 
-/* Reads the shape of the picture and returns the physical screen width. */
-static int IReadScreenShape(void)
+/* Reads the size and shape of the picture; returns the physical screen
+ * width and leaves the height in *p_height. */
+static int IReadScreenShape(int *p_height)
 {
     int rows = IReadVideoSetting(" originalaspect = %d", 0) ? 240 : 200;
 
-    G_aaDisplayHeight = rows * 2;
-    return (320 + 2 * IWidescreenMargin(rows)) * 2;
+    G_viewScale = IReadVideoSetting(" viewscale = %d", 2);
+    if (G_viewScale < 2)
+        G_viewScale = 2;
+    if (G_viewScale > 5)
+        G_viewScale = 5;
+
+    G_aaDisplayHeight = rows * G_viewScale;
+    *p_height = 200 * G_viewScale;
+    return (320 + 2 * IWidescreenMargin(rows)) * G_viewScale;
 }
 
 static int ICreateTexture(void)
@@ -376,15 +433,17 @@ static int ICreateTexture(void)
 /* Applies the [video] settings of config.ini to the running game. */
 void PlatformApplyVideoSettings(void)
 {
-    int oldHeight = G_aaDisplayHeight;
-    int width = IReadScreenShape();
+    int oldDisplayHeight = G_aaDisplayHeight;
+    int height;
+    int width = IReadScreenShape(&height);
     SDL_WindowFlags flags;
 
-    if ((width == SCREEN_SIZE_X) && (G_aaDisplayHeight == oldHeight))
+    if ((width == SCREEN_SIZE_X) && (height == SCREEN_SIZE_Y) &&
+            (G_aaDisplayHeight == oldDisplayHeight))
         return;
 
-    if (width != SCREEN_SIZE_X) {
-        GraphicsResizeScreen((T_word16)width);
+    if ((width != SCREEN_SIZE_X) || (height != SCREEN_SIZE_Y)) {
+        GraphicsResizeScreen((T_word16)width, (T_word16)height);
         ViewResize();
         SDL_DestroyTexture(G_sdlTexture);
         if (!ICreateTexture())
@@ -394,7 +453,7 @@ void PlatformApplyVideoSettings(void)
 
     flags = SDL_GetWindowFlags(G_sdlWindow);
     if (!(flags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED)))
-        SDL_SetWindowSize(G_sdlWindow, SCREEN_SIZE_X * 2, G_aaDisplayHeight * 2);
+        SDL_SetWindowSize(G_sdlWindow, IWindowWidth(), IWindowHeight());
 }
 
 int main(int argc, char *argv[])
@@ -414,7 +473,12 @@ int main(int argc, char *argv[])
      * la forma de la pantalla.
      * Debe llamarse antes de crear la ventana/textura y antes de
      * game_main(), que es quien llama a ViewInitialize(). */
-    GraphicsSetScreenSize((T_word16)IReadScreenShape(), 400);
+    {
+        int height;
+        int width = IReadScreenShape(&height);
+
+        GraphicsSetScreenSize((T_word16)width, (T_word16)height);
+    }
 
     /* Open at a fixed, reasonable size (2x the physical SCREEN_SIZE_X/Y,
      * an exact integer multiple so SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
@@ -424,8 +488,8 @@ int main(int argc, char *argv[])
      * than most monitors. */
     G_sdlWindow = SDL_CreateWindow(
         "Amulets & Armor",
-        SCREEN_SIZE_X * 2,
-        G_aaDisplayHeight * 2,
+        IWindowWidth(),
+        IWindowHeight(),
         SDL_WINDOW_RESIZABLE);
     if (G_sdlWindow == NULL) {
         printf("Could not create window: %s\n", SDL_GetError());
@@ -451,7 +515,7 @@ int main(int argc, char *argv[])
         ISetFullscreen(TRUE);
 
     /* Room for the widest screen: the options menu can change the shape. */
-    G_linearFrameBuffer = (unsigned char *)calloc(MAX_SCREEN_SIZE_X, SCREEN_SIZE_Y);
+    G_linearFrameBuffer = (unsigned char *)calloc(MAX_SCREEN_SIZE_X, MAX_SCREEN_SIZE_Y);
     if (G_linearFrameBuffer == NULL) {
         printf("Could not allocate linear framebuffer\n");
         return 1;

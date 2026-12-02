@@ -47,6 +47,7 @@ static T_byte8 G_outsideLighting = 255 ;
 static T_lightTable G_mapLightTable = LIGHT_TABLE_BAD ;
 static T_mapAnimation G_mapAnimation = MAP_ANIMATION_BAD ;
 static T_byte8 *G_realBackdrop = NULL ;
+static T_byte8 G_backdropName[80] = "" ;
 static T_word32 G_lastUpdateMapAnimate = 0 ;
 static T_activitiesHandle G_activitiesHandle = ACTIVITY_HANDLE_BAD ;
 
@@ -263,6 +264,7 @@ MemFree(p_memTest) ;
 
 //    puts("MapLoad: Backdrop") ; fflush(stdout) ;
     sprintf(backgroundFullName, "BACKDROP/%s", backgroundName) ;
+    strcpy((char *)G_backdropName, (const char *)backgroundFullName) ;
     p_backdrop = PictureLock(backgroundFullName, &res) ;
     MapSetBackdrop(p_backdrop) ;
     PictureUnlock(res) ;
@@ -455,6 +457,31 @@ T_void MapUnload(T_void)
     DebugEnd() ;
 }
 
+
+/*-------------------------------------------------------------------------*
+ * Routine:  MapRebuildBackdrop
+ *-------------------------------------------------------------------------*/
+/**
+ *  MapRebuildBackdrop stretches the sky of the current map again, after
+ *  the 3D view has changed size.
+ *
+ *<!-----------------------------------------------------------------------*/
+T_void MapRebuildBackdrop(T_void)
+{
+    T_byte8 *p_backdrop ;
+    T_resource res ;
+
+    DebugRoutine("MapRebuildBackdrop") ;
+
+    if ((G_realBackdrop != NULL) && (G_backdropName[0] != '\0'))  {
+        p_backdrop = PictureLock(G_backdropName, &res) ;
+        MapSetBackdrop(p_backdrop) ;
+        PictureUnlock(res) ;
+        PictureUnfind(res) ;
+    }
+
+    DebugEnd() ;
+}
 
 /*-------------------------------------------------------------------------*
  * Routine:  MapSetBackdrop

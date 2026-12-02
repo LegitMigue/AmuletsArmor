@@ -114,6 +114,16 @@ UI/3DUI/KEYBUT
 FontTiny
 NO
 
+# ------------------- 3D resolution ---------------------
+5,102,14,124,266,131,0,0,0,2,0,0,0,0,FontTiny
+^0073D Resolution
+ENDOFTEXT
+
+4,7011,268,124,31,0,0
+UI/3DUI/KEYBUT
+FontTiny
+NORMAL
+
 # ------------------- Done ---------------------
 4,300,14,136,31,0,0
 UI/3DUI/KEYBUT

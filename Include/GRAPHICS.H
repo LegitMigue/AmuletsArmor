@@ -59,7 +59,7 @@ extern T_screen GRAPHICS_ACTUAL_SCREEN ;
 
 /* Upper bound for SCREEN_SIZE_X/Y, used to size static buffers/tables.
    GraphicsSetScreenSize() enforces this at runtime. */
-#define MAX_SCREEN_SIZE_X 1920
+#define MAX_SCREEN_SIZE_X 2560
 #define MAX_SCREEN_SIZE_Y 1200
 
 extern T_word16 SCREEN_SIZE_X ;
@@ -83,8 +83,8 @@ extern T_word16 G_uiMarginX ;
 extern T_word16 G_grClipMarginX ;
 
 /* Start of the whole frame buffer, margins included. */
-/* Changes the screen width while running; see GRAPHICS.C. */
-T_void GraphicsResizeScreen(T_word16 width) ;
+/* Changes the screen size while running; see GRAPHICS.C. */
+T_void GraphicsResizeScreen(T_word16 width, T_word16 height) ;
 
 T_byte8 *GrGetFrameBuffer(T_void) ;
 

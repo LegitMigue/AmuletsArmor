@@ -22,6 +22,9 @@ T_void MapUnload(T_void) ;
 
 T_void MapSetBackdrop(T_byte8 *p_backdrop) ;
 
+/* Needed after the 3D view changes size. */
+T_void MapRebuildBackdrop(T_void) ;
+
 //T_word16 MapGetForwardWallActivation(T_3dObject *p_obj) ;
 
 T_void MapSetWallBitmapTextureXY(

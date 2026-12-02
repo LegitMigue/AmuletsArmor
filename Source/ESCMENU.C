@@ -32,7 +32,8 @@
 #define ESC_MENU_FULL_SCREEN                8
 #define ESC_MENU_FILL_SCREEN                9
 #define ESC_MENU_ORIGINAL_MUSIC             10
-#define ESC_MENU_NUM_OPTIONS                11
+#define ESC_MENU_VIEW_SCALE                 11
+#define ESC_MENU_NUM_OPTIONS                12
 
 /*---------------------------------------------------------------------------
  * Types:
@@ -375,6 +376,11 @@ T_void EscapeMenuFormControl(
                 if (G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW] > 110)
                     G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW] = 60;
                 EscapeMenuSetOptions();
+            } else if (objID == 7000+ESC_MENU_VIEW_SCALE) {
+                // Rows rendered per interface row: 2, 3 or 5
+                T_byte8 *p_scale = &G_escMenuToggleOptions[ESC_MENU_VIEW_SCALE];
+                *p_scale = (*p_scale == 2) ? 3 : ((*p_scale == 3) ? 5 : 2);
+                EscapeMenuSetOptions();
             } else {
                 // On/Off option hit
                 G_escMenuToggleOptions[objID - 7000] ^= 1;
@@ -572,6 +578,8 @@ static T_void EscMenuSaveSettings(void)
     INIFilePut(G_iniFile, "options", "keyturnspeed", value);
     INIFilePut(G_iniFile, "options", "dyingdropsitems",
             G_escMenuToggleOptions[ESC_MENU_DYING_DROPS_ALL_ITEMS] ? "1" : "0");
+    sprintf(value, "%d", G_escMenuToggleOptions[ESC_MENU_VIEW_SCALE]);
+    INIFilePut(G_iniFile, "video", "viewscale", value);
     INIFilePut(G_iniFile, "options", "originalmusic",
             G_escMenuToggleOptions[ESC_MENU_ORIGINAL_MUSIC] ? "1" : "0");
     sprintf(value, "%d", G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW]);
@@ -625,6 +633,11 @@ static T_void EscMenuLoadSettings(void)
     p = (char *)INIFileGet(G_iniFile, "options", "dyingdropsitems");
     if (p)
         G_escMenuToggleOptions[ESC_MENU_DYING_DROPS_ALL_ITEMS] = (atoi(p)==1)?1:0;
+
+    G_escMenuToggleOptions[ESC_MENU_VIEW_SCALE] = 2;
+    p = (char *)INIFileGet(G_iniFile, "video", "viewscale");
+    if (p && ((atoi(p)==3) || (atoi(p)==5)))
+        G_escMenuToggleOptions[ESC_MENU_VIEW_SCALE] = (T_byte8)atoi(p);
 
     p = (char *)INIFileGet(G_iniFile, "options", "originalmusic");
     if (p)
@@ -702,6 +715,9 @@ static void EscapeMenuSetOptions(void)
             G_escMenuToggleOptions[ESC_MENU_FILL_SCREEN] ? "YES" : "NO", 31);
     EscapeMenuSetOptionButtonText(ESC_MENU_ORIGINAL_MUSIC,
             G_escMenuToggleOptions[ESC_MENU_ORIGINAL_MUSIC] ? "YES" : "NO", 31);
+    EscapeMenuSetOptionButtonText(ESC_MENU_VIEW_SCALE,
+            (G_escMenuToggleOptions[ESC_MENU_VIEW_SCALE] == 5) ? "MAX" :
+            ((G_escMenuToggleOptions[ESC_MENU_VIEW_SCALE] == 3) ? "HIGH" : "NORMAL"), 31);
 
     DebugEnd();
 }

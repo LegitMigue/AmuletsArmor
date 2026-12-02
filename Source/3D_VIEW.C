@@ -884,7 +884,9 @@ static T_void IDrawWallSliceColumn(T_3dWallSlice *p_slice) ;
 /* ---------------- FLOOR INFO RELATED ------------------ */
 #define SECTOR_IS_WALL      0xFFFF
 #define SECTOR_IS_UNKNOWN   0x8000
-#define MAX_FLOOR_INFO      5000
+/* These lists grow with the number of columns.  They are indexed with 16
+   bits, which is the ceiling. */
+#define MAX_FLOOR_INFO      64000
 #define NEXT_IS_NONE        0
 #define SECTOR_NONE         0xFFFF
 
@@ -935,7 +937,7 @@ T_3dObjectRun G_objectRun[MAX_OBJECTS] ;
 /* 0xFFFF means no objects in that column. */
 T_word16 G_objectColStart[MAX_VIEW3D_WIDTH] ;
 T_word16 G_allocatedColRun = 0 ;
-#define MAX_OBJECT_COLUMN_RUNS  8000
+#define MAX_OBJECT_COLUMN_RUNS  64000
 T_3dObjectColRun G_objectColRunList[MAX_OBJECT_COLUMN_RUNS] ;
 
 T_word16 G_screenObjectPosition[MAX_VIEW3D_WIDTH] ;
@@ -1035,6 +1037,7 @@ T_sword32 G_duArray[MAX_VIEW3D_WIDTH+10] ;
 
 /* Internal prototypes: */
 static T_void IUpdateFov(T_void) ;
+T_void View3dSetUpDownAngle(T_sword32 alpha) ;
 T_byte8 View3dRightSideInCone(T_word16 nodeIndex) ;
 T_byte8 View3dLeftSideInCone(T_word16 nodeIndex) ;
 T_byte8 View3dOnRightByVertices(T_word16 from, T_word16 to) ;
@@ -3415,19 +3418,32 @@ T_byte8 *IDetermineShade(T_sword32 distance, T_word16 shadeStart)
 }
 
 T_sword32 G_alpha = 0x0000 ;
+/* The same in the units of the interface: pixels of a 400 row screen (200 on
+   one of 200 rows), so the speed of looking does not depend on the size. */
+static T_sword32 G_lookAngle = 0 ;
+
+static T_sword32 ILookUnitScale(T_void)
+{
+    return (G_uiScale < 2) ? 1 : 2 ;
+}
 
 T_void View3dSetUpDownAngle(T_sword32 alpha)
 {
     DebugRoutine("View3dSetUpDownAngle") ;
 
-    if (alpha > VIEW3D_EVEN_HALF_HEIGHT-2)
-        alpha = VIEW3D_EVEN_HALF_HEIGHT-2 ;
-    if (alpha < 2-VIEW3D_EVEN_HALF_HEIGHT)
-        alpha = 2-VIEW3D_EVEN_HALF_HEIGHT ;
+    {
+        T_sword32 limit = VIEW3D_EVEN_HALF_HEIGHT*ILookUnitScale()/G_uiScale - 2 ;
 
-    G_alpha = alpha ;
+        if (alpha > limit)
+            alpha = limit ;
+        if (alpha < -limit)
+            alpha = -limit ;
+    }
 
-    VIEW3D_HALF_HEIGHT = VIEW3D_EVEN_HALF_HEIGHT + alpha ;
+    G_lookAngle = alpha ;
+    G_alpha = alpha*(T_sword32)G_uiScale/ILookUnitScale() ;
+
+    VIEW3D_HALF_HEIGHT = VIEW3D_EVEN_HALF_HEIGHT + G_alpha ;
 
     DebugEnd() ;
 }
@@ -3438,7 +3454,7 @@ T_sword32 View3dGetUpDownAngle(T_void)
 
     DebugEnd() ;
 
-    return G_alpha ;
+    return G_lookAngle ;
 }
 
 static T_void IAddVertFloor(
@@ -3496,6 +3512,13 @@ DebugCheck(maxY <= VIEW3D_HEIGHT) ;
         sector = G_remapSectorCeilingArray[sector] ;
     }
 */
+    /* A scene too complex for the list leaves a gap instead of writing
+       past its end. */
+    if (G_numVertFloor >= MAX_FLOOR_INFO)  {
+        DebugEnd() ;
+        return ;
+    }
+
     /* Allocate a new entry. */
     newIndex = G_numVertFloor++ ;
     p_vert = G_vertFloorInfo+newIndex ;
@@ -4464,6 +4487,9 @@ T_void View3dSetSize(T_word16 width, T_word16 height)
     VIEW3D_EVEN_HALF_HEIGHT = VIEW3D_HALF_HEIGHT = height >> 1 ;
     VIEW3D_CLIP_LEFT = 0 ;
     VIEW3D_CLIP_RIGHT = VIEW3D_WIDTH ;
+
+    /* Keep looking where the player was looking. */
+    View3dSetUpDownAngle(G_lookAngle) ;
 
     for (p_where=P_doubleBuffer, i=0;
          i<SCREEN_SIZE_Y;
