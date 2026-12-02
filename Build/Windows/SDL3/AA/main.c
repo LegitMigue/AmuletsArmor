@@ -4,10 +4,10 @@
  * Replaces the SDL 1.2 window/input/render glue (see
  * Build/Windows/VC2013/AA/main.c) with SDL3: resizable window, fullscreen
  * toggle, crisp integer-scaled rendering, vsync and relative mouse via
- * SDL_RenderCoordinatesFromWindow/ToWindow. The engine still renders into a
- * 320x200 8-bit indexed buffer (GRAPHICS_ACTUAL_SCREEN); this file is the
- * only place that knows about the real window and does the palette lookup
- * each frame.
+ * SDL_RenderCoordinatesFromWindow/ToWindow. The engine renders into an
+ * 8-bit indexed buffer (GRAPHICS_ACTUAL_SCREEN) whose size is set here via
+ * GraphicsSetScreenSize(); this file is the only place that knows about the
+ * real window and does the palette lookup each frame.
  *-------------------------------------------------------------------------*/
 #define SDL_MAIN_HANDLED
 #define AA_SDL3_NATIVE_FILE
@@ -151,6 +151,12 @@ int main(int argc, char *argv[])
         return 1;
     }
     atexit(SDL_Quit);
+
+    /* Fase 2: render 3D interno a mas de 320x200 (misma proporcion 4:3 por
+     * ahora; panoramico y FOV ajustable quedan para un siguiente paso).
+     * Debe llamarse antes de crear la ventana/textura y antes de
+     * game_main(), que es quien llama a ViewInitialize(). */
+    GraphicsSetScreenSize(640, 400);
 
     G_sdlWindow = SDL_CreateWindow(
         "Amulets & Armor",

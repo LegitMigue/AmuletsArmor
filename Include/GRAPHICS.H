@@ -57,8 +57,17 @@ typedef struct {
 extern T_screen GRAPHICS_ACTUAL_SCREEN ;
 #define SCREEN_BAD NULL
 
-#define SCREEN_SIZE_X 320
-#define SCREEN_SIZE_Y 200
+/* Upper bound for SCREEN_SIZE_X/Y, used to size static buffers/tables.
+   GraphicsSetScreenSize() enforces this at runtime. */
+#define MAX_SCREEN_SIZE_X 1920
+#define MAX_SCREEN_SIZE_Y 1200
+
+extern T_word16 SCREEN_SIZE_X ;
+extern T_word16 SCREEN_SIZE_Y ;
+
+/* Changes SCREEN_SIZE_X/Y and reallocates GRAPHICS_ACTUAL_SCREEN and the
+   active screen to match. Call before ViewInitialize(). */
+T_void GraphicsSetScreenSize(T_word16 width, T_word16 height) ;
 
 T_screen GrScreenAlloc(T_void) ;
 

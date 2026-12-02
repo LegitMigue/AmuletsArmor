@@ -20,6 +20,7 @@
 #include "CONTROL.H"
 #include "GENERAL.H"
 #include "GRAPHIC.H"
+#include "GRAPHICS.H"
 #include "HARDFORM.H"
 #include "INIFILE.H"
 #include "INVENTOR.H"
@@ -293,7 +294,7 @@ T_void BannerOpenForm(E_bannerFormType formtype)
     FormSetCallbackRoutine(BannerFormControl);
 
     /* set the window to half screen view */
-    View3dClipCenter(205);
+    View3dClipCenter((T_word16)(((T_word32)SCREEN_SIZE_X * 205) / 320));
 //    GrScreenSet(GRAPHICS_ACTUAL_SCREEN) ;
 
     /* update the graphics */
@@ -522,7 +523,7 @@ T_void BannerCloseForm(T_void)
     FormSetCallbackRoutine(NULL);
     /* restore the display screen to full view */
 
-    View3dClipCenter(312);
+    View3dClipCenter((T_word16)(((T_word32)SCREEN_SIZE_X * 312) / 320));
     if (HardFormIsOpen() == TRUE) {
         graphic = GraphicCreate(209, 0, "UI/3DUI/CLOSEDBA");
         GraphicUpdateAllGraphics();

@@ -91,7 +91,10 @@ T_void ViewInitialize(T_void)
     View3dInitialize() ;
     ObjectsInitialize() ;
 
-    View3dSetSize(312, 148) ;
+    /* Keep the original view/HUD proportions (312x148 out of 320x200)
+       regardless of the actual screen resolution. */
+    View3dSetSize((T_word16)(((T_word32)SCREEN_SIZE_X * 312) / 320),
+                  (T_word16)(((T_word32)SCREEN_SIZE_Y * 148) / 200)) ;
 
     MapInitialize() ;
     OverheadInitialize() ;

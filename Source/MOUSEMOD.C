@@ -876,12 +876,12 @@ T_void IMouseTransfer(T_word16 x, T_word16 y, T_screen from, T_screen to)
 
     if (top < 0)
         top = 0 ;
-    if (bottom >= 200)
-        bottom = 199 ;
+    if (bottom >= SCREEN_SIZE_Y)
+        bottom = SCREEN_SIZE_Y-1 ;
     if (left < 0)
         left = 0 ;
-    if (right >= 320)
-        right = 319 ;
+    if (right >= SCREEN_SIZE_X)
+        right = SCREEN_SIZE_X-1 ;
 
     GrTransferRectangle(
            to,
