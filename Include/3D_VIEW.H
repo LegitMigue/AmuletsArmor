@@ -66,6 +66,12 @@ T_void View3dSetSize(T_word16 width, T_word16 height) ;
 
 T_void View3dClipCenter(T_word16 centerWidth) ;
 
+/* Half the horizontal field of view, in binary angle units (0x10000 =
+   full circle). 0x2000 (45 degrees, i.e. a 90 degree FOV) matches the
+   original, unmodified behavior. Only the horizontal FOV changes; the
+   vertical FOV is untouched. */
+T_void View3dSetFov(T_word16 halfFovAngle) ;
+
 T_3dObject *View3dAllocateObject(T_void) ;
 
 T_void View3dFreeObject(T_3dObject *p_obj) ;

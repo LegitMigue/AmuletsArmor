@@ -949,6 +949,18 @@ T_sword32 G_3dSinPlayerLeftAngle ;
 T_sword32 G_3dCosPlayerRightAngle ;
 T_sword32 G_3dSinPlayerRightAngle ;
 
+/* Half the horizontal field of view, in the engine's binary angle units
+   (0x10000 = full circle). Defaults to VIEW_3D_LEFT_ANGLE (45 degrees,
+   i.e. a 90 degree FOV), which reproduces the original, unmodified
+   behavior exactly. Adjust via View3dSetFov(). */
+T_word16 G_halfFovAngle = VIEW_3D_LEFT_ANGLE ;
+
+/* tan(G_halfFovAngle) in 16.16 fixed point (65536 = tan(45 degrees) at
+   the default FOV). Walls and objects divide their camera-space X by
+   this to widen/narrow how much is visible left-to-right without
+   touching the vertical field of view. Recomputed by View3dSetFov(). */
+T_sword32 G_fovTanHalf = 65536 ;
+
 /* Keep track of the number of columns that have been drawn. */
 T_word16 G_colCount ;
 
@@ -1098,8 +1110,8 @@ T_void View3dSetView(
     G_3dPlayerY = y ;
     G_3dPlayerHeight = height ;
     G_3dPlayerAngle = angle ;
-    G_3dPlayerLeftAngle = G_3dPlayerAngle + VIEW_3D_LEFT_ANGLE ;
-    G_3dPlayerRightAngle = G_3dPlayerAngle - VIEW_3D_LEFT_ANGLE ;
+    G_3dPlayerLeftAngle = G_3dPlayerAngle + G_halfFovAngle ;
+    G_3dPlayerRightAngle = G_3dPlayerAngle - G_halfFovAngle ;
     G_3dSinPlayerAngle = MathSineLookup(-G_3dPlayerAngle) ;
     G_3dCosPlayerAngle = MathCosineLookup(-G_3dPlayerAngle) ;
     G_3dSinPlayerLeftAngle = MathSineLookup(-(G_3dPlayerLeftAngle)) ;
@@ -1110,6 +1122,27 @@ T_void View3dSetView(
                           - (VIEW3D_HALF_WIDTH))
                            % (VIEW3D_WIDTH<<1) ;
     G_fromSector = View3dFindSectorNum(x, y) ;
+}
+
+/*-------------------------------------------------------------------------*
+ * Routine:  View3dSetFov
+ *-------------------------------------------------------------------------*/
+/**
+ *  View3dSetFov changes the horizontal field of view. Only the
+ *  horizontal FOV is affected (walls/objects/floor-ceiling edges widen
+ *  or narrow left-to-right); the vertical FOV, which comes from a
+ *  separate, shared perspective table, is untouched, so this cannot
+ *  introduce fisheye-style vertical distortion.
+ *
+ *  @param halfFovAngle -- Half the desired FOV, in binary angle units
+ *      (0x10000 = full circle). VIEW_3D_LEFT_ANGLE (0x2000, 45 degrees,
+ *      i.e. a 90 degree FOV) reproduces the original behavior.
+ *
+ *<!-----------------------------------------------------------------------*/
+T_void View3dSetFov(T_word16 halfFovAngle)
+{
+    G_halfFovAngle = halfFovAngle ;
+    G_fovTanHalf = MathTangentLookup(halfFovAngle) ;
 }
 
 /*-------------------------------------------------------------------------*
@@ -1910,6 +1943,7 @@ E_Boolean IIsSegmentGood(T_word16 segmentIndex)
     T_3dVertex *p_vertex ;
     T_word16 angle ;
     T_sword16 x ;
+    T_sword32 fovFromX, fovToX ;
 
 #ifndef NDEBUG
     G_segCount++ ;
@@ -2030,16 +2064,23 @@ G_relativeToX <<= 16 ;
             ((worldToY<<16) + 0x8000L - PlayerGetY()),
             G_3dCosPlayerAngle) ;
 
+    /* Widen/narrow the X/Z ratio that the 45-degree-style comparisons
+       below treat as the screen edge, so the horizontal FOV can differ
+       from the original fixed 90 degrees. At the default FOV,
+       G_fovTanHalf is 65536 and this is an exact no-op. */
+    fovFromX = (T_sword32)(((double)G_relativeFromX * 65536.0) / G_fovTanHalf) ;
+    fovToX   = (T_sword32)(((double)G_relativeToX   * 65536.0) / G_fovTanHalf) ;
+
     /* See if the whole line (both ends) is outside the view to the right. */
-    if ((G_relativeFromX > G_relativeFromZ) &&
-        (G_relativeToX > G_relativeToZ))  {
+    if ((fovFromX > G_relativeFromZ) &&
+        (fovToX > G_relativeToZ))  {
 //.printf("Too far right.\n") ;
         return FALSE ;
     }
 
     /* See if the line is outside the view to the left. */
-    if ((G_relativeFromX < (-G_relativeFromZ)) &&
-        (G_relativeToX < (-G_relativeToZ)))  {
+    if ((fovFromX < (-G_relativeFromZ)) &&
+        (fovToX < (-G_relativeToZ)))  {
 //.printf("Too far left.\n") ;
         return FALSE ;
     }
@@ -2093,7 +2134,13 @@ G_relativeFromZOld = G_relativeFromZ ;
         G_relativeToZ = ((T_sword32)9999 << 16);
 
     /* Now that all the clipping has been done, we can now compute */
-    /* the X screen coordinates. */
+    /* the X screen coordinates. Scale X by the same FOV factor as */
+    /* above (a no-op at the default FOV) -- this only affects where */
+    /* things land on screen, not G_relativeFromX/ToX themselves, so */
+    /* it cannot affect the wall texture matrix computed from the */
+    /* "Old" snapshots taken earlier. */
+    fovFromX = (T_sword32)(((double)G_relativeFromX * 65536.0) / G_fovTanHalf) ;
+    fovToX   = (T_sword32)(((double)G_relativeToX   * 65536.0) / G_fovTanHalf) ;
 /*LES2
     G_screenXLeft = G_xLeft = (T_sword16)(VIEW3D_HALF_WIDTH -
                   ((G_relativeFromX * MathInvDistanceLookup(G_relativeFromZ))
@@ -2105,7 +2152,7 @@ G_relativeFromZOld = G_relativeFromZ ;
 */
     G_screenXLeft = G_xLeft = (T_sword16)(VIEW3D_HALF_WIDTH -
                   (MultAndShift16(
-                      G_relativeFromX,
+                      fovFromX,
                       MathInvDistanceLookup(G_relativeFromZ>>16)) >> 16)) ;
 /* TESTING */
 if (G_screenXLeft > 0)
@@ -2113,7 +2160,7 @@ if (G_screenXLeft > 0)
 
     G_screenXRight = G_xRight = (T_sword16)(VIEW3D_HALF_WIDTH -
                   (MultAndShift16(
-                      G_relativeToX,
+                      fovToX,
                       MathInvDistanceLookup(G_relativeToZ>>16)) >> 16)) ;
 
     /* Make sure the wall is on the screen, or we'll just quit. */
@@ -3841,6 +3888,12 @@ E_Boolean IFindObject(T_3dObject *p_obj)
     picWidth = ObjectGetPictureWidth(p_obj) * p_obj->scaleX ;
     width = (picWidth >> 1) ;
 
+    /* Apply the same horizontal FOV factor used for walls (a no-op at
+       the default FOV), so sprites line up with the walls around them
+       instead of appearing to stay at the original fixed 90 degrees. */
+    relativeX = (T_sword32)(((double)relativeX * 65536.0) / G_fovTanHalf) ;
+    width     = (T_sword32)(((double)width     * 65536.0) / G_fovTanHalf) ;
+
 
     /* See if the left edge is on the screen. */
     if ((relativeX-width) > relativeZ)  {
@@ -4786,8 +4839,11 @@ DebugCheck(start < SCREEN_SIZE_X) ;
                            MathInvDistanceLookup(VIEW3D_HALF_HEIGHT-row)) ;
         }
 
-        /* Move out straight to the left edge. */
-        distance = MultAndShift16(distance, MathInvCosineLookup(0x2000)) ;
+        /* Move out straight to the left edge. Uses the configurable
+           half-FOV angle (0x2000/45 degrees by default, matching the
+           original behavior exactly) so the floor/ceiling edges line
+           up with where the walls now project to. */
+        distance = MultAndShift16(distance, MathInvCosineLookup(G_halfFovAngle)) ;
 
         x = PlayerGetX() + MultAndShift16(distance, G_3dCosPlayerLeftAngle) ;
         y = PlayerGetY() + MultAndShift16(distance, (-G_3dSinPlayerLeftAngle)) ;
