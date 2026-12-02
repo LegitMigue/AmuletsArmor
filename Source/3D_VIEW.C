@@ -14,6 +14,7 @@
 #include <math.h>
 #define M_PI        3.14159265358979323846
 #include "3D_IO.H"
+#include "HDART.H"
 #include "3D_TRIG.H"
 #include "GRAPHICS.H"
 #include "OBJECT.H"
@@ -2817,6 +2818,11 @@ T_void IAddWall(
     T_word16 sizeXX, sizeYY ;
     T_byte8 mipShift ;
     T_byte8 mipLevel ;
+    const T_hdTexture *p_hd = NULL ;   /* enlarged copies, if any */
+    T_sword32 vFine ;                  /* v before dropping its fraction */
+    T_word32 texStep, texOffset ;
+    T_byte8 texShift ;
+    T_word16 hdLevel ;
 
 T_sword32 testa, testb, testc, testd, teste ;
 
@@ -2904,6 +2910,7 @@ INDICATOR_LIGHT(837, INDICATOR_GREEN) ;
     if (G_wall.p_texture != NULL)  {
         PictureGetXYSize(G_wall.p_texture, &sizeY, &sizeX) ;
         shiftOrig = MathPower2Lookup(sizeY) ;
+        p_hd = HdArtFind(G_wall.p_texture, sizeY, sizeX) ;
         sizeX-- ;
         sizeY-- ;
     } else  {
@@ -2967,9 +2974,11 @@ INDICATOR_LIGHT(841, INDICATOR_GREEN) ;
             teste = Div32by32To1616Asm(testd, testb) ;
             v = ((testc<<16)+teste) ;
 
+            vFine = v ;
             v >>= 10 ;
         } else {
             u = v = 0 ;
+            vFine = 0 ;
         }
 
 INDICATOR_LIGHT(845, INDICATOR_GREEN) ;
@@ -3175,6 +3184,27 @@ DebugCheck(maxY <= VIEW3D_HEIGHT) ;
                     G_CurrentTexturePos =
                         G_wall.p_texture2 +
                             ((((G_wall.offX - v)>>mipShift)&(sizeX))<<(shift)) ;
+                    texStep = (T_word32)(-du) ;
+                    texOffset = (T_word32)((-du * top) + (-(u+0x8000)) +
+                            (((T_sword32)(G_wall.offY>>mipShift))<<16)) ;
+                    texShift = shift ;
+
+                    /* Close up, use an enlarged copy: the same positions,
+                       measured in its smaller texels. */
+                    hdLevel = ((p_hd != NULL) && (mipShift == 0)) ?
+                            HdArtLevel(du) : 0 ;
+                    if (hdLevel)  {
+                        T_sword32 column =
+                                ((T_sword32)(G_wall.offX + 1) << hdLevel) - 1 -
+                                (vFine >> (10 - hdLevel)) ;
+
+                        texShift = (T_byte8)(shift + hdLevel) ;
+                        texStep <<= hdLevel ;
+                        texOffset <<= hdLevel ;
+                        G_textureAndY = ((sizeY+1) << hdLevel) - 1 ;
+                        G_CurrentTexturePos = (T_byte8 *)p_hd->p_pixels[hdLevel] +
+                            ((column & (((sizeX+1) << hdLevel) - 1)) << texShift) ;
+                    }
 #if 0
 #ifndef NDEBUG
 //PictureCheck(G_wall.p_texture) ;
@@ -3211,14 +3241,13 @@ G_didDrawWall = TRUE ;
                             /* number pixels. */
                             bottom - top,
                             /* texture step. */
-                            -du,
+                            texStep,
                             /* texture offset. */
-                            (-du * top) + (-(u+0x8000)) +
-                                (((T_sword32)(G_wall.offY>>mipShift))<<16),
+                            texOffset,
                             /* First pixel location. */
                             G_doublePtrLookup[top]+x,
                             /* Shift value of texture. */
-                            shift) ;
+                            texShift) ;
                     } else {
                         IDrawTextureColumnLater(
                             x,
@@ -3227,14 +3256,13 @@ G_didDrawWall = TRUE ;
                             /* number pixels. */
                             bottom - top,
                             /* texture step. */
-                            -du,
+                            texStep,
                             /* texture offset. */
-                            (-du * top) + (-(u+0x8000)) +
-                                (((T_sword32)(G_wall.offY>>mipShift))<<16),
+                            texOffset,
                             /* First pixel location. */
                             G_doublePtrLookup[top]+x,
                             /* Shift value of texture. */
-                            shift,
+                            texShift,
                             /* transparent (2) or translucent (3) */
                             G_wall.opaque,
                             /* distance to slice */
@@ -3782,6 +3810,54 @@ T_void IDrawTextureColumn(
     }
 }
 
+/* Enlarged textures can be taller than the 256 pixels the routines above
+   handle; these take the size from their arguments. */
+static T_void IDrawTallColumn(
+                  T_byte8 *p_shade,
+                  T_word32 count,
+                  T_word32 textureStep,
+                  T_word32 textureOffset,
+                  T_byte8 *p_pixel,
+                  T_byte8 shift,
+                  T_byte8 type)     /* 1 solid, 2 with holes, 3 translucent */
+{
+    T_word32 mask = (1u << shift) - 1 ;
+
+    while (count--) {
+        T_byte8 c = G_CurrentTexturePos[(textureOffset >> 16) & mask] ;
+
+        if (type == 1)
+            *p_pixel = p_shade[c] ;
+        else if (c)
+            *p_pixel = (type == 2) ? p_shade[c] : G_translucentTable[c][*p_pixel] ;
+        p_pixel += SCREEN_SIZE_X ;
+        textureOffset += textureStep ;
+    }
+}
+
+static T_void IDrawWideRow(
+                  T_byte8 *p_shade,
+                  T_word32 count,
+                  T_word32 xOffset,
+                  T_word32 yOffset,
+                  T_byte8 *p_pixel,
+                  T_word16 shift,
+                  E_Boolean holes)
+{
+    T_word32 mask = (1u << shift) - 1 ;
+
+    for (; count--; p_pixel++) {
+        T_byte8 c = G_CurrentTexturePos[
+                (((xOffset >> 16) & G_textureAndX) << shift) |
+                ((yOffset >> 16) & mask)] ;
+
+        if ((!holes) || c)
+            *p_pixel = p_shade[c] ;
+        xOffset += (T_word32)G_textureStepX ;
+        yOffset += (T_word32)G_textureStepY ;
+    }
+}
+
 /*-------------------------------------------------------------------------*
  * Routine:  IDrawTextureColumnNew
  *-------------------------------------------------------------------------*/
@@ -3808,6 +3884,10 @@ T_void IDrawTextureColumnNew(
            T_byte8 shift)
 {
     switch (shift)  {
+        default:
+            IDrawTallColumn(p_shade, numPixels, textureStep, textureOffset,
+                    p_pixel, shift, 1) ;
+            break ;
         case 0:
             DrawTextureColumnAsm1(
                 p_shade,
@@ -4885,6 +4965,7 @@ T_void IDrawFloorRun(
     T_word16 transparentFlag ;
     T_byte8 *p_texture ;
     T_byte8 mipLevel ;
+    T_word16 rowShift ;
     T_sword32 backdropRow ;
     T_sword32 backdropOffset ;
 
@@ -5015,6 +5096,27 @@ DebugCheck(start < SCREEN_SIZE_X) ;
             }
         }
 #endif
+        /* Close up, use an enlarged copy of the texture. */
+        if (G_CurrentTexturePos == p_texture)  {
+            const T_hdTexture *p_hd = HdArtFind(p_texture, sizeY, sizeX) ;
+            T_word16 hdLevel = 0 ;
+
+            if (p_hd != NULL)  {
+                T_sword32 stepX = (dx < 0) ? -dx : dx ;
+                T_sword32 stepY = (dy < 0) ? -dy : dy ;
+
+                hdLevel = HdArtLevel((stepX > stepY) ? stepX : stepY) ;
+            }
+            if (hdLevel)  {
+                G_CurrentTexturePos = (T_byte8 *)p_hd->p_pixels[hdLevel] ;
+                sizeX <<= hdLevel ;
+                sizeY <<= hdLevel ;
+                x = (T_sword32)((T_word32)x << hdLevel) ;
+                y = (T_sword32)((T_word32)y << hdLevel) ;
+                dx = (T_sword32)((T_word32)dx << hdLevel) ;
+                dy = (T_sword32)((T_word32)dy << hdLevel) ;
+            }
+        }
     }
 
     if (start < end)  {
@@ -5026,6 +5128,11 @@ DebugCheck(start < SCREEN_SIZE_X) ;
 
                 G_textureStepX = dx ;
                 G_textureStepY = dy ;
+                if (sizeY > 256)  {
+                    for (rowShift=9; (1u<<rowShift) < sizeY; rowShift++)
+                        ;
+                    IDrawWideRow(p_shade, end-start, x, y, p_pixel, rowShift, FALSE) ;
+                } else {
                 switch(MathPower2Lookup(sizeY))  {
                     case 0:
                         DrawTextureRowAsm1(p_shade, end-start, x, y, p_pixel) ;
@@ -5054,6 +5161,7 @@ DebugCheck(start < SCREEN_SIZE_X) ;
                     case 8:
                         DrawTextureRowAsm256(p_shade, end-start, x, y, p_pixel) ;
                         break ;
+                }
                 }
             } else {
                 /* Draw sky segment. */
@@ -5175,6 +5283,11 @@ DebugCheck(start < SCREEN_SIZE_X) ;
 
                 G_textureStepX = dx ;
                 G_textureStepY = dy ;
+                if (sizeY > 256)  {
+                    for (rowShift=9; (1u<<rowShift) < sizeY; rowShift++)
+                        ;
+                    IDrawWideRow(p_shade, end-start, x, y, p_pixel, rowShift, TRUE) ;
+                } else {
                 switch(MathPower2Lookup(sizeY))  {
                     case 0:
                         DrawTransRowAsm1(p_shade, end-start, x, y, p_pixel) ;
@@ -5203,6 +5316,7 @@ DebugCheck(start < SCREEN_SIZE_X) ;
                     case 8:
                         DrawTransRowAsm256(p_shade, end-start, x, y, p_pixel) ;
                         break ;
+                }
                 }
             }
         }
@@ -5287,7 +5401,10 @@ static T_void IDrawWallSliceColumn(T_3dWallSlice *p_slice)
     shift = p_slice->shift ;
     G_CurrentTexturePos = p_slice->p_texture ;
 
-    if (p_slice->type == 2)  {
+    if (shift > 8)  {
+        IDrawTallColumn(p_shade, numPixels, textureStep, textureOffset,
+                p_pixel, shift, p_slice->type) ;
+    } else if (p_slice->type == 2)  {
         switch (shift)  {
             case 0:
                 DrawTransparentColumnAsm1(

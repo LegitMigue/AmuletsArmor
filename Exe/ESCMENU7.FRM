@@ -5,127 +5,137 @@ ENDOFTEXT
 
 
 # ------------------- Head Bobbing ---------------------
-5,148,14,25,266,32,0,0,0,2,0,0,0,0,FontTiny
+5,148,14,21,266,28,0,0,0,2,0,0,0,0,FontTiny
 ^007Head Bobbing
 ENDOFTEXT
 
-4,7000,268,25,31,0,0
+4,7000,268,21,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 ON
 
 # ------------------- Invert Mouse Y ---------------------
-5,102,14,34,266,41,0,0,0,2,0,0,0,0,FontTiny
+5,102,14,30,266,37,0,0,0,2,0,0,0,0,FontTiny
 ^007Invert Mouse Y Direction
 ENDOFTEXT
 
-4,7001,268,34,31,0,0
+4,7001,268,30,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 NO
 
 # ------------------- Mouse Turn Speed ---------------------
-5,102,14,43,266,50,0,0,0,2,0,0,0,0,FontTiny
+5,102,14,39,266,46,0,0,0,2,0,0,0,0,FontTiny
 ^007Mouse Turn Speed
 ENDOFTEXT
 
-4,7002,268,43,31,0,0
+4,7002,268,39,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 NO
 
 # ------------------- Keyboard Turn Speed ---------------------
-5,102,14,52,266,59,0,0,0,2,0,0,0,0,FontTiny
+5,102,14,48,266,55,0,0,0,2,0,0,0,0,FontTiny
 ^007Keyboard Turn Speed
 ENDOFTEXT
 
-4,7003,268,52,31,0,0
+4,7003,268,48,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 NO
 
 # ------------------- Dying drops all items ---------------------
-5,102,14,61,266,68,0,0,0,2,0,0,0,0,FontTiny
+5,102,14,57,266,64,0,0,0,2,0,0,0,0,FontTiny
 ^007Dying Drops All Items
 ENDOFTEXT
 
-4,7004,268,61,31,0,0
+4,7004,268,57,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 NO
 
 # ------------------- Field of view ---------------------
-5,102,14,70,266,77,0,0,0,2,0,0,0,0,FontTiny
+5,102,14,66,266,73,0,0,0,2,0,0,0,0,FontTiny
 ^007Field of View (degrees)
 ENDOFTEXT
 
-4,7005,268,70,31,0,0
+4,7005,268,66,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 90
 
 # ------------------- Widescreen ---------------------
-5,102,14,79,266,86,0,0,0,2,0,0,0,0,FontTiny
+5,102,14,75,266,82,0,0,0,2,0,0,0,0,FontTiny
 ^007Widescreen
 ENDOFTEXT
 
-4,7006,268,79,31,0,0
+4,7006,268,75,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 YES
 
 # ------------------- Original proportions ---------------------
-5,102,14,88,266,95,0,0,0,2,0,0,0,0,FontTiny
+5,102,14,84,266,91,0,0,0,2,0,0,0,0,FontTiny
 ^007Original 1997 Proportions
 ENDOFTEXT
 
-4,7007,268,88,31,0,0
+4,7007,268,84,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 NO
 
 # ------------------- Full screen ---------------------
-5,102,14,97,266,104,0,0,0,2,0,0,0,0,FontTiny
+5,102,14,93,266,100,0,0,0,2,0,0,0,0,FontTiny
 ^007Full Screen (ALT+Enter)
 ENDOFTEXT
 
-4,7008,268,97,31,0,0
+4,7008,268,93,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 NO
 
 # ------------------- Fill screen ---------------------
-5,102,14,106,266,113,0,0,0,2,0,0,0,0,FontTiny
+5,102,14,102,266,109,0,0,0,2,0,0,0,0,FontTiny
 ^007Fill the Screen (F11)
 ENDOFTEXT
 
-4,7009,268,106,31,0,0
+4,7009,268,102,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 NO
 
 # ------------------- Original music ---------------------
-5,102,14,115,266,122,0,0,0,2,0,0,0,0,FontTiny
+5,102,14,111,266,118,0,0,0,2,0,0,0,0,FontTiny
 ^007Original MIDI Music
 ENDOFTEXT
 
-4,7010,268,115,31,0,0
+4,7010,268,111,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 NO
 
 # ------------------- 3D resolution ---------------------
-5,102,14,124,266,131,0,0,0,2,0,0,0,0,FontTiny
+5,102,14,120,266,127,0,0,0,2,0,0,0,0,FontTiny
 ^0073D Resolution
 ENDOFTEXT
 
-4,7011,268,124,31,0,0
+4,7011,268,120,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 NORMAL
 
+# ------------------- Enhanced textures ---------------------
+5,102,14,129,266,136,0,0,0,2,0,0,0,0,FontTiny
+^007Enhanced Textures
+ENDOFTEXT
+
+4,7012,268,129,31,0,0
+UI/3DUI/KEYBUT
+FontTiny
+NO
+
 # ------------------- Done ---------------------
-4,300,14,136,31,0,0
+4,300,14,139,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 Done

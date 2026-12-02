@@ -13,6 +13,7 @@
  *
  *<!-----------------------------------------------------------------------*/
 #include "PICS.H"
+#include "HDART.H"
 
 #ifdef TARGET_UNIX
 #include <string.h>
@@ -186,8 +187,11 @@ T_byte8 *PictureLock(T_byte8 *name, T_resource *res)
 DebugCheck(found != RESOURCE_BAD) ;
 
     /* If we found it, we need to lock it in memory. */
-    if (found != RESOURCE_BAD)
+    if (found != RESOURCE_BAD)  {
         where = ResourceLock(found) ;
+        if (where != NULL)
+            HdArtNote(where+(2*sizeof(T_word16)), ResourceGetName(where)) ;
+    }
 
     /* Record the resource we got the data from.  Needed for unlocking. */
     *res = found ;

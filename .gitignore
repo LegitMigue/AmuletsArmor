@@ -4,6 +4,9 @@ Build/Windows/VC2013/AA/Debug Multi/
 Build/Windows/VC2013/**/*.user
 .vscode
 
+# Built by tools/hd_textures.py
+/Exe/HDART.DAT
+
 # Build outputs
 /out/
 /build_tests/

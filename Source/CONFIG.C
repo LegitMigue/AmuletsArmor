@@ -16,6 +16,7 @@
 #include "GENERAL.H"
 #include "KEYMAP.H"
 #include "MEMORY.H"
+#include "HDART.H"
 #include "SOUND.H"
 
 #define MEMORY_SOMEWHAT_LOW_LEVEL          ((T_word32)7000000)
@@ -272,6 +273,9 @@ void ConfigReadOptions(T_iniFile iniFile)
     } else {
         G_dyingdropsitems = FALSE ;
     }
+
+    p_value = INIFileGet(iniFile, "video", "hdtextures");
+    HdArtSetEnabled((p_value && (atoi(p_value) == 1)) ? TRUE : FALSE);
 
     p_value = INIFileGet(iniFile, "options", "originalmusic");
     SoundSetOriginalMusic((p_value && (atoi(p_value) == 1)) ? TRUE : FALSE);
