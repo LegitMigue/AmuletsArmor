@@ -11,10 +11,15 @@
  *-------------------------------------------------------------------------*/
 #define SDL_MAIN_HANDLED
 #define AA_SDL3_NATIVE_FILE
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
 #include <SDL3/SDL.h>
 #include "direct.h"
 #include "DITALK.H"
 #include "GRAPHICS.H"
+
+extern T_word16 BannerGetMouseMargin(T_void);
 
 #define CAP_SPEED_TO_FPS 0 // 70 // 0
 
@@ -65,6 +70,7 @@ static void IWindowToLogical(float winX, float winY, float *p_logX, float *p_log
     float scale;
     float offX, offY;
     float logX, logY;
+    int margin;
 
     SDL_GetRenderOutputSize(G_sdlRenderer, &outW, &outH);
 
@@ -88,11 +94,13 @@ static void IWindowToLogical(float winX, float winY, float *p_logX, float *p_log
 
     /* (winX, winY) -> physical SCREEN_SIZE_X/Y space -> fixed 320x200
      * logical UI space (divide out G_uiScale). */
-    logX = ((winX - offX) / scale) / G_uiScale;
+    logX = ((winX - offX) / scale) / G_uiScale - G_uiMarginX;
     logY = ((winY - offY) / scale) / G_uiScale;
 
-    if (logX < 0) logX = 0;
-    if (logX > 320 - 1) logX = 320 - 1;
+    /* While playing, the pointer may also go into the widescreen margins. */
+    margin = BannerGetMouseMargin();
+    if (logX < -margin) logX = (float)-margin;
+    if (logX > 320 - 1 + margin) logX = (float)(320 - 1 + margin);
     if (logY < 0) logY = 0;
     if (logY > 200 - 1) logY = 200 - 1;
 
@@ -110,7 +118,7 @@ void WindowsUpdateMouse(void)
     state = SDL_GetMouseState(&winX, &winY);
     IWindowToLogical(winX, winY, &logX, &logY);
 
-    DirectMouseSet((T_word16)logX, (T_word16)logY);
+    DirectMouseSet((T_sword16)floorf(logX), (T_word16)logY);
     if (state & SDL_BUTTON_LMASK)
         flags |= MOUSE_BUTTON_LEFT;
     if (state & SDL_BUTTON_RMASK)
@@ -205,6 +213,44 @@ void WindowsUpdate(char *p_screen, unsigned char *palette)
     KeyboardUpdate(TRUE);
 }
 
+/* "widescreen = 0" in config.ini keeps the original shape.  The frame
+ * buffer is sized before the game loads its configuration, so look for the
+ * line here. */
+static int IWantWidescreen(void)
+{
+    FILE *fp = fopen("config.ini", "r");
+    char line[256];
+    int value = 1;
+
+    if (fp != NULL) {
+        while (fgets(line, sizeof(line), fp) != NULL)
+            sscanf(line, " widescreen = %d", &value);
+        fclose(fp);
+    }
+    return value != 0;
+}
+
+/* Logical pixels to add on each side of the 320x200 HUD so the picture has
+ * the shape of the display. */
+static int IWidescreenMargin(void)
+{
+    const SDL_DisplayMode *p_mode;
+    int margin;
+
+    if (!IWantWidescreen())
+        return 0;
+    p_mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
+    if ((p_mode == NULL) || (p_mode->h <= 0))
+        return 0;
+
+    margin = ((200 * p_mode->w + p_mode->h / 2) / p_mode->h - 320) / 2;
+    if (margin < 0)
+        margin = 0;
+    if (margin > 80)
+        margin = 80;
+    return margin;
+}
+
 int main(int argc, char *argv[])
 {
     int x, y;
@@ -218,11 +264,11 @@ int main(int argc, char *argv[])
     }
     atexit(SDL_Quit);
 
-    /* Fase 2: render 3D interno a mas de 320x200 (misma proporcion 4:3 por
-     * ahora; panoramico y FOV ajustable quedan para un siguiente paso).
+    /* Fase 2: render 3D interno a mas de 320x200, con el ancho ajustado a
+     * la forma de la pantalla.
      * Debe llamarse antes de crear la ventana/textura y antes de
      * game_main(), que es quien llama a ViewInitialize(). */
-    GraphicsSetScreenSize(640, 400);
+    GraphicsSetScreenSize((T_word16)((320 + 2 * IWidescreenMargin()) * 2), 400);
 
     /* Open at a fixed, reasonable size (2x the physical SCREEN_SIZE_X/Y,
      * an exact integer multiple so SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
@@ -268,7 +314,7 @@ int main(int argc, char *argv[])
         printf("Could not allocate linear framebuffer\n");
         return 1;
     }
-    GRAPHICS_ACTUAL_SCREEN = (void *)G_linearFrameBuffer;
+    GRAPHICS_ACTUAL_SCREEN = (void *)(G_linearFrameBuffer + G_uiMarginX * G_uiScale);
     pixels = G_linearFrameBuffer;
     for (y = 0; y < SCREEN_SIZE_Y; y++) {
         for (x = 0; x < SCREEN_SIZE_X; x++, pixels++) {

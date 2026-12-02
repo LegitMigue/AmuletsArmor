@@ -789,6 +789,25 @@ T_void MouseSetDefaultBitmap(
 }
 
 /*-------------------------------------------------------------------------*
+ * Routine:  MouseClampToHud
+ *-------------------------------------------------------------------------*/
+/**
+ *  @param x -- Mouse position as passed to the event handlers, which may
+ *      be in a widescreen margin (negative as a signed value, or > 319)
+ *
+ *  @return The nearest position on the 320 wide HUD
+ *
+ *<!-----------------------------------------------------------------------*/
+T_word16 MouseClampToHud(T_word16 x)
+{
+    if ((T_sword16)x < 0)
+        return 0 ;
+    if (x > 319)
+        return 319 ;
+    return x ;
+}
+
+/*-------------------------------------------------------------------------*
  * Routine:  MouseDraw
  *-------------------------------------------------------------------------*/
 /**
@@ -814,11 +833,14 @@ T_void MouseDraw(T_void)
             was = GrScreenGet() ;
             GrScreenSet(GRAPHICS_ACTUAL_SCREEN) ;
 
+            /* The pointer may reach into the widescreen margins. */
+            G_grClipMarginX = G_uiMarginX ;
             GrDrawCompressedBitmapAndClipAndColor(
                 PictureToBitmap((T_byte8 *)G_bitmap),
                 mx,
                 my,
                 G_colorTable) ;
+            G_grClipMarginX = 0 ;
 
             G_lastDrawX = mx ;
             G_lastDrawY = my ;
@@ -861,9 +883,18 @@ T_void IMouseTransfer(T_word16 x, T_word16 y, T_screen from, T_screen to)
 {
     T_screen was ;
     T_sword16 top, bottom, left, right ;
+    T_sword16 width ;
 
     DebugRoutine("IMouseTransfer") ;
     DebugCheck(G_bitmap != NULL) ;
+
+    /* Work in columns of the whole frame buffer, so that the widescreen
+       margins are saved and restored too. */
+    width = 320 + 2*G_uiMarginX ;
+    if (from == GRAPHICS_ACTUAL_SCREEN)
+        from = (T_screen)GrGetFrameBuffer() ;
+    if (to == GRAPHICS_ACTUAL_SCREEN)
+        to = (T_screen)GrGetFrameBuffer() ;
 
     /* Transfer the mouse */
     was = GrScreenGet() ;
@@ -871,29 +902,29 @@ T_void IMouseTransfer(T_word16 x, T_word16 y, T_screen from, T_screen to)
 
     top = y ;
     bottom = y + PictureGetHeight(G_bitmap)-1 ;
-    left = x ;
-    right = x + PictureGetWidth(G_bitmap)-1 ;
+    left = (T_sword16)x + G_uiMarginX ;
+    right = left + PictureGetWidth(G_bitmap)-1 ;
 
-    /* x/y/top/bottom/left/right here are all in the fixed 320x200
-       logical UI space (GrTransferRectangle scales them internally via
-       G_uiScale), not the physical SCREEN_SIZE_X/Y. */
+    /* All in logical (320x200 style) pixels; GrTransferRectangle scales
+       them internally via G_uiScale. */
     if (top < 0)
         top = 0 ;
     if (bottom >= 200)
         bottom = 199 ;
     if (left < 0)
         left = 0 ;
-    if (right >= 320)
-        right = 319 ;
+    if (right >= width)
+        right = width-1 ;
 
-    GrTransferRectangle(
-           to,
-           left,
-           top,
-           right,
-           bottom,
-           left,
-           top) ;
+    if ((left <= right) && (top <= bottom))
+        GrTransferRectangle(
+               to,
+               left,
+               top,
+               right,
+               bottom,
+               left,
+               top) ;
 
     GrScreenSet(was) ;
 

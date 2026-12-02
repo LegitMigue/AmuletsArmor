@@ -955,6 +955,18 @@ T_sword32 G_3dSinPlayerRightAngle ;
    behavior exactly. Adjust via View3dSetFov(). */
 T_word16 G_halfFovAngle = VIEW_3D_LEFT_ANGLE ;
 
+/* Half FOV asked for with View3dSetFov(), which applies to the original
+   4:3 shaped view.  A widescreen view keeps that projection and shows more
+   at the sides, so G_halfFovAngle (its real edge) is then larger. */
+static T_word16 G_baseHalfFovAngle = VIEW_3D_LEFT_ANGLE ;
+
+/* Half width of the 4:3 shaped view: the focal length in pixels, used for
+   all perspective.  Equal to VIEW3D_HALF_WIDTH unless widescreen. */
+static T_sword16 G_focalX = 150 ;
+
+/* Tangent of G_halfFovAngle (the real edge of the view), 16.16. */
+static T_sword32 G_fovTanEdge = 65536 ;
+
 /* tan(G_halfFovAngle) in 16.16 fixed point (65536 = tan(45 degrees) at
    the default FOV). Walls and objects divide their camera-space X by
    this to widen/narrow how much is visible left-to-right without
@@ -1022,6 +1034,7 @@ T_sword32 G_duArray[MAX_VIEW3D_WIDTH+10] ;
 #define P_vgaBuffer ((T_byte8 *)0xA0000)
 
 /* Internal prototypes: */
+static T_void IUpdateFov(T_void) ;
 T_byte8 View3dRightSideInCone(T_word16 nodeIndex) ;
 T_byte8 View3dLeftSideInCone(T_word16 nodeIndex) ;
 T_byte8 View3dOnRightByVertices(T_word16 from, T_word16 to) ;
@@ -1124,6 +1137,21 @@ T_void View3dSetView(
     G_fromSector = View3dFindSectorNum(x, y) ;
 }
 
+/* Recomputes the projection values after the FOV or view size changes. */
+static T_void IUpdateFov(T_void)
+{
+    double tanBase, tanEdge ;
+
+    /* Computed rather than looked up: the tangent table only has 1024
+       steps per circle, and 45 degrees must give exactly 65536. */
+    tanBase = tan(G_baseHalfFovAngle * 2.0 * M_PI / 65536.0) ;
+    tanEdge = tanBase * VIEW3D_HALF_WIDTH / G_focalX ;
+
+    G_fovTanHalf = (T_sword32)(tanBase * 65536.0 + 0.5) ;
+    G_fovTanEdge = (T_sword32)(tanEdge * 65536.0 + 0.5) ;
+    G_halfFovAngle = (T_word16)(atan(tanEdge) * 65536.0 / (2.0 * M_PI) + 0.5) ;
+}
+
 /*-------------------------------------------------------------------------*
  * Routine:  View3dSetFov
  *-------------------------------------------------------------------------*/
@@ -1141,11 +1169,8 @@ T_void View3dSetView(
  *<!-----------------------------------------------------------------------*/
 T_void View3dSetFov(T_word16 halfFovAngle)
 {
-    G_halfFovAngle = halfFovAngle ;
-    /* Computed rather than looked up: the tangent table only has 1024
-       steps per circle, and 45 degrees must give exactly 65536. */
-    G_fovTanHalf = (T_sword32)
-        (tan(halfFovAngle * 2.0 * M_PI / 65536.0) * 65536.0 + 0.5) ;
+    G_baseHalfFovAngle = halfFovAngle ;
+    IUpdateFov() ;
 }
 
 /*-------------------------------------------------------------------------*
@@ -1159,6 +1184,18 @@ T_void View3dSetFov(T_word16 halfFovAngle)
 T_sword32 View3dGetFovTangent(T_void)
 {
     return G_fovTanHalf ;
+}
+
+/*-------------------------------------------------------------------------*
+ * Routine:  View3dGetFocalWidth
+ *-------------------------------------------------------------------------*/
+/**
+ *  @return Half width in pixels of the 4:3 shaped part of the view.
+ *
+ *<!-----------------------------------------------------------------------*/
+T_sword16 View3dGetFocalWidth(T_void)
+{
+    return G_focalX ;
 }
 
 /*-------------------------------------------------------------------------*
@@ -1960,6 +1997,7 @@ E_Boolean IIsSegmentGood(T_word16 segmentIndex)
     T_word16 angle ;
     T_sword16 x ;
     T_sword32 fovFromX, fovToX ;
+    T_sword32 edgeFromZ, edgeToZ ;
 
 #ifndef NDEBUG
     G_segCount++ ;
@@ -2087,16 +2125,21 @@ G_relativeToX <<= 16 ;
     fovFromX = (T_sword32)(((double)G_relativeFromX * 65536.0) / G_fovTanHalf) ;
     fovToX   = (T_sword32)(((double)G_relativeToX   * 65536.0) / G_fovTanHalf) ;
 
+    /* A widescreen view reaches further out than the focal width, so the
+       X limit at a given depth grows by the same ratio. */
+    edgeFromZ = (T_sword32)((double)G_relativeFromZ * VIEW3D_HALF_WIDTH / G_focalX) ;
+    edgeToZ   = (T_sword32)((double)G_relativeToZ   * VIEW3D_HALF_WIDTH / G_focalX) ;
+
     /* See if the whole line (both ends) is outside the view to the right. */
-    if ((fovFromX > G_relativeFromZ) &&
-        (fovToX > G_relativeToZ))  {
+    if ((fovFromX > edgeFromZ) &&
+        (fovToX > edgeToZ))  {
 //.printf("Too far right.\n") ;
         return FALSE ;
     }
 
     /* See if the line is outside the view to the left. */
-    if ((fovFromX < (-G_relativeFromZ)) &&
-        (fovToX < (-G_relativeToZ)))  {
+    if ((fovFromX < (-edgeFromZ)) &&
+        (fovToX < (-edgeToZ)))  {
 //.printf("Too far left.\n") ;
         return FALSE ;
     }
@@ -2113,7 +2156,7 @@ G_relativeFromZOld = G_relativeFromZ ;
     if (G_relativeFromX > G_relativeFromZ)  {
         /* Clip along the x = z line. */
         /* check if edge is facing us, then don't draw. */
-        if (tanAngle == G_fovTanHalf)  {
+        if (tanAngle == G_fovTanEdge)  {
 //.printf("edge.\n") ;
             return FALSE ;
         }
@@ -2304,9 +2347,9 @@ G_wall.i = calc ;
 G_wall.g = -(Bz >> 10) ;
 G_wall.i = Bx >> 10 ;
 
-G_wall.c *= VIEW3D_HALF_WIDTH ;
-G_wall.i *= VIEW3D_HALF_WIDTH ;
-G_wall.f *= VIEW3D_HALF_WIDTH ;
+G_wall.c *= G_focalX ;
+G_wall.i *= G_focalX ;
+G_wall.f *= G_focalX ;
 
 G_wall.eprime = G_wall.e * (-VIEW3D_HALF_HEIGHT) ;
 
@@ -2327,9 +2370,9 @@ G_wall.By = By ;
     G_wall.g = -(Bz >> 10) ;
     G_wall.i = Bx >> 10 ;
 
-    G_wall.c *= VIEW3D_HALF_WIDTH ;
-    G_wall.i *= VIEW3D_HALF_WIDTH ;
-    G_wall.f *= VIEW3D_HALF_WIDTH ;
+    G_wall.c *= G_focalX ;
+    G_wall.i *= G_focalX ;
+    G_wall.f *= G_focalX ;
 
     G_wall.eprime = G_wall.e * (-VIEW3D_HALF_HEIGHT) ;
 
@@ -2547,7 +2590,7 @@ calc = ((double)G_wall.By) * dVx ;
 calc /= 64.0 ;
 calc /= 65536.0 ;
 G_wall.f = (T_sword32)calc ;
-G_wall.f *= VIEW3D_HALF_WIDTH ;
+G_wall.f *= G_focalX ;
 //        G_wall.f = (G_wall.Vx*G_wall.By) ;
 //        G_wall.f = MultAndShift6(G_wall.Vx, G_wall.By) ;
 //        G_wall.f *= VIEW3D_HALF_WIDTH ;
@@ -2672,7 +2715,7 @@ calc = ((double)G_wall.By) * dVx ;
 calc /= 64.0 ;
 calc /= 65536.0 ;
 G_wall.f = (T_sword32)calc ;
-G_wall.f *= VIEW3D_HALF_WIDTH ;
+G_wall.f *= G_focalX ;
         /* Fix the bottom edge if it is behind the floor on this side. */
         if (G_relativeBottom > G_eyeLevel - G_3dSectorArray[P_sideFront->sector].floorHt)
              G_relativeBottom = G_eyeLevel - G_3dSectorArray[P_sideFront->sector].floorHt ;
@@ -3856,6 +3899,7 @@ T_void IFindObjects(T_void)
 
 E_Boolean IFindObject(T_3dObject *p_obj)
 {
+    T_sword32 edgeZ ;
     T_sword32 relativeZ, relativeX, relativeHeight ;
     T_sword32 relX, relY ;
     T_sword32 width ;
@@ -3918,17 +3962,18 @@ E_Boolean IFindObject(T_3dObject *p_obj)
        instead of appearing to stay at the original fixed 90 degrees. */
     relativeX = (T_sword32)(((double)relativeX * 65536.0) / G_fovTanHalf) ;
     width     = (T_sword32)(((double)width     * 65536.0) / G_fovTanHalf) ;
+    edgeZ     = (T_sword32)((double)relativeZ * VIEW3D_HALF_WIDTH / G_focalX) ;
 
 
     /* See if the left edge is on the screen. */
-    if ((relativeX-width) > relativeZ)  {
+    if ((relativeX-width) > edgeZ)  {
         /* Nope.  This one's no good. */
         DebugEnd() ;
         return FALSE ;
     }
 
     /* See if the right edge is on the screen. */
-    if ((relativeX+width) < (-relativeZ))  {
+    if ((relativeX+width) < (-edgeZ))  {
         /* Nope.  This one's no good. */
         DebugEnd() ;
         return FALSE ;
@@ -4412,7 +4457,10 @@ T_void View3dSetSize(T_word16 width, T_word16 height)
         G_doublePtrLookup[i] = p_where-VIEW3D_CLIP_LEFT ;
     }
 
-    MathInitialize(width) ;
+    /* The view is 312 logical pixels wide plus the widescreen margins. */
+    G_focalX = VIEW3D_HALF_WIDTH - G_uiMarginX*G_uiScale ;
+    IUpdateFov() ;
+    MathInitialize(2*G_focalX) ;
 
 /* !!! Hardcoded !!! */
 /*
@@ -4868,13 +4916,21 @@ DebugCheck(start < SCREEN_SIZE_X) ;
            half-FOV angle (0x2000/45 degrees by default, matching the
            original behavior exactly) so the floor/ceiling edges line
            up with where the walls now project to. */
+        /* The two ends of the row, as forward distance plus a sideways
+           step to each edge of the view.  Exact for any FOV, unlike a
+           lookup of the edge angle. */
+        x = PlayerGetX() + MultAndShift16(distance,
+                G_3dCosPlayerAngle + MultAndShift16(G_fovTanEdge, G_3dSinPlayerAngle)) ;
+        y = PlayerGetY() + MultAndShift16(distance,
+                -G_3dSinPlayerAngle + MultAndShift16(G_fovTanEdge, G_3dCosPlayerAngle)) ;
+
+        dx = PlayerGetX() + MultAndShift16(distance,
+                G_3dCosPlayerAngle - MultAndShift16(G_fovTanEdge, G_3dSinPlayerAngle)) ;
+        dy = PlayerGetY() + MultAndShift16(distance,
+                -G_3dSinPlayerAngle - MultAndShift16(G_fovTanEdge, G_3dCosPlayerAngle)) ;
+
+        /* Shading uses the distance to the edge of the view. */
         distance = MultAndShift16(distance, MathInvCosineLookup(G_halfFovAngle)) ;
-
-        x = PlayerGetX() + MultAndShift16(distance, G_3dCosPlayerLeftAngle) ;
-        y = PlayerGetY() + MultAndShift16(distance, (-G_3dSinPlayerLeftAngle)) ;
-
-        dx = PlayerGetX() + MultAndShift16(distance, G_3dCosPlayerRightAngle) ;
-        dy = PlayerGetY() + MultAndShift16(distance, (-G_3dSinPlayerRightAngle)) ;
 
         if (row >= VIEW3D_HALF_HEIGHT)  {
             x -= ((T_sword32)p_sectorInfo->textureXOffset) << 16 ;
@@ -5396,7 +5452,7 @@ T_void View3dInitialize(T_void)
 //    P_doubleBuffer = GRAPHICS_ACTUAL_SCREEN ;
 
 /* The view sits at logical (4, 3) inside the HUD frame. */
-P_doubleBuffer = GRAPHICS_ACTUAL_SCREEN+(3*SCREEN_SIZE_X+4)*G_uiScale ;
+P_doubleBuffer = GrGetFrameBuffer()+(3*SCREEN_SIZE_X+4)*G_uiScale ;
 
 //P_doubleBuffer = ((char *)0xA0000) ;
     /* Set up a lookup table that is a pointer to each of the lines */

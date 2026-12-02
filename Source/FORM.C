@@ -696,6 +696,8 @@ T_void FormHandleMouse(
         E_Boolean button)
 {
     DebugRoutine("FormHandleMouse");
+    /* Forms live on the 320 wide HUD. */
+    x = MouseClampToHud(x);
     /* send event to buttons */
     ButtonMouseControl(event, x, y, button);
     /* send event to sliders */

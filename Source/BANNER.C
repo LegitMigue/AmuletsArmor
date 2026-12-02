@@ -22,6 +22,7 @@
 #include "GRAPHIC.H"
 #include "GRAPHICS.H"
 #include "HARDFORM.H"
+#include "VIEW.H"
 #include "INIFILE.H"
 #include "INVENTOR.H"
 #include "KEYMAP.H"
@@ -98,6 +99,42 @@ static T_void BannerGetCoin(T_buttonID buttonID);
 static T_void BannerSelectAmmo(T_buttonID buttonID);
 static T_void BannerGetAmmo(T_buttonID buttonID);
 
+/* The in-game frame picture, kept while the banner is up so that the
+   widescreen margins can be repainted with every view. */
+static T_bitmap *G_p_marginFrame = NULL;
+static T_resource G_marginFrameRes;
+
+/*-------------------------------------------------------------------------*
+ * Routine:  BannerGetMouseMargin
+ *-------------------------------------------------------------------------*/
+/**
+ *  @return How many logical pixels the mouse may go past each side of the
+ *      320 wide HUD: the widescreen margin while playing, else 0.  Out
+ *      there x is below 0 (as a signed value) or above 319.
+ *
+ *<!-----------------------------------------------------------------------*/
+T_word16 BannerGetMouseMargin(T_void)
+{
+    if ((G_p_marginFrame != NULL) && (HardFormIsOpen() == FALSE))
+        return G_uiMarginX;
+    return 0;
+}
+
+/*-------------------------------------------------------------------------*
+ * Routine:  BannerDrawMargins
+ *-------------------------------------------------------------------------*/
+/**
+ *  Continues the in-game frame into the widescreen margins.  The town
+ *  screens paint them black, so this is repeated with every 3D view.
+ *
+ *<!-----------------------------------------------------------------------*/
+T_void BannerDrawMargins(T_void)
+{
+    if ((G_p_marginFrame != NULL) && (HardFormIsOpen() == FALSE))
+        GrDrawFrameMargins(G_p_marginFrame,
+            (T_word16)VIEW3D_LOGICAL_CLIP_WIDTH);
+}
+
 /*-------------------------------------------------------------------------*
  * Routine:  BannerInit
  *-------------------------------------------------------------------------*/
@@ -112,6 +149,9 @@ T_void BannerInit(T_void)
     T_resource r1;
 //    static E_Boolean firstin=TRUE;
     DebugRoutine("BannerInit");
+
+    G_p_marginFrame = (T_bitmap *)PictureLockData("UI/3DUI/MAINBACK",
+            &G_marginFrameRes);
 
     /* Draw the boundaries of the screen. */
     b1 = (T_bitmap *)PictureLockData("UI/3DUI/MAINBACK", &r1);
@@ -195,6 +235,12 @@ T_void BannerFinish(T_void)
     T_iniFile ini;
     char buffer[20];
     DebugRoutine("BannerFinish");
+
+    if (G_p_marginFrame != NULL) {
+        PictureUnlock(G_marginFrameRes);
+        PictureUnfind(G_marginFrameRes);
+        G_p_marginFrame = NULL;
+    }
 
     BannerCloseForm();
 
@@ -294,7 +340,10 @@ T_void BannerOpenForm(E_bannerFormType formtype)
     FormSetCallbackRoutine(BannerFormControl);
 
     /* set the window to half screen view */
-    View3dClipCenter((T_word16)(((T_word32)SCREEN_SIZE_X * 205) / 320));
+    /* From the left edge of the screen to the form.  The form leaves the
+       right margin uncovered. */
+    View3dClipCenter((T_word16)((205 + G_uiMarginX) * G_uiScale));
+    BannerDrawMargins();
 //    GrScreenSet(GRAPHICS_ACTUAL_SCREEN) ;
 
     /* update the graphics */
@@ -523,7 +572,7 @@ T_void BannerCloseForm(T_void)
     FormSetCallbackRoutine(NULL);
     /* restore the display screen to full view */
 
-    View3dClipCenter((T_word16)(((T_word32)SCREEN_SIZE_X * 312) / 320));
+    View3dClipCenter((T_word16)((312 + 2*G_uiMarginX) * G_uiScale));
     if (HardFormIsOpen() == TRUE) {
         graphic = GraphicCreate(209, 0, "UI/3DUI/CLOSEDBA");
         GraphicUpdateAllGraphics();

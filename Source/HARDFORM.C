@@ -122,6 +122,7 @@ T_void HardFormStart(T_word32 formNum)
     DebugRoutine("HardFormStart");
 
     HardFormOpen = TRUE;
+    GrClearMargins(TRUE, TRUE);
     /* All hard forms have an alternate output turned on. */
     MessageSetAlternateOutputOn();
     BannerUIModeOn();
@@ -322,7 +323,7 @@ T_void HardFormUpdateTest(T_void)
     DebugRoutine("HardFormUpdateTest");
 
     GrDrawRectangle(
-            4, 3, 4+VIEW3D_LOGICAL_CLIP_WIDTH-1, 3+VIEW3D_LOGICAL_HEIGHT-1,
+            4, 3, 4+VIEW3D_LOGICAL_CLIP_WIDTH-G_uiMarginX-1, 3+VIEW3D_LOGICAL_HEIGHT-1,
             12);
     GrDrawRectangle(
             4,
@@ -347,7 +348,7 @@ T_void HardFormUpdateTest2(T_void)
     DebugRoutine("HardFormUpdateTest");
 
     GrDrawRectangle(
-            4, 3, 4+VIEW3D_LOGICAL_CLIP_WIDTH-1, 3+VIEW3D_LOGICAL_HEIGHT-1,
+            4, 3, 4+VIEW3D_LOGICAL_CLIP_WIDTH-G_uiMarginX-1, 3+VIEW3D_LOGICAL_HEIGHT-1,
             48);
     GrDrawRectangle(
             4,

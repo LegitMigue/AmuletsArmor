@@ -39,6 +39,12 @@ typedef enum
     BANNER_FORM_UNKNOWN,
 } E_bannerFormType;
 
+/* How far the mouse may go past each side of the 320 wide HUD. */
+T_word16 BannerGetMouseMargin(T_void) ;
+
+/* Repaints the widescreen margins next to the HUD. */
+T_void BannerDrawMargins(T_void) ;
+
 T_void BannerInit(T_void);
 T_void BannerUpdate(T_void);
 T_void BannerFinish(T_void);

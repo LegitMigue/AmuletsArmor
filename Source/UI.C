@@ -260,6 +260,7 @@ T_void UIGroupDraw(T_void)
     MouseHide() ;
 
     /* Start by drawing a black background over everything. */
+    GrClearMargins(TRUE, TRUE) ;
     GrDrawRectangle(0, 0, 319, 199, COLOR_BLACK) ;
 
     /* Check to see if we have a background resource. */

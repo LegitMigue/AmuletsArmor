@@ -75,6 +75,10 @@ T_void View3dSetFov(T_word16 halfFovAngle) ;
 /* Tangent of half the horizontal FOV, 16.16 (65536 at 90 degrees). */
 T_sword32 View3dGetFovTangent(T_void) ;
 
+/* Half width in pixels of the 4:3 shaped part of the view, which is the
+   focal length of the projection. */
+T_sword16 View3dGetFocalWidth(T_void) ;
+
 T_3dObject *View3dAllocateObject(T_void) ;
 
 T_void View3dFreeObject(T_3dObject *p_obj) ;

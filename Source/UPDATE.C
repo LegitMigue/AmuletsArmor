@@ -167,7 +167,7 @@ SyncTimeSet(1) ;
 
     SoundSetBackgroundMusic("TITLE") ;
 
-    MathInitialize(VIEW3D_WIDTH) ;
+    MathInitialize(2*View3dGetFocalWidth()) ;
 
     /* initialize player effects */
 //puts("Effect init") ;fflush (stdout);
@@ -485,6 +485,7 @@ T_void UpdateEnd3dView(T_void)
 
     /* close down the banner */
     BannerFinish() ;
+    GrClearMargins(TRUE, TRUE) ;
 
     SpellsFinish();  /* LES */
 

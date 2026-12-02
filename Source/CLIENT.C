@@ -784,14 +784,18 @@ T_void ClientHandleOverlay(
             PLAYER_EFFECT_INVISIBLE))?TRUE:FALSE) ;
 
     /* Draw the current weapon on the screen. */
-    OverlayDraw(left, top, right, bottom, -VIEW3D_LOGICAL_CLIP_LEFT, 0) ;
+    /* The weapon pictures are laid out for the 312 wide view; keep them
+       in its middle. */
+    OverlayDraw(left, top, right, bottom,
+        (T_sword16)G_uiMarginX - VIEW3D_LOGICAL_CLIP_LEFT, 0) ;
     OverlayUpdate(ClientIsPaused()) ;
 
     /* Draw crosshairs */
     if (MouseIsRelativeMode()) {
         IDrawCrosshairs(left, top, right, bottom);
 
-        G_lastDrawTargetItem = IDrawTargetItem((left+right)/2, (top+bottom)/2, left+4, bottom-7);
+        G_lastDrawTargetItem = IDrawTargetItem((left+right)/2 - G_uiMarginX,
+            (top+bottom)/2, left+4, bottom-7);
     } else {
         G_lastDrawTargetItem = NULL;
     }

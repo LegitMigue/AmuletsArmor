@@ -97,6 +97,9 @@ T_void MouseSetColorize(E_colorizeTable colorTable) ;
 
 T_void MouseDraw(T_void) ;
 
+/* Brings an x in the widescreen margins back to the 320 wide HUD. */
+T_word16 MouseClampToHud(T_word16 x) ;
+
 T_void MouseErase(T_void) ;
 
 T_void MouseDisallowUpdate(T_void) ;

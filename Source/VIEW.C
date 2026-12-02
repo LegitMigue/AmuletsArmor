@@ -13,6 +13,7 @@
 #include "3D_IO.H"
 #include "3D_TRIG.H"
 #include "3D_VIEW.H"
+#include "BANNER.H"
 #include "AREASND.H"
 #include "CLIENT.H"
 #include "COLOR.H"
@@ -93,7 +94,7 @@ T_void ViewInitialize(T_void)
 
     /* Keep the original view/HUD proportions (312x148 out of 320x200)
        regardless of the actual screen resolution. */
-    View3dSetSize((T_word16)(((T_word32)SCREEN_SIZE_X * 312) / 320),
+    View3dSetSize((T_word16)((312 + 2*G_uiMarginX) * G_uiScale),
                   (T_word16)(((T_word32)SCREEN_SIZE_Y * 148) / 200)) ;
 
     MapInitialize() ;
@@ -201,6 +202,8 @@ INDICATOR_LIGHT(109, INDICATOR_GREEN) ;
     View3dDisplayView() ;
 
     GrScreenSet(GRAPHICS_ACTUAL_SCREEN);
+
+    BannerDrawMargins();
 
     if (G_updateFormOverView)
         GraphicUpdateAllGraphicsForced();
@@ -440,7 +443,7 @@ T_3dObject *ViewGetMiddleTarget(T_void)
     p_object = NULL ;
 
     width = StatsGetPlayerAccuracy() ;
-    width = width*(VIEW3D_HALF_WIDTH-1)/260L ;
+    width = width*(View3dGetFocalWidth()-1)/260L ;
     /* Accuracy is an angle: keep it the same at any field of view. */
     width = (T_sword32)(((double)width * 65536.0) / View3dGetFovTangent()) ;
     for (i=0; (i<width) && (found == FALSE); i++)  {
@@ -529,7 +532,7 @@ T_3dObject *ViewGetXYTarget(T_word16 x, T_word16 y)
         objectPos = View3dGetObjectAtXY(
                         objectPos,
                         &p_object,
-                        (x-VIEW3D_UPPER_LEFT_X)*G_uiScale+VIEW3D_CLIP_LEFT,
+                        ((T_sword16)x-VIEW3D_UPPER_LEFT_X+G_uiMarginX)*G_uiScale+VIEW3D_CLIP_LEFT,
                         (y-VIEW3D_UPPER_LEFT_Y)*G_uiScale) ;
     } while ((p_object == NULL) && (objectPos != 0xFFFF)) ;
 
@@ -542,7 +545,7 @@ T_3dObject *ViewGetXYTarget(T_word16 x, T_word16 y)
                     objectPos = View3dGetObjectAtXY(
                                     objectPos,
                                     &p_object,
-                                    (x-VIEW3D_UPPER_LEFT_X+dx)*G_uiScale+VIEW3D_CLIP_LEFT,
+                                    ((T_sword16)x-VIEW3D_UPPER_LEFT_X+G_uiMarginX+dx)*G_uiScale+VIEW3D_CLIP_LEFT,
                                     (y-VIEW3D_UPPER_LEFT_Y+dy)*G_uiScale) ;
                 } while ((p_object == NULL) && (objectPos != 0xFFFF)) ;
             }
@@ -572,7 +575,8 @@ E_Boolean ViewIsAt(T_word16 x, T_word16 y)
 
 	DebugRoutine("ViewIsAt") ;
 
-	x -= VIEW3D_UPPER_LEFT_X ;
+	/* The view starts G_uiMarginX to the left of the HUD. */
+	x += G_uiMarginX - VIEW3D_UPPER_LEFT_X ;
 	y -= VIEW3D_UPPER_LEFT_Y ;
 
 	if ((x < VIEW3D_LOGICAL_CLIP_WIDTH) && (y <= VIEW3D_LOGICAL_HEIGHT))

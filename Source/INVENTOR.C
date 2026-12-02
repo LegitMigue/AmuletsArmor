@@ -1634,7 +1634,7 @@ E_Boolean InventoryThrowObjectIntoWorld (T_word16 x, T_word16 y)
             if (throwspeed<10) throwspeed = 10;
 
             /** Throw angle is based on the x of the mouse cursor. **/
-            throwangle = (((VIEW3D_LOGICAL_CLIP_WIDTH+1)/2) - x) << 6;
+            throwangle = (((VIEW3D_LOGICAL_CLIP_WIDTH+1)/2) - G_uiMarginX - (T_sword16)x) << 6;
 
             /** Add it to my angle to get the absolute angle. **/
             throwangle += PlayerGetAngle ();

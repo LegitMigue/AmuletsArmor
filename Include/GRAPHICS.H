@@ -72,6 +72,27 @@ extern T_word16 SCREEN_SIZE_Y ;
    primitives know about G_uiScale. */
 extern T_word16 G_uiScale ;
 
+/* Widescreen: logical pixels added on EACH side of the 320 wide HUD.
+   GRAPHICS_ACTUAL_SCREEN points at the HUD's upper left corner, so all the
+   1997 2D code stays centered without knowing; rows are still SCREEN_SIZE_X
+   bytes apart.  Only the 3D view draws into the margins. */
+extern T_word16 G_uiMarginX ;
+
+/* How far past each side of the 320 wide HUD the clipped bitmap routines
+   may draw.  0 except while drawing the mouse pointer. */
+extern T_word16 G_grClipMarginX ;
+
+/* Start of the whole frame buffer, margins included. */
+T_byte8 *GrGetFrameBuffer(T_void) ;
+
+/* Paints the side margins black. */
+T_void GrClearMargins(E_Boolean left, E_Boolean right) ;
+
+/* Covers the side margins with a continuation of the 320x200 in-game
+   frame picture (UI/3DUI/MAINBACK), leaving alone the 3D view, which is
+   viewWidth logical pixels wide (see VIEW3D_LOGICAL_CLIP_WIDTH). */
+T_void GrDrawFrameMargins(T_bitmap *p_frame, T_word16 viewWidth) ;
+
 /* Changes SCREEN_SIZE_X/Y and reallocates GRAPHICS_ACTUAL_SCREEN and the
    active screen to match. Call before ViewInitialize(). */
 T_void GraphicsSetScreenSize(T_word16 width, T_word16 height) ;

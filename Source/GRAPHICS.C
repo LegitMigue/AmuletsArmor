@@ -96,6 +96,8 @@ T_word16 SCREEN_SIZE_Y = 200 ;
    affected: it renders natively at VIEW3D_WIDTH/HEIGHT, which already
    scales with SCREEN_SIZE_X/Y directly (see View3dSetSize in VIEW.C). */
 T_word16 G_uiScale = 1 ;
+T_word16 G_uiMarginX = 0 ;
+T_word16 G_grClipMarginX = 0 ;
 
 static T_sword16 G_lefts[MAX_SCREEN_SIZE_Y] ;
 static T_sword16 G_rights[MAX_SCREEN_SIZE_Y] ;
@@ -107,11 +109,12 @@ static T_byte8 G_lastPalette[256][3] ;
  * Routine:  GraphicsSetScreenSize
  *-------------------------------------------------------------------------*/
 /**
- *  Changes SCREEN_SIZE_X/Y and the 2D UI integer scale (G_uiScale). Must
+ *  Changes SCREEN_SIZE_X/Y, the 2D UI integer scale (G_uiScale) and the
+ *  widescreen margins. Must
  *  be called before any screen is allocated (GrScreenAlloc(),
  *  ViewInitialize(), etc.) since those size themselves off of
- *  SCREEN_SIZE_X/Y at the time they run. width/height must both be exact
- *  integer multiples of 320/200.
+ *  SCREEN_SIZE_X/Y at the time they run. height must be a multiple of
+ *  200, and width must be (320 + 2*margin) times that multiple.
  *
  *<!-----------------------------------------------------------------------*/
 T_void GraphicsSetScreenSize(T_word16 width, T_word16 height)
@@ -119,15 +122,129 @@ T_void GraphicsSetScreenSize(T_word16 width, T_word16 height)
     DebugRoutine("GraphicsSetScreenSize") ;
     DebugCheck(width <= MAX_SCREEN_SIZE_X) ;
     DebugCheck(height <= MAX_SCREEN_SIZE_Y) ;
-    DebugCheck((width % 320) == 0) ;
     DebugCheck((height % 200) == 0) ;
-    DebugCheck((width/320) == (height/200)) ;
+    DebugCheck(height >= 200) ;
 
     SCREEN_SIZE_X = width ;
     SCREEN_SIZE_Y = height ;
-    G_uiScale = width / 320 ;
-    if (G_uiScale == 0)
-        G_uiScale = 1 ;
+    G_uiScale = height / 200 ;
+    DebugCheck((width % G_uiScale) == 0) ;
+    DebugCheck(width >= 320*G_uiScale) ;
+    G_uiMarginX = (width/G_uiScale - 320) / 2 ;
+    DebugCheck(width == (320 + 2*G_uiMarginX)*G_uiScale) ;
+
+    DebugEnd() ;
+}
+
+/*-------------------------------------------------------------------------*
+ * Routine:  GrGetFrameBuffer
+ *-------------------------------------------------------------------------*/
+/**
+ *  @return Start of the whole frame buffer, left margin included.
+ *
+ *<!-----------------------------------------------------------------------*/
+T_byte8 *GrGetFrameBuffer(T_void)
+{
+    return (T_byte8 *)GRAPHICS_ACTUAL_SCREEN - G_uiMarginX*G_uiScale ;
+}
+
+/*-------------------------------------------------------------------------*
+ * Routine:  GrClearMargins
+ *-------------------------------------------------------------------------*/
+/**
+ *  Paints the widescreen side margins black, removing what the 3D view
+ *  left there.
+ *
+ *<!-----------------------------------------------------------------------*/
+T_void GrClearMargins(E_Boolean left, E_Boolean right)
+{
+    T_byte8 *p_row = GrGetFrameBuffer() ;
+    T_word32 margin = G_uiMarginX*G_uiScale ;
+    T_word16 y ;
+
+    if (margin == 0)
+        return ;
+
+    for (y=0; y<SCREEN_SIZE_Y; y++, p_row+=SCREEN_SIZE_X)  {
+        if (left)
+            memset(p_row, 0, margin) ;
+        if (right)
+            memset(p_row + SCREEN_SIZE_X - margin, 0, margin) ;
+    }
+}
+
+/*-------------------------------------------------------------------------*
+ * Routine:  GrDrawFrameMargins
+ *-------------------------------------------------------------------------*/
+/**
+ *  Covers the widescreen side margins with wood taken from the in-game
+ *  frame picture: its outer border moves to the edge of the screen, its
+ *  horizontal bars continue across, and a textured piece of it, mirrored
+ *  so that it joins without seams, fills the rest.
+ *
+ *  @param p_frame -- The 320x200 frame picture
+ *  @param viewWidth -- Logical width of the 3D view, which starts at
+ *      frame buffer position (4, 3) and is not painted over
+ *
+ *<!-----------------------------------------------------------------------*/
+/* Thickness of the picture's outer border. */
+#define FRAME_EDGE          4
+/* Plain textured area of the picture, below the spell display. */
+#define FRAME_WOOD_X        178
+#define FRAME_WOOD_Y        182
+#define FRAME_WOOD_WIDTH    58
+#define FRAME_WOOD_HEIGHT   13
+/* A column where the horizontal bars are uninterrupted. */
+#define FRAME_BAR_X         100
+
+static T_word16 IMirror(T_word16 position, T_word16 size)
+{
+    position %= 2*size ;
+    return (position < size) ? position : (2*size - 1 - position) ;
+}
+
+T_void GrDrawFrameMargins(T_bitmap *p_frame, T_word16 viewWidth)
+{
+    T_byte8 *p_pixels = p_frame->data ;
+    T_byte8 *p_dest ;
+    T_word16 side, x, y, sy ;
+    T_word16 edge ;
+    T_word16 column ;
+    T_byte8 color ;
+
+    DebugRoutine("GrDrawFrameMargins") ;
+    DebugCheck(p_frame->sizex == 320) ;
+    DebugCheck(p_frame->sizey == 200) ;
+
+    for (side=0; side<2; side++)  {
+        for (y=0; y<200; y++)  {
+            for (x=0; x<G_uiMarginX; x++)  {
+                /* Column within the frame buffer, and distance from the
+                   outer edge of the screen. */
+                column = (side == 0) ? x : (320 + G_uiMarginX + x) ;
+                edge = (side == 0) ? x : (G_uiMarginX - 1 - x) ;
+
+                /* Inside the 3D view? */
+                if ((y >= 3) && (y < 151) &&
+                        (column >= 4) && (column < 4 + viewWidth))
+                    continue ;
+
+                if (edge < FRAME_EDGE)
+                    color = p_pixels[y*320 + ((side == 0) ? edge : (319 - edge))] ;
+                else if ((y < 3) || ((y >= 151) && (y < 154)) || (y >= 197))
+                    color = p_pixels[y*320 + FRAME_BAR_X + x%64] ;
+                else
+                    color = p_pixels[
+                        (FRAME_WOOD_Y + IMirror(y, FRAME_WOOD_HEIGHT))*320 +
+                        FRAME_WOOD_X + IMirror(x, FRAME_WOOD_WIDTH)] ;
+
+                p_dest = GrGetFrameBuffer() +
+                    ((T_word32)y*SCREEN_SIZE_X + column)*G_uiScale ;
+                for (sy=0; sy<G_uiScale; sy++, p_dest+=SCREEN_SIZE_X)
+                    memset(p_dest, color, G_uiScale) ;
+            }
+        }
+    }
 
     DebugEnd() ;
 }
@@ -891,7 +1008,7 @@ T_void GrTransferRectangle(
 
     DebugRoutine("GrTransferRectangle") ;
     DebugCheck(destination != G_ActiveScreen) ;
-    DebugCheck(x_right < 320) ;
+    DebugCheck(x_right < 320 + 2*G_uiMarginX) ;
     DebugCheck(x_left <= x_right) ;
     DebugCheck(y_bottom < 200) ;
     DebugCheck(y_top <= y_bottom) ;
@@ -1049,8 +1166,15 @@ T_void GrDisplayScreen(T_void)
     DebugRoutine("GrDisplayScreen") ;
     DebugCheck(G_ActiveScreen != GRAPHICS_ACTUAL_SCREEN) ;
 
-    /* Memcpy is usually written to be VERY fast by the C compiler/library. */
-    memcpy(GRAPHICS_ACTUAL_SCREEN, G_ActiveScreen, (T_word32)SCREEN_SIZE_X*(T_word32)SCREEN_SIZE_Y) ;
+    /* Copy the 320x200 logical area, row by row. */
+    {
+        T_word16 y ;
+
+        for (y=0; y<SCREEN_SIZE_Y; y++)
+            memcpy((T_byte8 *)GRAPHICS_ACTUAL_SCREEN + (T_word32)y*SCREEN_SIZE_X,
+                   (T_byte8 *)G_ActiveScreen + (T_word32)y*SCREEN_SIZE_X,
+                   320*G_uiScale) ;
+    }
 
     DebugEnd() ;
 }
@@ -1367,7 +1491,7 @@ T_void GrSetPalette(
     /* Record the last palette */
     memcpy(G_lastPalette+i, p_palette+i, number_colors*3) ;
     MouseDraw() ;
-    WindowsUpdate(GRAPHICS_ACTUAL_SCREEN, &G_lastPalette[0][0]) ;
+    WindowsUpdate((char *)GrGetFrameBuffer(), &G_lastPalette[0][0]) ;
     MouseErase() ;
     MouseAllowUpdate() ;
 #endif
@@ -2406,14 +2530,14 @@ T_void GrDrawCompressedBitmapAndClip(
 
     x = 0 ;
     /* Clip to the left. */
-    if (x_left < 0)  {
-        p_entry -= x_left ;
-        x = -x_left ;
-    }
+    if (x_left < -(T_sword16)G_grClipMarginX)  {
+            x = -(T_sword16)G_grClipMarginX - x_left ;
+            p_entry += x ;
+        }
 
     /* Clip to the right. */
-    if (x_left+x_size >= 320)
-        x_size -= ((x_left+x_size)-320) ;
+    if (x_left+x_size >= 320 + G_grClipMarginX)
+            x_size -= ((x_left+x_size)-(320 + G_grClipMarginX)) ;
 
     /* This is the fastest way to blip an unmasked bitmap on the screen */
     /* Without going into assembly language. */
@@ -2518,14 +2642,14 @@ T_void GrDrawCompressedBitmapAndClipAndColor(
 
         x = 0 ;
         /* Clip to the left. */
-        if (x_left < 0)  {
-            p_entry -= x_left ;
-            x = -x_left ;
+        if (x_left < -(T_sword16)G_grClipMarginX)  {
+            x = -(T_sword16)G_grClipMarginX - x_left ;
+            p_entry += x ;
         }
 
         /* Clip to the right. */
-        if (x_left+x_size >= 320)
-            x_size -= ((x_left+x_size)-320) ;
+        if (x_left+x_size >= 320 + G_grClipMarginX)
+            x_size -= ((x_left+x_size)-(320 + G_grClipMarginX)) ;
 
         /* This is the fastest way to blip an unmasked bitmap on the screen */
         /* Without going into assembly language. */
@@ -2852,7 +2976,7 @@ T_void GrActualScreenPush(T_void)
     DebugCheck(p_screen != NULL) ;
 
     if (p_screen)
-        memcpy(p_screen, ((char *)GRAPHICS_ACTUAL_SCREEN),
+        memcpy(p_screen, GrGetFrameBuffer(),
             (T_word32)SCREEN_SIZE_X*SCREEN_SIZE_Y) ;
 
     DoubleLinkListAddElementAtFront(G_screenStack, p_screen) ;
@@ -2883,7 +3007,7 @@ T_void GrActualScreenPop(T_void)
 #ifdef DOS32
         memcpy(((char *)0xA0000), p_screen, 64000) ;
 #endif
-        memcpy((char *)GRAPHICS_ACTUAL_SCREEN, p_screen,
+        memcpy(GrGetFrameBuffer(), p_screen,
             (T_word32)SCREEN_SIZE_X*SCREEN_SIZE_Y) ;
         MemFree(p_screen) ;
     }

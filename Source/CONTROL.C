@@ -165,6 +165,9 @@ static T_void ControlMouseControlForUI(
 {
     DebugRoutine("ControlMouseControlForUI");
 
+    /* Buttons and sliders live on the 320 wide HUD. */
+    x = MouseClampToHud(x);
+
     /* check buttons */
     ButtonMouseControl(event, x, y, button);
     /* check sliders */
@@ -396,10 +399,10 @@ static T_void ControlMouseControlForGame(
                             ControlSetDefaultPointer(CONTROL_MOUSE_POINTER_NOLOOK);
                         }
 
-                        G_lookOffset = x - 3 - VIEW3D_LOGICAL_HALF_WIDTH
+                        G_lookOffset = (T_sword16)x - 3 + G_uiMarginX - VIEW3D_LOGICAL_HALF_WIDTH
                                 + VIEW3D_LOGICAL_CLIP_LEFT;
                         G_lookAngle = (((VIEW3D_LOGICAL_CLIP_WIDTH + 1)
-                                / 2) - x) << 6;
+                                / 2) - G_uiMarginX - (T_sword16)x) << 6;
                         /* check for a spell cast command *left+right buttons* */
                         if (button
                                 == 3&& G_resetNeeded==FALSE && HardFormIsOpen()==FALSE) {
@@ -429,10 +432,11 @@ static T_void ControlMouseControlForGame(
                         vx1 = VIEW3D_UPPER_LEFT_X;
                         vy1 = VIEW3D_UPPER_LEFT_Y;
                         vx2 = VIEW3D_LOGICAL_CLIP_WIDTH
-                                + VIEW3D_UPPER_LEFT_X + 1;
+                                - G_uiMarginX + VIEW3D_UPPER_LEFT_X + 1;
                         vy2 = VIEW3D_LOGICAL_HEIGHT;
 
-                        vcx = ((vx2 - vx1) / 2);
+                        vcx = (VIEW3D_LOGICAL_CLIP_WIDTH + 1) / 2
+                                - G_uiMarginX;
                         vcy = ((vy2 - vy1) / 2);
 
                         /* set mouse boundaries to view area */
@@ -443,9 +447,9 @@ static T_void ControlMouseControlForGame(
 
                         /* should move character here based on mouse position */
                         if ((dir >= 1) && (dir <= 3))
-                            PlayerTurnRight(((x - vcx) << 8) / (VIEW3D_LOGICAL_WIDTH / 2));
+                            PlayerTurnRight((((T_sword16)x - vcx) << 8) / (VIEW3D_LOGICAL_WIDTH / 2));
                         if ((dir >= 5) && (dir <= 7))
-                            PlayerTurnLeft(((vcx - x) << 8) / (VIEW3D_LOGICAL_WIDTH / 2));
+                            PlayerTurnLeft(((vcx - (T_sword16)x) << 8) / (VIEW3D_LOGICAL_WIDTH / 2));
 
                         // Can move only when not dead
                         if (!ClientIsDead())  {
@@ -666,12 +670,12 @@ static T_word16 ControlSetMovePointer(T_word16 mx, T_word16 my)
     /* get screen boundaries */
     vx1 = VIEW3D_UPPER_LEFT_X;
     vy1 = VIEW3D_UPPER_LEFT_Y;
-    vx2 = VIEW3D_LOGICAL_CLIP_WIDTH + VIEW3D_UPPER_LEFT_X + 1;
+    vx2 = VIEW3D_LOGICAL_CLIP_WIDTH - G_uiMarginX + VIEW3D_UPPER_LEFT_X + 1;
     vy2 = VIEW3D_LOGICAL_HEIGHT;
 
     /* calulate x and y of the mouse after moving the origin to the */
     /* center of the view */
-    x = mx - ((vx2 - vx1) / 2);
+    x = mx - ((VIEW3D_LOGICAL_CLIP_WIDTH + 1) / 2 - G_uiMarginX);
     y = my - ((vy2 - vy1) / 2);
 
     /* multiply y by aspect ratio */
