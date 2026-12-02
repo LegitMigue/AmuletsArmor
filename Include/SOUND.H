@@ -77,6 +77,9 @@ T_void SoundUpdateOften(T_void) ;
 
 T_void SoundStopBackgroundMusic(T_void) ;
 
+/* Original MIDI songs instead of the recorded ones (Windows). */
+T_void SoundSetOriginalMusic(E_Boolean original) ;
+
 T_sword16 SoundPlayByNameWithDetails(
               T_byte8 *filename,
               T_word16 volume,

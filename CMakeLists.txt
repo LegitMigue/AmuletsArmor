@@ -24,6 +24,7 @@ if(WIN32 AND AA_WINDOWS_SDL3)
         "${CMAKE_CURRENT_SOURCE_DIR}/Build/Windows/SDL3/AA/main.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/Build/Windows/SDL3/AA/direct.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/Build/Windows/SDL3/AA/audio_compat.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Build/Windows/SDL3/AA/midi_music.c"
     )
     set(AA_PLATFORM_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Build/Windows/SDL3/AA")
 else()
@@ -120,6 +121,7 @@ if(WIN32 AND AA_WINDOWS_SDL3)
         "${AA_PLATFORM_INCLUDE_DIR}/main.c"
         "${AA_PLATFORM_INCLUDE_DIR}/direct.cpp"
         "${AA_PLATFORM_INCLUDE_DIR}/audio_compat.cpp"
+        "${AA_PLATFORM_INCLUDE_DIR}/midi_music.c"
         PROPERTIES INCLUDE_DIRECTORIES "${AA_SDL3_DIR}/include")
     # IPX-over-UDP networking is independent of the video backend: SDL_net.h
     # still wants the real SDL 1.2 SDL.h/SDL_endian.h/SDL_version.h/
@@ -133,6 +135,7 @@ if(WIN32 AND AA_WINDOWS_SDL3)
             "${AA_SDL3_DIR}/lib/x64/SDL3.lib"
             "${AA_SDL_NET_DIR}/lib/${AA_SDL_LIB_ARCH}/SDL_net.lib"
             delayimp.lib
+            winmm.lib
     )
     target_compile_definitions(${AA_EXE_NAME} PRIVATE AA_SDL3=1)
     # SDL_net-1.2.8.dll itself statically depends on the real SDL.dll (SDL

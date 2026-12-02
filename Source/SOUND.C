@@ -140,6 +140,15 @@ typedef struct {
 
 static T_byte8 G_currentSong[20] = "" ;
 
+#ifdef AA_SDL3
+/* In the SDL3 platform layer (midi_music.c). */
+extern int PlatformMidiPlay(const char *p_filename, int volume) ;
+extern void PlatformMidiStop(void) ;
+extern void PlatformMidiSetVolume(int volume) ;
+/* Play the original MIDI songs instead of the recorded ones? */
+static E_Boolean G_originalMusic = FALSE ;
+#endif
+
 static T_resourceFile G_soundsFile ;
 static E_Boolean G_soundsInit = FALSE ;
 
@@ -1381,7 +1390,33 @@ T_void SoundInitialize(T_void)
 T_void SoundFinish(T_void)
 {
     G_soundsInit = FALSE;
+#ifdef AA_SDL3
+    PlatformMidiStop();
+#endif
     SDL_CloseAudio();
+}
+
+T_void SoundSetOriginalMusic(E_Boolean original)
+{
+    DebugRoutine("SoundSetOriginalMusic") ;
+
+#ifdef AA_SDL3
+    if (original != G_originalMusic)  {
+        char filename[80] ;
+
+        G_originalMusic = original ;
+
+        /* Start the current song over in its new form. */
+        if (G_soundsInit && (G_currentSong[0] != '\0'))  {
+            strcpy(filename, (const char *)G_currentSong) ;
+            SoundStopBackgroundMusic() ;
+            G_currentSong[0] = '\0' ;
+            SoundSetBackgroundMusic((T_byte8 *)filename) ;
+        }
+    }
+#endif
+
+    DebugEnd() ;
 }
 
 static T_void IBackgroundMusicDone(void *data)
@@ -1417,6 +1452,18 @@ T_void SoundSetBackgroundMusic(T_byte8 *filename)
                 /* Stop whatever sound is currently playing. */
                 SoundStopBackgroundMusic();
             }
+
+#ifdef AA_SDL3
+            PlatformMidiStop();
+            if (G_originalMusic) {
+                sprintf(realFilename, "%s.HMI", filename);
+                if (PlatformMidiPlay((const char *)realFilename, G_musicVolume)) {
+                    DebugEnd() ;
+                    return ;
+                }
+                /* No MIDI version of this song: use the recorded one. */
+            }
+#endif
 
             // Load the new music (even if we are not going to play it yet)
             sprintf(realFilename, "AAMUSIC\\%s.MUS", filename);
@@ -1570,6 +1617,9 @@ T_void SoundSetBackgroundVolume(T_byte8 volume)
             SoundStopBackgroundMusic() ;
         } else {
             G_musicVolume = volume ;
+#ifdef AA_SDL3
+            PlatformMidiSetVolume(G_musicVolume) ;
+#endif
 
             /* Music was off ... start it up */
             if ((oldVol == 0) && (volume != 0))  {
@@ -1819,6 +1869,9 @@ T_void SoundUpdateOften(T_void)
 T_void SoundStopBackgroundMusic(T_void)
 {
     DebugRoutine("SoundStopBackgroundMusic");
+#ifdef AA_SDL3
+    PlatformMidiStop();
+#endif
     if (G_backgroundMusicID != BUFFER_ID_BAD) {
         SoundStop(G_backgroundMusicID);
         G_backgroundMusic = 0;

@@ -104,6 +104,16 @@ UI/3DUI/KEYBUT
 FontTiny
 NO
 
+# ------------------- Original music ---------------------
+5,102,14,115,266,122,0,0,0,2,0,0,0,0,FontTiny
+^007Original MIDI Music
+ENDOFTEXT
+
+4,7010,268,115,31,0,0
+UI/3DUI/KEYBUT
+FontTiny
+NO
+
 # ------------------- Done ---------------------
 4,300,14,136,31,0,0
 UI/3DUI/KEYBUT
