@@ -126,7 +126,7 @@ NORMAL
 
 # ------------------- Enhanced textures ---------------------
 5,102,14,129,266,136,0,0,0,2,0,0,0,0,FontTiny
-^007Enhanced Textures
+^007Enhanced Graphics
 ENDOFTEXT
 
 4,7012,268,129,31,0,0

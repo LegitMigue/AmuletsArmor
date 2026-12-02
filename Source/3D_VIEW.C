@@ -846,7 +846,8 @@ typedef struct {
     T_sword16 clipTop, clipBottom ;
     T_sword16 column ;
     T_word16 next ;
-    T_byte8 reserved[4] ;         /* Make 32 bit aligned and 16 bytes */
+    T_byte8 quarter ;             /* of the column, for enlarged pictures */
+    T_byte8 reserved[3] ;         /* Make 32 bit aligned and 16 bytes */
 } T_3dObjectColRun ;
 
 /* ---------------- WALL SLICE RELATED ------------------ */
@@ -4268,6 +4269,81 @@ T_word16 G_objColumnEnd ;
 /* COLORIZE: */
 static T_byte8 G_colorizedObject[2*MAX_VIEW3D_HEIGHT] ;
 
+/* Switches the column about to be drawn to the enlarged copy of its picture,
+   when there is one worth using: gives its first and last row, the texels
+   (indexed by row) and the rows' offset and step at that size. */
+static T_void IUseLargerColumn(
+           const T_3dObjectColRun *p_run,
+           T_byte8 **pp_texture,
+           T_sword32 *p_line,
+           T_sword32 *p_delta)
+{
+    const T_3dObjectRunInfo *p_runInfo = p_run->p_runInfo ;
+    const T_hdTexture *p_hd ;
+    const T_hdColumn *p_column ;
+    T_word16 width, level ;
+
+    /* Pictures put together from parts have no copies. */
+    if (ObjectGetAttributes(p_runInfo->p_obj) & OBJECT_ATTR_PIECE_WISE)
+        return ;
+    level = HdArtLevel(*p_delta) ;
+    if (level == 0)
+        return ;
+    width = PictureGetWidth(p_runInfo->p_picture) ;
+    if ((T_word16)p_run->column >= width)
+        return ;
+    p_hd = HdArtFind(p_runInfo->p_picture,
+            PictureGetHeight(p_runInfo->p_picture), width) ;
+    if ((p_hd == NULL) || (p_hd->p_columns[level] == NULL))
+        return ;
+    p_column = p_hd->p_columns[level] +
+            (((T_word32)p_run->column << level) +
+                    (p_run->quarter >> (2-level))) ;
+    if (p_column->first == HD_EMPTY)  {
+        /* Nothing in this column at this size. */
+        G_objColumnStart = HD_EMPTY ;
+        G_objColumnEnd = 0 ;
+        return ;
+    }
+    G_objColumnStart = p_column->first ;
+    G_objColumnEnd = p_column->last ;
+    *pp_texture = (T_byte8 *)p_hd->p_pixels[level] +
+            (T_sword32)(p_column->position - p_column->first) ;
+    *p_line <<= level ;
+    *p_delta <<= level ;
+}
+
+/* True color light for the part of an object column just drawn. */
+static T_void INoteObjectColumn(
+           const T_byte8 *p_shade,
+           T_sword32 count,
+           T_sword32 step,
+           T_sword32 offset,
+           const T_byte8 *p_pixel)
+{
+    T_sword32 first = (T_sword32)G_objColumnStart << 16 ;
+    T_sword32 end = ((T_sword32)G_objColumnEnd + 1) << 16 ;
+    T_sword32 rows ;
+
+    if ((step <= 0) || (G_objColumnEnd < G_objColumnStart))
+        return ;
+    if (offset < first)  {
+        rows = (first - offset + step - 1) / step ;
+        offset += rows * step ;
+        p_pixel += rows * SCREEN_SIZE_X ;
+        count -= rows ;
+    }
+    if (offset >= end)
+        return ;
+    rows = (end - 1 - offset) / step + 1 ;
+    if (count > rows)
+        count = rows ;
+    if (count <= 0)
+        return ;
+    TrueColorColumn(p_shade, count, offset - first, step, p_pixel,
+            G_CurrentTexturePos + G_objColumnStart, 0xFFFF, TRUE) ;
+}
+
 T_void IDrawObjectColumn(T_word16 x, T_3dObjectColRun *p_run)
 {
     T_sword32 top, bottom ;
@@ -4322,6 +4398,9 @@ T_byte8 c ;
             bottom = clipBottom;
 
         if (bottom > top)  {
+            IUseLargerColumn(p_run, &p_texture, &line, &delta) ;
+            if (G_objColumnStart == HD_EMPTY)
+                return ;
             p_shade = IDetermineShade(
                           p_runInfo->distance,
                           (p_runInfo->light>>2)) ;
@@ -4338,8 +4417,8 @@ c = *((T_byte8 *)G_colorizedObject) ;
 //c = *((T_byte8 *)PictureGetHeight(p_runInfo->p_picture)) ;
            if (G_objColumnEnd >= G_objColumnStart)  {
                ColorizeMemory(
-                   p_texture+p_entry->start,
-                   G_colorizedObject+p_entry->start,
+                   p_texture+G_objColumnStart,
+                   G_colorizedObject+G_objColumnStart,
                    1 + G_objColumnEnd - G_objColumnStart,
     //               PictureGetHeight(p_runInfo->p_picture),
                    table) ;
@@ -4375,6 +4454,7 @@ DebugCheck(((T_word32)p_pixel) >= ((T_word32)P_doubleBuffer)) ;
                     delta,
                     line,
                     p_pixel) ;
+                INoteObjectColumn(p_shade, bottom-top, delta, line, p_pixel) ;
             }
         }
     }
@@ -4446,6 +4526,10 @@ if (count >= MAX_OBJECT_COLUMN_RUNS)  {
                         p_run->next = G_objectColStart[x] ;
                         G_objectColStart[x] = count ;
                         p_run->column = column ;
+                        p_run->quarter = (T_byte8)(((p_objRun->delta *
+                                (T_sword32)(x - p_objRun->scrLeft)) >> 14) & 3) ;
+                        if (p_obj->orientation == ORIENTATION_REVERSE)
+                            p_run->quarter = 3 - p_run->quarter ;
                         p_run->clipTop = clipTop ;
                         p_run->clipBottom = clipBottom ;
 

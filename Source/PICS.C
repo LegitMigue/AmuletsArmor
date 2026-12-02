@@ -182,6 +182,7 @@ T_byte8 *PictureLock(T_byte8 *name, T_resource *res)
     #endif
 #endif
         found = ResourceFind(G_pictureResFile, "DRK42") ;
+        name = NULL ;
     }
 
 DebugCheck(found != RESOURCE_BAD) ;
@@ -190,7 +191,10 @@ DebugCheck(found != RESOURCE_BAD) ;
     if (found != RESOURCE_BAD)  {
         where = ResourceLock(found) ;
         if (where != NULL)
-            HdArtNote(where+(2*sizeof(T_word16)), ResourceGetName(where)) ;
+            /* Object pictures are only unique by their whole path. */
+            HdArtNote(where+(2*sizeof(T_word16)),
+                    ((name != NULL) && (strncmp((char *)name, "OBJS/", 5) == 0)) ?
+                            name : ResourceGetName(where)) ;
     }
 
     /* Record the resource we got the data from.  Needed for unlocking. */

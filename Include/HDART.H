@@ -2,10 +2,11 @@
  * File:  HDART.H
  *-------------------------------------------------------------------------*/
 /**
- * Optional enlarged copies of the wall, floor and ceiling textures, read
- * from HDART.DAT (built by tools/hd_textures.py).  The game keeps using the
- * original pictures for everything; only the drawing looks here.  Each
- * texture is read the first time it is drawn.
+ * Optional enlarged copies of the wall, floor and ceiling textures and of
+ * the object and creature pictures, read from HDART.DAT (built by
+ * tools/hd_textures.py).  The game keeps using the original pictures for
+ * everything; only the drawing looks here.  Each picture is read the first
+ * time it is drawn.
  *
  *<!-----------------------------------------------------------------------*/
 #ifndef _HDART_H_
@@ -16,8 +17,19 @@
 /* Levels 1 and 2 are twice and four times the size of the original. */
 #define HD_MAX_LEVEL 2
 
+/* One column of an object: the rows it covers (first is HD_EMPTY if none)
+   and where its first row is, counted from p_pixels[1]. */
+#define HD_EMPTY 0xFFFF
 typedef struct {
-    const T_byte8 *p_pixels[HD_MAX_LEVEL+1] ;   /* [0] is not used */
+    T_word16 first, last ;
+    T_word32 position ;
+} T_hdColumn ;
+
+typedef struct {
+    /* [0] is not used.  For objects both levels point to the same place,
+       and p_columns tells them apart. */
+    const T_byte8 *p_pixels[HD_MAX_LEVEL+1] ;
+    const T_hdColumn *p_columns[HD_MAX_LEVEL+1] ;    /* NULL for textures */
 } T_hdTexture ;
 
 T_void HdArtSetEnabled(E_Boolean enabled) ;

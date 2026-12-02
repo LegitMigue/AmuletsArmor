@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
-"""Builds Exe/HDART.DAT: the wall, floor and ceiling textures of PICS.RES
-enlarged with Real-ESRGAN, in the game's own 256 colors.  The original data
-is only read.
+"""Builds Exe/HDART.DAT: the walls, floors, ceilings, objects and creatures
+of PICS.RES enlarged with Real-ESRGAN.  The original data is only read.
 
     python tools/hd_textures.py path/to/realesrgan-ncnn-vulkan.exe
 
 Real-ESRGAN: https://github.com/xinntao/Real-ESRGAN/releases (the
-"realesrgan-ncnn-vulkan" package).  ffmpeg must be on the PATH.
+"realesrgan-ncnn-vulkan" package).  ffmpeg must be on the PATH.  It takes a
+good while: there are some eleven thousand pictures.
 
-File layout, little endian: "AAHD2\\0\\0\\0", u32 count, then per texture
-(sorted by name) char name[14], u16 a, u16 b, u32 offset; then one block per
-texture.  a and b are the two sizes in the picture's header.  Pixels are
-stored like the original ones, b runs of a bytes, 2 and 4 times larger: first
-both sizes in the game's colors, then both again as three signed bytes per
-pixel, what to add to that color to get the true one.
+File layout, little endian: "AAHD3\\0\\0\\0", u32 count, then per picture
+(sorted by name) char name[20], u16 a, u16 b (the sizes in the picture's
+header), u32 offset, u32 table size, u32 color size; then one block per
+picture: the column table, the pixels in the game's colors, and three signed
+bytes per pixel, what to add to that color to get the true one.  Pixels of
+both sizes, 2 and 4 times the original, follow each other.
+
+In every header a is the height and b the width.  Textures have no column
+table; they are stored like the originals, b columns of a bytes.  Objects
+have, for each column of both sizes, u16
+first row, u16 last row (0xFFFF 0 if empty) and u32 position of the first
+row among the pixels.
 """
 import os
 import shutil
@@ -26,24 +32,40 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PICS = os.path.join(ROOT, 'Exe', 'PICS.RES')
 OUTPUT = os.path.join(ROOT, 'Exe', 'HDART.DAT')
-MODEL = 'realesrgan-x4plus-anime'
+DRAWING = 'realesrgan-x4plus-anime'     # walls, floors, objects
+PHOTO = 'realesrgan-x4plus'             # creatures and people
 AI_SHARE = 0.7      # the rest is the original, to keep some of its grain
-PAD = 8             # context around each texture, taken from its repetition
+PAD = 8             # context around each picture
 FIXED_COLORS = 224  # from here on the game changes the colors while running
+RECORD = 36
+
+
+def is_creature(number):
+    """Object types that are living things: body parts of people, monsters,
+    animals.  1026 is a boulder."""
+    return (500 <= number < 800 or (1000 <= number < 2000 and number != 1026) or
+            3000 <= number < 4000 or number == 4080)
 
 
 def read_resources():
-    """Returns the file and {name: (offset, size)} of its top directory."""
+    """Returns the file and {path: (offset, size)} of everything in it."""
     data = open(PICS, 'rb').read()
-    magic, index, _, count = struct.unpack_from('<4sIIH', data, 0)
-    assert magic == b'Res!'
     entries = {}
-    for i in range(count):
-        e = index + 39 * i
-        name = data[e + 4:e + 18].split(b'\0')[0].decode('latin-1')
-        offset, size = struct.unpack_from('<II', data, e + 18)
-        if data[e + 28] & 0xF0 == 0:
-            entries[name] = (offset, size)
+
+    def walk(header, path):
+        magic, index, _, count = struct.unpack_from('<4sIIH', data, header)
+        assert magic == b'Res!', path
+        for i in range(count):
+            e = index + 39 * i
+            name = data[e + 4:e + 18].split(b'\0')[0].decode('latin-1')
+            offset, size = struct.unpack_from('<II', data, e + 18)
+            kind = data[e + 28] & 0xF0
+            if kind == 0x10:
+                walk(offset, path + name + '/')
+            elif kind == 0:
+                entries[path + name] = (offset, size)
+
+    walk(0, '')
     return data, entries
 
 
@@ -64,6 +86,43 @@ def texture_size(data, offset, size):
     return None
 
 
+def object_pixels(data, offset, size):
+    """Width, height and pixels, row by row, of a column compressed object
+    picture; None if it is not one.  0 is clear."""
+    if size < 8:
+        return None
+    height, width = struct.unpack_from('<HH', data, offset)
+    if not (0 < width <= 1024 and 0 < height <= 256 and 4 + 4 * width <= size):
+        return None
+    pixels = bytearray(width * height)
+    for x in range(width):
+        at, start, end = struct.unpack_from('<HBB', data, offset + 4 + 4 * x)
+        if start == 255:
+            continue
+        if end < start or end >= height or at + end - start >= size:
+            return None
+        for y in range(start, end + 1):
+            pixels[y * width + x] = data[offset + at + y - start]
+    return (width, height, bytes(pixels)) if any(pixels) else None
+
+
+def fill_holes(width, height, pixels):
+    """Gives every clear pixel the color of the nearest solid one, so holes do
+    not bleed into the edges."""
+    filled = bytearray(pixels)
+    edge = [i for i, p in enumerate(pixels) if p]
+    while edge:
+        following = []
+        for i in edge:
+            x = i % width
+            for j in (i - 1 if x else -1, i + 1 if x < width - 1 else -1, i - width, i + width):
+                if 0 <= j < len(filled) and not filled[j]:
+                    filled[j] = filled[i]
+                    following.append(j)
+        edge = following
+    return bytes(filled)
+
+
 def write_png(path, width, height, rgb):
     raw = b''.join(b'\0' + rgb[y * width * 3:(y + 1) * width * 3] for y in range(height))
 
@@ -72,12 +131,170 @@ def write_png(path, width, height, rgb):
 
     with open(path, 'wb') as f:
         f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 2, 0, 0, 0)) +
-                chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+                chunk(b'IDAT', zlib.compress(raw, 1)) + chunk(b'IEND', b''))
 
 
 def read_rgb(path):
     return subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
                           check=True, capture_output=True).stdout
+
+
+class Colors:
+    """Finds colors of the game's palette."""
+
+    def __init__(self, data, entries):
+        offset, _ = entries['VIEW00.PAL']
+        self.palette = [tuple((data[offset + i * 3 + c] & 63) * 255 // 63 for c in range(3)) for i in range(256)]
+        self.cache = {}
+
+    def nearest(self, color, among):
+        """among: a tuple of palette indices to choose from."""
+        key = (among, color[0] >> 2, color[1] >> 2, color[2] >> 2)
+        found = self.cache.get(key)
+        if found is None:
+            r, g, b = color
+            palette = self.palette
+
+            def distance(i):
+                dr, dg, db = palette[i][0] - r, palette[i][1] - g, palette[i][2] - b
+                # The last term avoids tints, plain to see in dark greys.
+                return 3 * dr * dr + 4 * dg * dg + 2 * db * db + 8 * ((dr - dg) ** 2 + (db - dg) ** 2)
+
+            found = self.cache[key] = min(among, key=distance)
+        return found
+
+
+class Picture:
+    def __init__(self, name, a, b, width, height, upright, wraps, model):
+        self.name, self.a, self.b = name, a, b
+        self.width, self.height, self.upright = width, height, upright
+        self.wraps = wraps      # a texture, repeating; otherwise an object
+        self.model = model
+
+    def source(self, palette):
+        """The picture to enlarge, with its surroundings."""
+        w, h = self.width, self.height
+        if self.wraps:
+            solid = [p for p in self.upright if p]
+            average = tuple(sum(palette[p][c] for p in solid) // max(len(solid), 1) for c in range(3))
+            rgb = bytearray()
+            for y in range(-PAD, h + PAD):
+                for x in range(-PAD, w + PAD):
+                    p = self.upright[(y % h) * w + (x % w)]
+                    rgb += bytes(palette[p] if p else average)
+        else:
+            filled = fill_holes(w, h, self.upright)
+            rgb = bytearray()
+            for y in range(-PAD, h + PAD):
+                for x in range(-PAD, w + PAD):
+                    rgb += bytes(palette[filled[min(max(y, 0), h - 1) * w + min(max(x, 0), w - 1)]])
+        return w + 2 * PAD, h + 2 * PAD, bytes(rgb)
+
+    def block(self, big, colors):
+        """The column table, pixels and details, from the 4 times larger
+        picture."""
+        w, h, upright, palette = self.width, self.height, self.upright, colors.palette
+        stride = (w + 2 * PAD) * 4 * 3
+        if self.wraps:
+            among = tuple(range(1, FIXED_COLORS))
+            filled = upright
+        else:
+            # Only colors the object already has, so that the game can still
+            # repaint clothes and the like.
+            among = tuple(sorted({p for p in upright if 0 < p < FIXED_COLORS})) or tuple(range(1, FIXED_COLORS))
+            filled = fill_holes(w, h, upright)
+            solid = [1 if p else 0 for p in upright]
+        table, pixels, details = bytearray(), bytearray(), bytearray()
+
+        for factor in (2, 4):
+            step = 4 // factor
+            n = step * step
+            W, H = w * factor, h * factor
+            if not self.wraps:
+                # Round off the outline: half way between solid and clear.
+                near = []
+                for i in range(H):
+                    v = (i + 0.5) / factor - 0.5
+                    low = int(v // 1)
+                    near.append((max(low, 0), min(low + 1, h - 1), v - low))
+            for x in range(W):
+                column = bytearray(H)
+                detail = bytearray(H * 3)
+                sx = x // factor
+                if not self.wraps:
+                    u = (x + 0.5) / factor - 0.5
+                    low = int(u // 1)
+                    left, right, fx = low, low + 1, u - low
+                    if not any(solid[y * w + sx] for y in range(h)):
+                        table += struct.pack('<HHI', 0xFFFF, 0, 0)
+                        continue
+                for y in range(H):
+                    sy = y // factor
+                    old = upright[sy * w + sx]
+                    if not self.wraps:
+                        top, bottom, fy = near[y]
+                        covered = 0.0
+                        for row, wy in ((top, 1 - fy), (bottom, fy)):
+                            if left >= 0:
+                                covered += solid[row * w + left] * (1 - fx) * wy
+                            if right < w:
+                                covered += solid[row * w + right] * fx * wy
+                        if covered < 0.5:
+                            continue
+                        old = filled[sy * w + sx]
+                    if old == 0 or old >= FIXED_COLORS:
+                        # holes and animated colors stay as they were
+                        column[y] = old
+                        continue
+                    r = g = b = 0
+                    for dy in range(step):
+                        p = (PAD * 4 + y * step + dy) * stride + (PAD * 4 + x * step) * 3
+                        for dx in range(step):
+                            r += big[p + dx * 3]
+                            g += big[p + dx * 3 + 1]
+                            b += big[p + dx * 3 + 2]
+                    base = palette[old]
+                    mixed = (int(AI_SHARE * r / n + (1 - AI_SHARE) * base[0] + 0.5),
+                             int(AI_SHARE * g / n + (1 - AI_SHARE) * base[1] + 0.5),
+                             int(AI_SHARE * b / n + (1 - AI_SHARE) * base[2] + 0.5))
+                    found = column[y] = colors.nearest(mixed, among)
+                    q = palette[found]
+                    for c in range(3):
+                        detail[y * 3 + c] = max(-128, min(127, mixed[c] - q[c])) & 255
+                if self.wraps:
+                    pixels += column
+                    details += detail
+                    continue
+                used = [y for y in range(H) if column[y]]
+                if not used:
+                    table += struct.pack('<HHI', 0xFFFF, 0, 0)
+                    continue
+                first, last = used[0], used[-1]
+                table += struct.pack('<HHI', first, last, len(pixels))
+                pixels += column[first:last + 1]
+                details += detail[first * 3:(last + 1) * 3]
+        return bytes(table), bytes(pixels), bytes(details)
+
+
+def find_pictures(data, entries):
+    found = []
+    for name, (offset, size) in entries.items():
+        if '/' not in name:
+            sizes = texture_size(data, offset, size)
+            if sizes:
+                a, b = sizes
+                pixels = data[offset + 4:offset + 4 + a * b]
+                # stored sideways: b columns of a pixels
+                upright = bytes(pixels[x * a + y] for y in range(a) for x in range(b))
+                found.append(Picture(name, a, b, b, a, upright, True, DRAWING))
+        elif name.startswith('OBJS/') and not name.endswith('/Info'):
+            decoded = object_pixels(data, offset, size)
+            if decoded:
+                width, height, upright = decoded
+                model = PHOTO if is_creature(int(name.split('/')[1])) else DRAWING
+                found.append(Picture(name, height, width, width, height, upright, False, model))
+    found.sort(key=lambda p: p.name.encode('latin-1'))
+    return found
 
 
 def main():
@@ -88,103 +305,41 @@ def main():
         sys.exit('ffmpeg is not on the PATH')
 
     data, entries = read_resources()
-    offset, _ = entries['VIEW00.PAL']
-    palette = [tuple((data[offset + i * 3 + c] & 63) * 255 // 63 for c in range(3)) for i in range(256)]
-    nearest_cache = {}
-
-    def nearest(r, g, b):
-        key = (r >> 2, g >> 2, b >> 2)
-        found = nearest_cache.get(key)
-        if found is None:
-            def distance(i):
-                dr, dg, db = palette[i][0] - r, palette[i][1] - g, palette[i][2] - b
-                # The last term avoids tints, plain to see in dark greys.
-                return 3 * dr * dr + 4 * dg * dg + 2 * db * db + 8 * ((dr - dg) ** 2 + (db - dg) ** 2)
-
-            found = min(range(1, FIXED_COLORS), key=distance)
-            nearest_cache[key] = found
-        return found
-
-    textures = []
-    for name in sorted(entries, key=lambda n: n.encode('latin-1')):
-        offset, size = entries[name]
-        found = texture_size(data, offset, size)
-        if found:
-            textures.append((name, found[0], found[1], data[offset + 4:offset + 4 + found[0] * found[1]]))
-    print(len(textures), 'textures')
+    colors = Colors(data, entries)
+    pictures = find_pictures(data, entries)
+    print(len(pictures), 'pictures,', sum(1 for p in pictures if p.model == PHOTO), 'of creatures', flush=True)
 
     work = tempfile.mkdtemp(prefix='aahd')
-    source, result = os.path.join(work, 'in'), os.path.join(work, 'out')
-    os.makedirs(source)
-    os.makedirs(result)
     try:
-        for number, (name, a, b, pixels) in enumerate(textures):
-            # The picture is stored sideways: b columns of a pixels.
-            width, height = b, a
-            upright = [pixels[x * a + y] for y in range(height) for x in range(width)]
-            # Color 0 is a hole.  Give holes the color around them, so it does
-            # not bleed into the edges.
-            solid = [p for p in upright if p]
-            average = tuple(sum(palette[p][c] for p in solid) // max(len(solid), 1) for c in range(3))
-            rgb = bytearray()
-            for y in range(-PAD, height + PAD):
-                for x in range(-PAD, width + PAD):
-                    p = upright[(y % height) * width + (x % width)]
-                    rgb += bytes(palette[p] if p else average)
-            write_png(os.path.join(source, '%04d.png' % number), width + 2 * PAD, height + 2 * PAD, bytes(rgb))
+        for model in (DRAWING, PHOTO):
+            os.makedirs(os.path.join(work, 'in', model))
+            os.makedirs(os.path.join(work, 'out', model))
+        for number, picture in enumerate(pictures):
+            width, height, rgb = picture.source(colors.palette)
+            write_png(os.path.join(work, 'in', picture.model, '%05d.png' % number), width, height, rgb)
+        for model in (DRAWING, PHOTO):
+            print('Enlarging with', model, flush=True)
+            subprocess.run([esrgan, '-i', os.path.join(work, 'in', model), '-o', os.path.join(work, 'out', model),
+                            '-n', model, '-s', '4', '-f', 'png', '-m', os.path.join(os.path.dirname(esrgan), 'models')],
+                           check=True, capture_output=True)
 
-        print('Enlarging with Real-ESRGAN...', flush=True)
-        subprocess.run([esrgan, '-i', source, '-o', result, '-n', MODEL, '-s', '4', '-f', 'png',
-                        '-m', os.path.join(os.path.dirname(esrgan), 'models')], check=True, capture_output=True)
-
-        print('Converting to the colors of the game...', flush=True)
+        print('Converting...', flush=True)
+        records = bytearray()
         with open(OUTPUT + '.new', 'wb') as f:
-            at = 12 + 22 * len(textures)
-            f.write(b'AAHD2\0\0\0' + struct.pack('<I', len(textures)))
-            for name, a, b, _ in textures:
-                f.write(struct.pack('<14sHHI', name.encode('latin-1'), a, b, at))
-                at += 80 * a * b
-            for number, (name, a, b, pixels) in enumerate(textures):
-                width, height = b, a
-                big = read_rgb(os.path.join(result, '%04d.png' % number))
-                stride = (width + 2 * PAD) * 4 * 3
-                colors, details = [], []
-                for factor in (2, 4):
-                    step = 4 // factor
-                    n = step * step
-                    W, H = width * factor, height * factor
-                    out = bytearray(W * H)
-                    detail = bytearray(W * H * 3)
-                    for x in range(W):
-                        for y in range(H):
-                            old = pixels[(x // factor) * a + (y // factor)]
-                            if old == 0 or old >= FIXED_COLORS:
-                                # holes and animated colors stay as they were
-                                out[x * H + y] = old
-                                continue
-                            r = g = bl = 0
-                            for dy in range(step):
-                                p = (PAD * 4 + y * step + dy) * stride + (PAD * 4 + x * step) * 3
-                                for dx in range(step):
-                                    r += big[p + dx * 3]
-                                    g += big[p + dx * 3 + 1]
-                                    bl += big[p + dx * 3 + 2]
-                            base = palette[old]
-                            mixed = (int(AI_SHARE * r / n + (1 - AI_SHARE) * base[0] + 0.5),
-                                     int(AI_SHARE * g / n + (1 - AI_SHARE) * base[1] + 0.5),
-                                     int(AI_SHARE * bl / n + (1 - AI_SHARE) * base[2] + 0.5))
-                            found = nearest(*mixed)
-                            out[x * H + y] = found
-                            q = palette[found]
-                            d = (x * H + y) * 3
-                            for c in range(3):
-                                detail[d + c] = max(-128, min(127, mixed[c] - q[c])) & 255
-                    colors.append(bytes(out))
-                    details.append(bytes(detail))
-                for part in colors + details:
-                    f.write(part)
-                if number % 40 == 39:
+            at = 12 + RECORD * len(pictures)
+            f.seek(at)
+            for number, picture in enumerate(pictures):
+                big = read_rgb(os.path.join(work, 'out', picture.model, '%05d.png' % number))
+                table, pixels, details = picture.block(big, colors)
+                f.write(table + pixels + details)
+                records += struct.pack('<20sHHIII', picture.name.encode('latin-1'), picture.a, picture.b,
+                                       at, len(table), len(pixels))
+                at += len(table) + len(pixels) + len(details)
+                if number % 500 == 499:
                     print(' ', number + 1, flush=True)
+            assert at < 2 ** 31
+            f.seek(0)
+            f.write(b'AAHD3\0\0\0' + struct.pack('<I', len(pictures)) + records)
         os.replace(OUTPUT + '.new', OUTPUT)
         print('Wrote', OUTPUT, os.path.getsize(OUTPUT), 'bytes')
     finally:

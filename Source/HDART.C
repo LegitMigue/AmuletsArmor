@@ -2,9 +2,9 @@
  * File:  HDART.C
  *-------------------------------------------------------------------------*/
 /**
- * Optional enlarged textures; see HDART.H.  The index is read the first
- * time it is wanted and each texture when first drawn, outside the game's own
- * memory manager.  They are kept: all of them take about half a gigabyte.
+ * Optional enlarged pictures; see HDART.H.  The index is read the first
+ * time it is wanted and each picture when first drawn, outside the game's own
+ * memory manager.  They are kept in memory once read.
  *
  *<!-----------------------------------------------------------------------*/
 #include <stdint.h>
@@ -14,19 +14,17 @@
 #include "HDART.H"
 
 #define HD_FILENAME     "HDART.DAT"
-#define HD_NAME_SIZE    14
+#define HD_NAME_SIZE    20
 #define HD_HEADER_SIZE  12
-#define HD_RECORD_SIZE  22
-/* Per pixel of the original: both copies in the game's colors, then three
-   bytes of detail for each of their pixels. */
-#define HD_COLOR_BYTES  20
-#define HD_BLOCK_BYTES  80
-#define HD_SLOTS        16384       /* a power of two */
+#define HD_RECORD_SIZE  36
+#define HD_SLOTS        65536       /* a power of two */
 
 typedef struct {
     char name[HD_NAME_SIZE+1] ;
     T_word16 a, b ;
     T_word32 offset ;               /* of its block in the file */
+    T_word32 tableSize ;            /* 0 for textures */
+    T_word32 colorSize ;
     T_byte8 *p_block ;              /* NULL until drawn */
     E_Boolean failed ;
     T_hdTexture texture ;
@@ -73,7 +71,7 @@ static T_void ILoad(T_void)
     if (G_file == NULL)
         return ;
     if ((fread(header, 1, sizeof(header), G_file) != sizeof(header)) ||
-            (memcmp(header, "AAHD2", 6) != 0))
+            (memcmp(header, "AAHD3", 6) != 0))
         return ;
     count = IRead(header+8, 4) ;
     if ((count == 0) || (count > 0xFFFF))
@@ -89,14 +87,16 @@ static T_void ILoad(T_void)
         if (fread(record, 1, sizeof(record), G_file) != sizeof(record))
             return ;
         memcpy(p_entry->name, record, HD_NAME_SIZE) ;
-        p_entry->a = (T_word16)IRead(record+14, 2) ;
-        p_entry->b = (T_word16)IRead(record+16, 2) ;
-        p_entry->offset = IRead(record+18, 4) ;
+        p_entry->a = (T_word16)IRead(record+20, 2) ;
+        p_entry->b = (T_word16)IRead(record+22, 2) ;
+        p_entry->offset = IRead(record+24, 4) ;
+        p_entry->tableSize = IRead(record+28, 4) ;
+        p_entry->colorSize = IRead(record+32, 4) ;
     }
     G_numEntries = count ;
 }
 
-/* Reads a texture's block, if it is not in memory yet. */
+/* Reads a picture's block, if it is not in memory yet. */
 static E_Boolean IFetch(T_hdEntry *p_entry)
 {
     T_word32 area, size, at ;
@@ -107,8 +107,7 @@ static E_Boolean IFetch(T_hdEntry *p_entry)
     if (p_entry->failed)
         return FALSE ;
 
-    area = (T_word32)p_entry->a * p_entry->b ;
-    size = area * HD_BLOCK_BYTES ;
+    size = p_entry->tableSize + 4*p_entry->colorSize ;
     p_block = malloc(size) ;
     if ((p_block == NULL) ||
             (fseek(G_file, (long)p_entry->offset, SEEK_SET) != 0) ||
@@ -118,8 +117,16 @@ static E_Boolean IFetch(T_hdEntry *p_entry)
         return FALSE ;
     }
     p_entry->p_block = p_block ;
-    p_entry->texture.p_pixels[1] = p_block ;
-    p_entry->texture.p_pixels[2] = p_block + 4*area ;
+    p_entry->texture.p_pixels[1] = p_block + p_entry->tableSize ;
+    p_entry->texture.p_pixels[2] = p_entry->texture.p_pixels[1] ;
+    area = (T_word32)p_entry->a * p_entry->b ;
+    if (p_entry->tableSize == 0)  {
+        p_entry->texture.p_pixels[2] += 4*area ;
+    } else {
+        p_entry->texture.p_columns[1] = (const T_hdColumn *)p_block ;
+        p_entry->texture.p_columns[2] =
+                p_entry->texture.p_columns[1] + 2*p_entry->b ;
+    }
 
     for (at=G_numLoaded; (at > 0) &&
             ((uintptr_t)G_loadedEntries[at-1]->p_block > (uintptr_t)p_block);
@@ -138,15 +145,15 @@ const T_byte8 *HdArtDetail(const T_byte8 *p_texel)
     while (low <= high)  {
         T_sword32 middle = (low + high) >> 1 ;
         const T_hdEntry *p_entry = G_loadedEntries[middle] ;
-        uintptr_t start = (uintptr_t)p_entry->p_block ;
-        uintptr_t colors = (uintptr_t)p_entry->a * p_entry->b * HD_COLOR_BYTES ;
+        uintptr_t start = (uintptr_t)p_entry->texture.p_pixels[1] ;
 
         if (texel < start)
             high = middle - 1 ;
-        else if (texel >= start + colors)
+        else if (texel >= start + p_entry->colorSize)
             low = middle + 1 ;
         else
-            return p_entry->p_block + colors + 3*(texel - start) ;
+            return p_entry->texture.p_pixels[1] + p_entry->colorSize +
+                    3*(texel - start) ;
     }
     return NULL ;
 }
