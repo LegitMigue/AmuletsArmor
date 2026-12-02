@@ -106,7 +106,11 @@ typedef struct {
     T_sectorType type ;
 } T_3dSectorInfo ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
+/* txField is only 8 bytes; on 64-bit an 8-byte pointer must start at
+ * offset 0 or it overflows into the next struct field. (On 32-bit it
+ * starts at offset 1 instead, deliberately leaving byte 0 as a '-'
+ * sentinel that means "no texture" -- see the callers below.) */
 #define TX_PTR_FIELD(txField) ((T_byte8 **)(&(txField)[0]))
 #else
 #define TX_PTR_FIELD(txField) ((T_byte8 **)(&(txField)[1]))

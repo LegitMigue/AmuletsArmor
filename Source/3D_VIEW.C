@@ -6386,7 +6386,7 @@ T_word16 View3dGetObjectAtXY(
             /* we are pointing.  Examine the compressed bitmap. */
             p_entry = &((T_pictureRaster *)
                           (p_runInfo->p_picture))[p_objRun->column] ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
             /* On Unix/64-bit, p_picture = allocation_start + 4 (PictureLock skips the
              * width/height header).  p_entry->offset is relative to allocation_start,
              * so to reach A[offset + imageFromTop - start] we must subtract 4 from the
@@ -6401,7 +6401,7 @@ T_word16 View3dGetObjectAtXY(
             if ((imageFromTop >= p_entry->start) &&
                 (imageFromTop <= p_entry->end))  {
                 /* Now check the pixel under the location. */
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
                 if (p_texture[imageFromTop] != 0)  {
 #else
                 if (p_texture[imageFromTop-p_entry->start] != 0)  {

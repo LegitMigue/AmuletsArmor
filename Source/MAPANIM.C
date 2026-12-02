@@ -107,7 +107,7 @@ typedef struct {
                                              /* states follow. */
 } T_mapAnimStates ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
 typedef struct {
     T_word16 numWallStates ;
     T_word16 numSideStates ;
@@ -154,7 +154,7 @@ typedef struct {
     T_word32 tag ;                   /* Tag to identify this structure. */
     T_mapAnimStates *p_states ;      /* Pointer to all state data. */
     T_resource res ;                 /* Resource handle to this data. */
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     E_Boolean ownsStatesCopy ;       /* TRUE if p_states is a native copy. */
 #endif
     T_word32 lastTimeUpdated ;       /* Last time this animation has */
@@ -220,7 +220,7 @@ T_mapAnimation MapAnimateLoad(T_word32 number)
     T_mapAnimHeaderStruct *p_mapAnimHeader ;
     T_mapAnimStates *p_states ;
     T_byte8 *p_data ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     T_mapAnimStatesDisk32 *p_statesDisk ;
     T_word32 statesSize ;
     T_word32 rawSize ;
@@ -235,7 +235,7 @@ T_mapAnimation MapAnimateLoad(T_word32 number)
 
     /* Make sure we got the handle. */
     if (p_mapAnimHeader)  {
-    #ifdef TARGET_UNIX
+    #if defined(TARGET_UNIX) || defined(_WIN64)
         p_mapAnimHeader->ownsStatesCopy = FALSE ;
     #endif
         /* Get the appropriate name. */
@@ -262,7 +262,7 @@ T_mapAnimation MapAnimateLoad(T_word32 number)
             MemFree(p_mapAnimHeader) ;
             p_mapAnimHeader = NULL ;
         } else {
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
             statesSize = ResourceGetSize(p_mapAnimHeader->res) ;
             if (statesSize < sizeof(T_mapAnimStatesDisk32))  {
                 PictureUnlockAndUnfind(p_mapAnimHeader->res) ;
@@ -390,7 +390,7 @@ T_void MapAnimateUnload(T_mapAnimation mapAnimation)
         /* Make sure we have the correct handle to what we want. */
         DebugCheck(p_mapAnimHeader->tag == MAP_ANIMATION_TAG) ;
         if (p_mapAnimHeader->tag == MAP_ANIMATION_TAG)  {
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
             if (p_mapAnimHeader->ownsStatesCopy == TRUE)
                 MemFree(p_mapAnimHeader->p_states) ;
 #endif

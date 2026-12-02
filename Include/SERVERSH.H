@@ -14,7 +14,7 @@ extern T_sword32 G_sourceX ;
 extern T_sword32 G_sourceY ;
 extern T_sword32 G_sourceZ ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
 extern T_damageObjInfo G_serverDamageInfoUnix ;
 extern E_Boolean G_serverDamageInfoValid ;
 #endif

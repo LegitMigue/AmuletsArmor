@@ -1157,7 +1157,7 @@ static T_void IUnlockPictures(T_void)
     for (i=0; i<G_Num3dSides; i++)  {
         p_side = &G_3dSideArray[i] ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
         /* On Unix/64-bit TX_PTR_FIELD writes at byte 0, overwriting the '-'
          * sentinel.  Use the resource array instead: RESOURCE_BAD = no texture. */
         if (G_3dUpperResourceArray[i] != RESOURCE_BAD)
@@ -1180,7 +1180,7 @@ static T_void IUnlockPictures(T_void)
     for (i=0; i<G_Num3dSectors; i++)  {
         p_sector = &G_3dSectorArray[i] ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
         if (G_3dFloorResourceArray[i] != RESOURCE_BAD)
             PictureUnlockAndUnfind(G_3dFloorResourceArray[i]) ;
         if (G_3dCeilingResourceArray[i] != RESOURCE_BAD)
@@ -2468,7 +2468,7 @@ T_void View3dSetMapGroup(T_mapGroup p_mapGroup)
     G_3dUpperResourceArray = p_map->p_upperResourceArray ;
     G_3dLowerResourceArray = p_map->p_lowerResourceArray ;
     G_3dMainResourceArray = p_map->p_mainResourceArray ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     G_3dFloorResourceArray = p_map->p_floorResourceArray ;
 #else
     G_3dLowerResourceArray = p_map->p_floorResourceArray ;
@@ -2514,7 +2514,7 @@ T_void View3dGetMapGroup(T_mapGroup p_mapGroup)
     p_map->p_upperResourceArray = G_3dUpperResourceArray ;
     p_map->p_lowerResourceArray = G_3dLowerResourceArray ;
     p_map->p_mainResourceArray = G_3dMainResourceArray ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     p_map->p_floorResourceArray = G_3dFloorResourceArray ;
 #else
     p_map->p_floorResourceArray = G_3dLowerResourceArray ;

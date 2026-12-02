@@ -106,7 +106,7 @@ typedef struct {
     T_word16 position ;
 } T_continueData ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
 typedef struct {
     T_word16 highestEvent ;
     T_word16 highestPlace ;
@@ -776,7 +776,7 @@ static T_scriptHeader *IScriptLoad(T_word32 number)
     T_byte8 *p_loaded ;
     T_scriptHeader *p_script ;
     T_byte8 *p_data ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     T_scriptHeaderDisk32 *p_disk ;
     T_word32 payloadOffset ;
     T_word32 payloadSize ;
@@ -791,7 +791,7 @@ static T_scriptHeader *IScriptLoad(T_word32 number)
     /* Load the script. */
     p_loaded = (T_byte8 *)FileLoad(filename, &size) ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     p_script = NULL ;
     if (p_loaded != NULL)  {
         if (size < sizeof(T_scriptHeaderDisk32))  {

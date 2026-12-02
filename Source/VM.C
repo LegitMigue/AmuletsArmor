@@ -41,7 +41,7 @@ typedef struct {
     T_word16 refCount ;
     F_vmFlags vmFlags ;
     T_byte8 lockCount ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     T_uintptr_t memoryOrNext ;  /* Pointer-or-index; needs full width on 64-bit */
 #else
     T_word32 memoryOrNext ;
@@ -464,7 +464,7 @@ void *VMLock(
         /* Record where the block now is in memory. */
         p_entry->vmFlags |= VM_FLAG_IN_MEMORY ;
 printf("Locked in at %p\n", p_block) ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
         p_entry->memoryOrNext = (T_uintptr_t)p_block ;
 #else
         p_entry->memoryOrNext = (T_word32)p_block ;

@@ -33,17 +33,33 @@ add_executable(${AA_EXE_NAME}
     ${AA_PLATFORM_SOURCES}
 )
 
-add_executable(aa-character-dump
-    "${CMAKE_CURRENT_SOURCE_DIR}/Utils/character_dump_json.c"
-)
+if(NOT WIN32)
+    # Uses <dirent.h>, not available on Windows; not required for the game
+    # itself, so it is skipped there for now.
+    add_executable(aa-character-dump
+        "${CMAKE_CURRENT_SOURCE_DIR}/Utils/character_dump_json.c"
+    )
+endif()
 
 # The project uses uppercase .C files as C sources; force C language mode.
 set_source_files_properties(${AA_CORE_SOURCES} PROPERTIES LANGUAGE C)
 
-if(NOT EMSCRIPTEN)
+if(NOT EMSCRIPTEN AND NOT WIN32)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(SDL REQUIRED IMPORTED_TARGET sdl)
     pkg_check_modules(SDL_NET REQUIRED IMPORTED_TARGET SDL2_net)
+endif()
+
+if(WIN32)
+    # Vendored SDL 1.2 and SDL_net 1.2 (same libraries the old VC2013 project
+    # used); no system package manager or pkg-config on Windows.
+    set(AA_SDL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Lib/SDL-1.2.15")
+    set(AA_SDL_NET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Lib/SDL_net-1.2.8")
+    if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+        set(AA_SDL_LIB_ARCH "x64")
+    else()
+        set(AA_SDL_LIB_ARCH "x86")
+    endif()
 endif()
 
 target_include_directories(${AA_EXE_NAME}
@@ -53,12 +69,38 @@ target_include_directories(${AA_EXE_NAME}
         "${CMAKE_CURRENT_SOURCE_DIR}/Build/Windows/VC2013/AA"
 )
 
-target_include_directories(aa-character-dump
-    PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/Include"
-)
+if(NOT WIN32)
+    target_include_directories(aa-character-dump
+        PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/Include"
+    )
+endif()
 
-if(NOT EMSCRIPTEN)
+if(WIN32)
+    target_include_directories(${AA_EXE_NAME}
+        PRIVATE
+            "${AA_SDL_DIR}/include"
+            "${AA_SDL_NET_DIR}/include"
+    )
+    target_link_libraries(${AA_EXE_NAME}
+        PRIVATE
+            "${AA_SDL_DIR}/lib/${AA_SDL_LIB_ARCH}/SDL.lib"
+            "${AA_SDL_NET_DIR}/lib/${AA_SDL_LIB_ARCH}/SDL_net.lib"
+            # Not linking SDLmain.lib: it was built in 2012 against an old
+            # dynamically-linked CRT, and its SDL_win32_main.obj (WinMain,
+            # ShowError) references __iob_func, which the modern UCRT no
+            # longer exports. main.c provides main() itself instead.
+    )
+    target_link_options(${AA_EXE_NAME} PRIVATE /MAP)
+    # The original VC2013 project (AA.vcxproj) builds the game sources with
+    # 1-byte struct packing (/Zp1) so the many on-disk file-format structs
+    # (PACK fields mean nothing to MSVC, only to GCC's __attribute__((packed)))
+    # read correctly. Without it MSVC's default alignment inserts padding and
+    # every FileRead() into one of those structs is misaligned. Scoped to just
+    # the game sources (not main.c/direct.cpp/ipx_client.cpp): those include
+    # <Windows.h>, whose headers assume natural alignment.
+    set_source_files_properties(${AA_CORE_SOURCES} PROPERTIES COMPILE_OPTIONS /Zp1)
+elseif(NOT EMSCRIPTEN)
     target_link_libraries(${AA_EXE_NAME}
         PRIVATE
             PkgConfig::SDL
@@ -178,6 +220,21 @@ if(EMSCRIPTEN)
         "SHELL:--exclude-file *.exe" "SHELL:--exclude-file *.EXE"
         "SHELL:--exclude-file *.bat" "SHELL:--exclude-file *.386"
         "SHELL:--exclude-file *.dll"
+    )
+elseif(WIN32)
+    # The exe looks for game data next to itself; put the vendored SDL DLLs
+    # there too so Windows can find them without touching PATH.
+    set(AA_RUNTIME_DIR "$<TARGET_FILE_DIR:${AA_EXE_NAME}>")
+
+    add_custom_command(TARGET ${AA_EXE_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/Exe"
+            "${AA_RUNTIME_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${AA_SDL_DIR}/lib/${AA_SDL_LIB_ARCH}/SDL.dll"
+            "${AA_SDL_NET_DIR}/lib/${AA_SDL_LIB_ARCH}/SDL_net.dll"
+            "${AA_RUNTIME_DIR}"
+        COMMENT "Copying runtime assets and SDL DLLs to ${AA_RUNTIME_DIR}"
     )
 else()
     set(AA_RUNTIME_DIR "${CMAKE_BINARY_DIR}/runtime")

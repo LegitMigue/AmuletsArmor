@@ -86,7 +86,11 @@ static T_resourceFile IFindOpenResource(T_byte8 *p_filename) ;
 
 static T_void IDiscardEntries(T_resourceEntry *p_entry, T_word16 number) ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
+/* On any platform where pointers are wider than 32 bits, T_resourceEntry no
+ * longer matches the on-disk layout (fixed when the .RES files were built,
+ * circa 1997, with 32-bit pointers); read the disk layout explicitly and
+ * convert instead of reading it straight into memory. */
 typedef struct {
     T_byte8 resID[4]            PACK;
     T_byte8 p_resourceName[14]  PACK;
@@ -244,7 +248,7 @@ T_resourceFile ResourceOpen(T_byte8 *filename)
         /* Check for the correct id */
         DebugCheck(resourceHeader.uniqueID == RESOURCE_FILE_UNIQUE_ID) ;
 
-    #ifdef TARGET_UNIX
+    #if defined(TARGET_UNIX) || defined(_WIN64)
         resourceHeader.numEntries = ILoadResourceIndexUnix(
                         file,
                         resourceHeader.indexOffset,
@@ -890,7 +894,7 @@ static T_resourceDirInfo *IDirLock(T_resource dir)
                     p_dir->nextResource = -1 ;
 
                     /* Allocate and read this directory index. */
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
                     p_dir->numberEntries = ILoadResourceIndexUnix(
                                                file,
                                                header.indexOffset,

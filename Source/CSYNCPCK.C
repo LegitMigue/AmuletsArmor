@@ -583,7 +583,7 @@ static T_void IClientSyncDoPlayerAction(
     T_word16 locked ;
 	T_playerIDSelf *p_playerID;
 	char playerLabel[MAX_CHAT_NAME_STRING];
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     T_damageObjInfo oldDamageInfo ;
     E_Boolean oldDamageInfoValid ;
 #endif
@@ -624,7 +624,7 @@ static T_void IClientSyncDoPlayerAction(
                 damageInfo.damage = p_actionData[0] /* amount of damage. */ ;
                 damageInfo.type = (T_byte8)p_actionData[1] /* damage type */ ;
                 damageInfo.ownerID = ObjectGetServerId(p_playerObj) ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
                 oldDamageInfo = G_serverDamageInfoUnix ;
                 oldDamageInfoValid = G_serverDamageInfoValid ;
                 G_serverDamageInfoUnix = damageInfo ;

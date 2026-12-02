@@ -26,7 +26,7 @@
 /* Module:  Server Shared Routines (between client server and game server) */
 extern T_sword32 G_sourceX, G_sourceY, G_sourceZ ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
 T_damageObjInfo G_serverDamageInfoUnix ;
 E_Boolean G_serverDamageInfoValid = FALSE ;
 #endif
@@ -52,7 +52,7 @@ E_Boolean ServerDamageObjectXYZ(
 
     DebugRoutine("ServerDamageObjectXYZ") ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     if ((data == 0) && (G_serverDamageInfoValid == TRUE))
         p_damageInfo = &G_serverDamageInfoUnix ;
     else
@@ -69,7 +69,7 @@ E_Boolean ServerDamageObjectXYZ(
     /* Don't hurt owner of damage (if a creature). */
     if ((!(ObjectIsCreature(p_obj))) || (p_damageInfo->ownerID != ObjectGetServerId(p_obj)))  {
         /* If it is a creature, damage it. */
-    #ifdef TARGET_UNIX
+    #if defined(TARGET_UNIX) || defined(_WIN64)
         if (ObjectIsCreature(p_obj) || (!ObjectIsPassable(p_obj)))  {
     #else
         if (!ObjectIsPassable(p_obj))  {

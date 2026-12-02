@@ -109,7 +109,7 @@ T_iniFile INIFileOpen(T_byte8 *p_filename)
         if (fp != NULL)  {
             while (!feof(fp))  {
                 buffer[0] = '\0' ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
                 if (fgets(buffer, sizeof(buffer), fp) == NULL)
                     break ;
 

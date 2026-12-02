@@ -33,7 +33,7 @@ T_void KeyMapInitialize(T_iniFile iniFile)
 {
     T_word16 i, j ;
     T_byte8 *buffer ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     unsigned int parsedKey ;
 #else
     T_word16 c ;
@@ -51,7 +51,7 @@ T_void KeyMapInitialize(T_iniFile iniFile)
     buffer = INIFileGet(iniFile, "keyboard", "keys1") ;
     if (buffer)  {
         for (j=i=0; i<34; i++)  {
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
             if (sscanf(buffer+j, "%02X", &parsedKey) == 1)
                 G_keyMap[i] = (T_byte8)parsedKey ;
 #else
@@ -66,7 +66,7 @@ T_void KeyMapInitialize(T_iniFile iniFile)
         len = strlen(buffer);
         for (j=0; i<KEYMAP_NUM_KEYS_MAPPED; i++)  {
             if (j < len) {
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
                 if (sscanf(buffer+j, "%02X", &parsedKey) == 1)
                     G_keyMap[i] = (T_byte8)parsedKey ;
 #else

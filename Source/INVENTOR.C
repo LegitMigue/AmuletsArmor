@@ -78,7 +78,7 @@ typedef struct {
     T_byte8 objectDestroyOn;
     T_word16 useable;
     T_byte8 unique;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
 } PACK T_equipItemDescriptionLegacy9;
 #else
 } T_equipItemDescriptionLegacy9;
@@ -125,7 +125,7 @@ static T_void IInventoryDecodeItemDesc(
         return;
     }
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     /*
      * Borland-packed 8-slot on-disk format (71 bytes).
      * The original Borland C compiler used 1-byte struct alignment, so
@@ -1193,7 +1193,7 @@ T_inventoryItemStruct* InventoryTakeObject (E_inventoryType which, T_3dObject *i
             desc1=PictureLockData (stmp,&res);
             if (desc1 != NULL) {
                 T_word32 descSize = ResourceGetSize(res);
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
                 /*
                  * Some legacy resources can surface a one-past-end data pointer
                  * on 64-bit builds; if so, recover the true block start.
@@ -4169,7 +4169,7 @@ T_void InventoryDebugDump (E_inventoryType which)
     T_doubleLinkListElement element;
     DebugRoutine ("InventoryDebugDump");
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     printf ("mouse hand addr=%p\n",(T_void *)G_inventoryLocations[EQUIP_LOCATION_MOUSE_HAND]);
 #else
     printf ("mouse hand addr=%d\n",G_inventoryLocations[EQUIP_LOCATION_MOUSE_HAND]);

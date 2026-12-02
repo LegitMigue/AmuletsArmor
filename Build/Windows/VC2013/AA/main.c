@@ -448,8 +448,14 @@ int SDL_main(int argc, char *argv[])
     return 0;
 }
 
-#if defined(TARGET_UNIX) && !defined(__APPLE__)
-/* SDL_main.h renames main to SDL_main; on Linux nothing links libSDLmain. */
+#if !defined(__APPLE__) && !defined(__EMSCRIPTEN__)
+/* SDL_main.h renames main to SDL_main. On Linux/native Windows we don't link
+ * libSDLmain/SDLmain.lib (on Windows that pulls in SDL_win32_main.obj's
+ * ShowError(), which calls into CRT stdio symbols the 2012-era SDLmain.lib
+ * was built against and that no longer exist in the modern UCRT), so provide
+ * the real entry point ourselves. macOS still needs SDLmain (SDLMain.m sets
+ * up the app bundle); Emscripten uses its own entry handling.
+ */
 #undef main
 int main(int argc, char *argv[])
 {

@@ -151,7 +151,7 @@ T_void MapLoad(T_word32 mapNumber)
     T_byte8 backgroundFullName[30] ;
     extern E_Boolean G_serverActive ;
     T_word32 dummyvar ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     T_word32 infoFileSize ;
     T_word32 bytesToCopy ;
     T_byte8 infoFileText[256] ;
@@ -198,7 +198,7 @@ MemFree(p_memTest) ;
     strcpy(backgroundName, "CLOUDS2.PIC") ;
     if (p_infoFile)  {
         G_mapSpecial = MAP_SPECIAL_NONE ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
         infoFileSize = ResourceGetSize(r_infoFile) ;
         if (infoFileSize > (sizeof(infoFileText) - 1))
             bytesToCopy = (sizeof(infoFileText) - 1) ;
@@ -321,7 +321,7 @@ MemFree(p_memTest) ;
     sprintf(infoFileName, "L%ld.I", mapNumber) ;
     p_infoFile = PictureLockData(infoFileName, &r_infoFile) ;
     if (p_infoFile)  {
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
         infoFileSize = ResourceGetSize(r_infoFile) ;
         if (infoFileSize > (sizeof(infoFileText) - 1))
             bytesToCopy = (sizeof(infoFileText) - 1) ;
@@ -414,7 +414,7 @@ T_void MapUnload(T_void)
 
         ActivitiesUnload() ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
         /* Fix: EfxFinish must run before ObjectsUnload. Blood splat (and other
            effect) fake objects are freed by ObjectsUnload; if EfxDestroy runs
            afterward it calls ObjectMarkForDestroy on already-freed memory.
@@ -1613,7 +1613,7 @@ T_void MapSetWallTexture(T_word16 sideNum, T_byte8 *p_textureName)
 
     p_side = &G_3dSideArray[sideNum] ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     /* On Unix/64-bit, TX_PTR_FIELD writes at byte offset 0, overwriting
      * txField[0] with pointer bytes for every slot (including empty ones).
      * The '-' sentinel is no longer reliable after ILockPictures.

@@ -953,7 +953,7 @@ T_void ServerDamageAtWithType(
 {
     T_damageObjInfo damageInfo ;
     T_word16 locked ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     T_damageObjInfo oldDamageInfo ;
     E_Boolean oldDamageInfoValid ;
 #endif
@@ -998,7 +998,7 @@ T_void ServerDamageAtWithType(
             }
         }
     } else {
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
         oldDamageInfo = G_serverDamageInfoUnix ;
         oldDamageInfoValid = G_serverDamageInfoValid ;
         G_serverDamageInfoUnix = damageInfo ;
@@ -1010,7 +1010,7 @@ T_void ServerDamageAtWithType(
             z,
             radius,
             ServerDamageObjectXYZ,
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
             0);
     G_serverDamageInfoUnix = oldDamageInfo ;
     G_serverDamageInfoValid = oldDamageInfoValid ;

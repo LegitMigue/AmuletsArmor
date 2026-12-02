@@ -24,7 +24,7 @@
 #include "VIEW.H"
 #include "VIEWFILE.H"
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
 #include <stddef.h>
 #endif
 
@@ -148,7 +148,7 @@ typedef struct {
     T_void *p_pic                             PACK;
 } T_objectPic ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
 typedef struct {
     T_sword16 number                          PACK ;
     T_word32 resource32                       PACK ;
@@ -184,7 +184,7 @@ typedef struct {
     T_objectStance stances[1]         PACK ;
 } T_objectType ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
 static E_Boolean IObjTypeRangeOk(T_word32 offset, T_word32 sizeNeeded, T_word32 totalSize)
 {
     if (offset > totalSize)
@@ -390,7 +390,7 @@ T_objTypeInstance ObjTypeCreate(T_word16 objTypeNum, T_3dObject *p_obj)
     T_byte8 resName[80] ;
     T_objectType *p_type ;
     T_objectFrame *p_frame ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     T_word32 sizeObjType ;
     T_objectType *p_typeCopy ;
 #endif
@@ -419,7 +419,7 @@ T_objTypeInstance ObjTypeCreate(T_word16 objTypeNum, T_3dObject *p_obj)
         DebugCheck(p_objType->resource != RESOURCE_BAD) ;
         objTypeSizeForLock = ResourceGetSize(p_objType->resource) ;
 
-    #ifdef TARGET_UNIX
+    #if defined(TARGET_UNIX) || defined(_WIN64)
         sizeObjType = objTypeSizeForLock ;
         p_typeCopy = IObjTypeExpandForUnix(p_type, sizeObjType, &objTypeSizeForLock) ;
         if (p_typeCopy == NULL)  {
@@ -1128,14 +1128,14 @@ static T_void IObjTypeLock(T_objectType *p_type, T_word16 typeNumber, T_word32 t
 //    T_word16 picLookup ;
     T_word16 frameLookup ;
     E_Boolean flip ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     T_word32 stanceBaseOffset ;
     T_word32 stanceOffset ;
 #endif
 
     DebugRoutine("IObjTypeLock") ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     if (IObjTypeRangeOk(0, (T_word32)(offsetof(T_objectType, stances)), typeSize) == FALSE)
         return ;
     stanceBaseOffset = (T_word32)(offsetof(T_objectType, stances)) ;
@@ -1163,7 +1163,7 @@ fflush(stdout) ;
     for (stanceNum = 0, p_stance = p_type->stances;
          stanceNum < p_type->numStances;
          stanceNum++, p_stance++)  {
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
         stanceOffset = stanceBaseOffset + ((T_word32)stanceNum * sizeof(T_objectStance)) ;
         if (IObjTypeRangeOk(stanceOffset, sizeof(T_objectStance), typeSize) == FALSE)
             break ;
@@ -1178,7 +1178,7 @@ printf(" offset = %d\n", p_stance->offsetFrameList) ;
 fflush(stdout) ;
 */
         /* Find the appropriate frame list for this stance. */
-    #ifdef TARGET_UNIX
+    #if defined(TARGET_UNIX) || defined(_WIN64)
         if (IObjTypeRangeOk(
             p_stance->offsetFrameList,
             ((T_word32)p_stance->numFrames) * sizeof(T_objectFrame),
@@ -1212,7 +1212,7 @@ fflush(stdout) ;
              p_picListLookup = (T_objectPic *)
                              (&(((T_byte8 *)p_type)[p_frameLookup->offsetPicList])) ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
              if (IObjTypeRangeOk(
                      p_frame->offsetPicList,
                      ((T_word32)p_frame->numAngles) * sizeof(T_objectPic),
