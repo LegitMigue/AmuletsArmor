@@ -417,6 +417,29 @@ T_void OverlayDraw(
     DebugEnd() ;
 }
 
+/* The weapon pictures are laid out for the original 312x148 view, and parts
+   of them are meant to fall outside it.  A widescreen view enlarges them by
+   the ratio of the widths, around the bottom center, so that their edges
+   still meet the edges of the view.  Without margins nothing changes. */
+#define OVERLAY_VIEW_WIDTH      312
+#define OVERLAY_VIEW_HEIGHT     148
+
+/* Physical position of a picture coordinate that is `offset` from the pivot,
+   which lands on the logical screen position `pivot`. */
+static T_sword32 IOverlayScale(T_sword32 offset, T_sword32 pivot)
+{
+    T_sword32 numerator ;
+    T_sword32 quotient ;
+
+    numerator = offset * G_uiScale * (OVERLAY_VIEW_WIDTH + 2*G_uiMarginX) ;
+    quotient = numerator / OVERLAY_VIEW_WIDTH ;
+    /* Round down, also left of / above the pivot. */
+    if ((numerator < 0) && (quotient * OVERLAY_VIEW_WIDTH != numerator))
+        quotient-- ;
+
+    return pivot * G_uiScale + quotient ;
+}
+
 static T_void IDrawLayer(
                   T_word16 left,
                   T_word16 top,
@@ -427,13 +450,19 @@ static T_void IDrawLayer(
                   T_animationFrame *p_frame)
 {
     T_byte8 *p_data ;
-    T_sword16 x ;
-    T_sword16 y ;
+    T_sword16 x = 0 ;
+    T_sword16 y = 0 ;
     T_word16 entry ;
     T_word16 size ;
-    T_sword16 drawSize ;
-    T_sword16 start ;
     T_byte8 *p_screen ;
+    /* Pivot of the enlargement, on screen. */
+    T_sword32 pivotX = OVERLAY_VIEW_WIDTH/2 + xOffset ;
+    T_sword32 pivotY = OVERLAY_VIEW_HEIGHT + yOffset ;
+    /* Visible area in physical pixels, end excluded. */
+    T_sword32 clipLeft = (T_sword32)left * G_uiScale ;
+    T_sword32 clipTop = (T_sword32)top * G_uiScale ;
+    T_sword32 clipRight = ((T_sword32)right + 1) * G_uiScale ;
+    T_sword32 clipBottom = ((T_sword32)bottom + 1) * G_uiScale ;
 
     if (p_frame->imageNumber != 255)  {
         p_data = G_images[p_frame->imageNumber] ;
@@ -445,63 +474,58 @@ static T_void IDrawLayer(
             p_data += 2 ;
             while (entry != 0xFFFF)  {
                 if (entry & 0x8000)  {
-                    y = p_frame->yOffset + (entry & 0x7fff) + yOffset ;
+                    y = p_frame->yOffset + (entry & 0x7fff) ;
                 } else {
+                    static T_byte8 line[MAX_SCREEN_SIZE_X] ;
+                    T_sword32 rowStart, rowEnd ;
+                    T_sword32 runStart, runEnd ;
+                    T_sword32 dx, dxEnd, dy ;
+                    T_word16 i ;
+                    T_byte8 *p_dest ;
+
                     size = *((T_word16 *)p_data) ;
                     p_data += 2 ;
-                    if (y > bottom)
+                    x = p_frame->xOffset + entry ;
+
+                    /* Physical rows and columns this run covers. */
+                    rowStart = IOverlayScale(y - OVERLAY_VIEW_HEIGHT, pivotY) ;
+                    rowEnd = IOverlayScale(y + 1 - OVERLAY_VIEW_HEIGHT, pivotY) ;
+                    if (rowStart >= clipBottom)
                         break ;
+                    if (rowStart < clipTop)
+                        rowStart = clipTop ;
+                    if (rowEnd > clipBottom)
+                        rowEnd = clipBottom ;
 
-                    if (y >= top)   {
-                        x = p_frame->xOffset + entry + xOffset ;
-                        drawSize = size ;
-                        start = 0 ;
-                        if (x < left)  {
-                            start = left-x ;
-                            drawSize -= start ;
-                            x = left ;
+                    runStart = IOverlayScale(x - OVERLAY_VIEW_WIDTH/2, pivotX) ;
+                    runEnd = IOverlayScale(x + size - OVERLAY_VIEW_WIDTH/2, pivotX) ;
+                    if (runStart < clipLeft)
+                        runStart = clipLeft ;
+                    if (runEnd > clipRight)
+                        runEnd = clipRight ;
+
+                    if ((rowStart < rowEnd) && (runStart < runEnd))  {
+                        /* Widen the run once, then draw it on each row. */
+                        for (i=0; i<size; i++)  {
+                            dx = IOverlayScale(x + i - OVERLAY_VIEW_WIDTH/2, pivotX) ;
+                            dxEnd = IOverlayScale(x + i + 1 - OVERLAY_VIEW_WIDTH/2, pivotX) ;
+                            if (dx < runStart)
+                                dx = runStart ;
+                            if (dxEnd > runEnd)
+                                dxEnd = runEnd ;
+                            for (; dx<dxEnd; dx++)
+                                line[dx-runStart] = p_data[i] ;
                         }
-                        if ((x + drawSize) > right+1)  {
-                            drawSize -= ((x + drawSize) - (right+1)) ;
-                        }
-#if 0
-#ifndef NDEBUG
-if (drawSize >= 300)  {
-  printf("G_frame = %d\n", G_frame) ;
-  printf("imageNumber = %d\n", p_frame->imageNumber) ;
-  printf("len = %d\n", G_animation->lengthAnimation) ;
-  printf("G_animation = %p\n", G_animation) ;
-  printf("x = %d, y=%d, xOffset=%d, yOffset=%d\n", x, y, xOffset, yOffset) ;
-  printf("frameXOffset=%d, frameYOffset=%d\n", p_frame->xOffset, p_frame->yOffset) ;
-  fflush(stdout) ;
-  DebugCheck(drawSize < 300) ;
-}
-#endif
-#endif
 
-                        if (drawSize > 0)  {
-                            /* Positions are logical (320x200): widen the
-                               run once, then draw it on each of the
-                               G_uiScale physical rows it covers. */
-                            static T_byte8 line[MAX_SCREEN_SIZE_X] ;
-                            T_word16 i, sx, sy ;
-                            T_byte8 *p_dest ;
-
-                            for (i=0; i<drawSize; i++)
-                                for (sx=0; sx<G_uiScale; sx++)
-                                    line[i*G_uiScale+sx] = p_data[start+i] ;
-
-                            p_dest = p_screen +
-                                ((T_sword32)y*SCREEN_SIZE_X + x)*G_uiScale ;
-                            for (sy=0; sy<G_uiScale; sy++, p_dest+=SCREEN_SIZE_X)  {
-                                if (G_translucencyMode)  {
-                                    DrawTranslucentAsm(
-                                        line,
-                                        p_dest,
-                                        drawSize*G_uiScale) ;
-                                } else {
-                                    memcpy(p_dest, line, drawSize*G_uiScale) ;
-                                }
+                        p_dest = p_screen + rowStart*SCREEN_SIZE_X + runStart ;
+                        for (dy=rowStart; dy<rowEnd; dy++, p_dest+=SCREEN_SIZE_X)  {
+                            if (G_translucencyMode)  {
+                                DrawTranslucentAsm(
+                                    line,
+                                    p_dest,
+                                    runEnd-runStart) ;
+                            } else {
+                                memcpy(p_dest, line, runEnd-runStart) ;
                             }
                         }
                     }
