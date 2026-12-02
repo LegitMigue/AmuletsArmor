@@ -199,7 +199,18 @@
 #pragma warning(disable:4100)
 //#include <windows.h>
 //#include <direct.h>
+#if defined(AA_SDL3_NATIVE_FILE)
+/* This file (the SDL3 platform layer, or KEYBOARD.C's own SDL3 branch)
+ * already uses the real SDL3 headers itself; pull those in here too
+ * instead of SDL 1.2's <SDL.h> (vendored for the other core game sources,
+ * e.g. SOUND.C's audio types -- see CMakeLists.txt). The two can't coexist
+ * in one translation unit: same struct/type names, incompatible
+ * definitions. Harmless if the file also includes <SDL3/SDL.h> itself
+ * later -- include guards make the second inclusion a no-op. */
+#include <SDL3/SDL.h>
+#else
 #include <SDL.h>
+#endif
 // Delay in a number of milliseconds to delay
 #ifdef __EMSCRIPTEN__
 /* Emscripten aliases SDL_Delay to emscripten_sleep, but Asyncify does not

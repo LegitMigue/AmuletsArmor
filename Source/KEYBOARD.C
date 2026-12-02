@@ -12,8 +12,11 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#ifdef AA_SDL3
+#define AA_SDL3_NATIVE_FILE
+#endif
 #include "OPTIONS.H"
-#if WIN32
+#if WIN32 && !defined(AA_SDL3)
 #include <SDL.h>
 #endif
 #include <string.h>
@@ -974,7 +977,7 @@ E_Boolean KeyboardBufferReady(T_void)
 
 
 
-#ifdef WIN32
+#if defined(WIN32) && !defined(AA_SDL3)
 
 // This maps the SDL keysym list to the list of scancodes in the original game
 const uint8_t G_sdlToScancode[] = {
@@ -1515,6 +1518,205 @@ T_void KeyboardUpdate(E_Boolean updateBuffers)
         }
     }
     memcpy(G_lastKeyState, keys, sizeof(G_lastKeyState)) ;
+    DebugEnd();
+}
+
+#elif defined(AA_SDL3)
+
+#include <SDL3/SDL.h>
+
+/* SDL3 dropped SDL_GetKeyState() (keysym-indexed); SDL_GetKeyboardState()
+ * is indexed by the hardware-position SDL_Scancode instead, which maps onto
+ * this game's own (also hardware-position) scan codes directly -- no need
+ * for the keysym tables above. */
+static const T_byte8 G_sdl3ScancodeToKeyScan[SDL_SCANCODE_COUNT] = {
+    [SDL_SCANCODE_A] = KEY_SCAN_CODE_A,
+    [SDL_SCANCODE_B] = KEY_SCAN_CODE_B,
+    [SDL_SCANCODE_C] = KEY_SCAN_CODE_C,
+    [SDL_SCANCODE_D] = KEY_SCAN_CODE_D,
+    [SDL_SCANCODE_E] = KEY_SCAN_CODE_E,
+    [SDL_SCANCODE_F] = KEY_SCAN_CODE_F,
+    [SDL_SCANCODE_G] = KEY_SCAN_CODE_G,
+    [SDL_SCANCODE_H] = KEY_SCAN_CODE_H,
+    [SDL_SCANCODE_I] = KEY_SCAN_CODE_I,
+    [SDL_SCANCODE_J] = KEY_SCAN_CODE_J,
+    [SDL_SCANCODE_K] = KEY_SCAN_CODE_K,
+    [SDL_SCANCODE_L] = KEY_SCAN_CODE_L,
+    [SDL_SCANCODE_M] = KEY_SCAN_CODE_M,
+    [SDL_SCANCODE_N] = KEY_SCAN_CODE_N,
+    [SDL_SCANCODE_O] = KEY_SCAN_CODE_O,
+    [SDL_SCANCODE_P] = KEY_SCAN_CODE_P,
+    [SDL_SCANCODE_Q] = KEY_SCAN_CODE_Q,
+    [SDL_SCANCODE_R] = KEY_SCAN_CODE_R,
+    [SDL_SCANCODE_S] = KEY_SCAN_CODE_S,
+    [SDL_SCANCODE_T] = KEY_SCAN_CODE_T,
+    [SDL_SCANCODE_U] = KEY_SCAN_CODE_U,
+    [SDL_SCANCODE_V] = KEY_SCAN_CODE_V,
+    [SDL_SCANCODE_W] = KEY_SCAN_CODE_W,
+    [SDL_SCANCODE_X] = KEY_SCAN_CODE_X,
+    [SDL_SCANCODE_Y] = KEY_SCAN_CODE_Y,
+    [SDL_SCANCODE_Z] = KEY_SCAN_CODE_Z,
+    [SDL_SCANCODE_1] = KEY_SCAN_CODE_1,
+    [SDL_SCANCODE_2] = KEY_SCAN_CODE_2,
+    [SDL_SCANCODE_3] = KEY_SCAN_CODE_3,
+    [SDL_SCANCODE_4] = KEY_SCAN_CODE_4,
+    [SDL_SCANCODE_5] = KEY_SCAN_CODE_5,
+    [SDL_SCANCODE_6] = KEY_SCAN_CODE_6,
+    [SDL_SCANCODE_7] = KEY_SCAN_CODE_7,
+    [SDL_SCANCODE_8] = KEY_SCAN_CODE_8,
+    [SDL_SCANCODE_9] = KEY_SCAN_CODE_9,
+    [SDL_SCANCODE_0] = KEY_SCAN_CODE_0,
+    [SDL_SCANCODE_RETURN] = KEY_SCAN_CODE_ENTER,
+    [SDL_SCANCODE_ESCAPE] = KEY_SCAN_CODE_ESC,
+    [SDL_SCANCODE_BACKSPACE] = KEY_SCAN_CODE_BACKSPACE,
+    [SDL_SCANCODE_TAB] = KEY_SCAN_CODE_TAB,
+    [SDL_SCANCODE_SPACE] = KEY_SCAN_CODE_SPACE,
+    [SDL_SCANCODE_MINUS] = KEY_SCAN_CODE_MINUS,
+    [SDL_SCANCODE_EQUALS] = KEY_SCAN_CODE_EQUAL,
+    [SDL_SCANCODE_LEFTBRACKET] = KEY_SCAN_CODE_SB_OPEN,
+    [SDL_SCANCODE_RIGHTBRACKET] = KEY_SCAN_CODE_SB_CLOSE,
+    [SDL_SCANCODE_BACKSLASH] = KEY_SCAN_CODE_BACKSLASH,
+    [SDL_SCANCODE_SEMICOLON] = KEY_SCAN_CODE_SEMI_COLON,
+    [SDL_SCANCODE_APOSTROPHE] = KEY_SCAN_CODE_APOSTROPHE,
+    [SDL_SCANCODE_GRAVE] = KEY_SCAN_CODE_GRAVE,
+    [SDL_SCANCODE_COMMA] = KEY_SCAN_CODE_COMMA,
+    [SDL_SCANCODE_PERIOD] = KEY_SCAN_CODE_PERIOD,
+    [SDL_SCANCODE_SLASH] = KEY_SCAN_CODE_SLASH,
+    [SDL_SCANCODE_CAPSLOCK] = KEY_SCAN_CODE_CAPS_LOCK,
+    [SDL_SCANCODE_F1] = KEY_SCAN_CODE_F1,
+    [SDL_SCANCODE_F2] = KEY_SCAN_CODE_F2,
+    [SDL_SCANCODE_F3] = KEY_SCAN_CODE_F3,
+    [SDL_SCANCODE_F4] = KEY_SCAN_CODE_F4,
+    [SDL_SCANCODE_F5] = KEY_SCAN_CODE_F5,
+    [SDL_SCANCODE_F6] = KEY_SCAN_CODE_F6,
+    [SDL_SCANCODE_F7] = KEY_SCAN_CODE_F7,
+    [SDL_SCANCODE_F8] = KEY_SCAN_CODE_F8,
+    [SDL_SCANCODE_F9] = KEY_SCAN_CODE_F9,
+    [SDL_SCANCODE_F10] = KEY_SCAN_CODE_F10,
+    [SDL_SCANCODE_F11] = KEY_SCAN_CODE_F11,
+    [SDL_SCANCODE_F12] = KEY_SCAN_CODE_F12,
+    [SDL_SCANCODE_SCROLLLOCK] = KEY_SCAN_CODE_SCROLL_LOCK,
+    [SDL_SCANCODE_PAUSE] = KEY_SCAN_CODE_PAUSE,
+    [SDL_SCANCODE_INSERT] = KEY_SCAN_CODE_INSERT,
+    [SDL_SCANCODE_HOME] = KEY_SCAN_CODE_HOME,
+    [SDL_SCANCODE_PAGEUP] = KEY_SCAN_CODE_PGUP,
+    [SDL_SCANCODE_DELETE] = KEY_SCAN_CODE_DELETE,
+    [SDL_SCANCODE_END] = KEY_SCAN_CODE_END,
+    [SDL_SCANCODE_PAGEDOWN] = KEY_SCAN_CODE_PGDN,
+    [SDL_SCANCODE_RIGHT] = KEY_SCAN_CODE_RIGHT,
+    [SDL_SCANCODE_LEFT] = KEY_SCAN_CODE_LEFT,
+    [SDL_SCANCODE_DOWN] = KEY_SCAN_CODE_DOWN,
+    [SDL_SCANCODE_UP] = KEY_SCAN_CODE_UP,
+    [SDL_SCANCODE_NUMLOCKCLEAR] = KEY_SCAN_CODE_NUM_LOCK,
+    [SDL_SCANCODE_KP_DIVIDE] = KEY_SCAN_CODE_KEYPAD_SLASH,
+    [SDL_SCANCODE_KP_MULTIPLY] = KEY_SCAN_CODE_KEYPAD_STAR,
+    [SDL_SCANCODE_KP_MINUS] = KEY_SCAN_CODE_KEYPAD_MINUS,
+    [SDL_SCANCODE_KP_PLUS] = KEY_SCAN_CODE_KEYPAD_PLUS,
+    [SDL_SCANCODE_KP_ENTER] = KEY_SCAN_CODE_KEYPAD_ENTER,
+    [SDL_SCANCODE_KP_1] = KEY_SCAN_CODE_KEYPAD_1,
+    [SDL_SCANCODE_KP_2] = KEY_SCAN_CODE_KEYPAD_2,
+    [SDL_SCANCODE_KP_3] = KEY_SCAN_CODE_KEYPAD_3,
+    [SDL_SCANCODE_KP_4] = KEY_SCAN_CODE_KEYPAD_4,
+    [SDL_SCANCODE_KP_5] = KEY_SCAN_CODE_KEYPAD_5,
+    [SDL_SCANCODE_KP_6] = KEY_SCAN_CODE_KEYPAD_6,
+    [SDL_SCANCODE_KP_7] = KEY_SCAN_CODE_KEYPAD_7,
+    [SDL_SCANCODE_KP_8] = KEY_SCAN_CODE_KEYPAD_8,
+    [SDL_SCANCODE_KP_9] = KEY_SCAN_CODE_KEYPAD_9,
+    [SDL_SCANCODE_KP_0] = KEY_SCAN_CODE_KEYPAD_0,
+    [SDL_SCANCODE_KP_PERIOD] = KEY_SCAN_CODE_KEYPAD_PERIOD,
+    [SDL_SCANCODE_LCTRL] = KEY_SCAN_CODE_LEFT_CTRL,
+    [SDL_SCANCODE_LSHIFT] = KEY_SCAN_CODE_LEFT_SHIFT,
+    [SDL_SCANCODE_LALT] = KEY_SCAN_CODE_ALT,
+    [SDL_SCANCODE_RCTRL] = KEY_SCAN_CODE_RIGHT_CTRL,
+    [SDL_SCANCODE_RSHIFT] = KEY_SCAN_CODE_RIGHT_SHIFT,
+    [SDL_SCANCODE_RALT] = KEY_SCAN_CODE_ALT,
+} ;
+
+T_void KeyboardUpdate(E_Boolean updateBuffers)
+{
+    const bool *keys ;
+    int numKeys ;
+    T_word32 time ;
+    T_word16 scanCode ;
+    T_byte8 c ;
+    T_word16 next ;
+    T_word16 i ;
+    E_Boolean newValue ;
+
+    DebugRoutine("KeyboardUpdate");
+    time = TickerGet() ;
+    keys = SDL_GetKeyboardState(&numKeys) ;
+    if (numKeys > SDL_SCANCODE_COUNT)
+        numKeys = SDL_SCANCODE_COUNT ;
+
+    if (updateBuffers)  {
+        for (i=0; i<(T_word16)numKeys; i++)  {
+            scanCode = G_sdl3ScancodeToKeyScan[i] ;
+            /* Skip keys we don't know how to process */
+            if (scanCode == 0)
+                continue ;
+
+            /* Left and right Alt share one scancode.  Treat it as down if
+             * either is, otherwise whichever of the two is scanned last
+             * overwrites the other's state on every update. */
+            if (scanCode == KEY_SCAN_CODE_ALT)
+                newValue = (keys[SDL_SCANCODE_LALT] || keys[SDL_SCANCODE_RALT])?TRUE:FALSE ;
+            else
+                newValue = (keys[i])?TRUE:FALSE ;
+
+            /* Find keys that have changed */
+            if (newValue != G_keyTable[scanCode])  {
+                G_keyTable[scanCode] = newValue ;
+                /* Store the key in the scan key buffer */
+                G_scanKeyBuffer[G_scanKeyEnd] = scanCode | ((G_keyTable[scanCode])?0:0x100) ;
+                next = (G_scanKeyEnd+1) & (MAX_SCAN_KEY_BUFFER-1) ;
+                if (next != G_scanKeyStart)
+                    G_scanKeyEnd = next ;
+
+                /* If a press and an ascii character, store that in the */
+                /* keyboard buffer. */
+                if ((G_keyTable[scanCode] == TRUE) &&
+                    (IGetAdjustedKey(KEY_SCAN_CODE_ALT) == FALSE) &&
+                    (G_keyTable[KEY_SCAN_CODE_RIGHT_CTRL]==FALSE) &&
+                    (G_keyTable[KEY_SCAN_CODE_LEFT_CTRL]==FALSE))  {
+                    c = scanCode & 0xFF;
+
+                    /* Translate for the shift key */
+                    if (G_keyTable[KEY_SCAN_CODE_RIGHT_SHIFT] |
+                          G_keyTable[KEY_SCAN_CODE_LEFT_SHIFT])
+                        c |= 0x80 ;
+
+                    /* What ascii character is this? */
+                    c = G_keyboardToASCII[c] ;
+
+                    /* Where are we going to roll over to next */
+                    next = (G_asciiEnd+1)&31 ;
+
+                    // Must be non-zero
+                    if (c) {
+                        /* If back at start, don't do */
+                        if (next != G_asciiStart)  {
+                            /* Store in the buffer */
+                            G_asciiBuffer[G_asciiEnd] = c ;
+                            G_asciiEnd = next ;
+                        }
+                    }
+                }
+
+                /* Check to see if keystroke changed from pressed to released or */
+                /* visa-versa.  If it has, update the key count appropriately. */
+                if (G_keyTable[scanCode] == TRUE)  {
+                    G_keysPressed++ ;
+                    /* Note the time that key is pressed. */
+                    G_keyPressTime[scanCode] = time ;
+                } else if (G_keyTable[scanCode] == FALSE)  {
+                    G_keysPressed-- ;
+                    /* Note how long the key has been held down. */
+                    G_keyHoldTime[scanCode] += time - G_keyPressTime[scanCode] ;
+                }
+            }
+        }
+    }
     DebugEnd();
 }
 #endif
