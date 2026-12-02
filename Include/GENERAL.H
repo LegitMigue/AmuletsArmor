@@ -97,7 +97,7 @@ typedef signed short T_sword16 ;
 typedef unsigned int T_word32 ;
 typedef signed int T_sword32 ;
 
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
 #  include <stdint.h>
 typedef uintptr_t T_uintptr_t ;
 #else

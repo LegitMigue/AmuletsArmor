@@ -108,7 +108,7 @@ T_void ObjectGeneratorLoad(T_word32 mapNumber)
     T_word16 maxLikeObjects ;
     T_word16 isActive ;
     T_sword16 maxGenerate ;
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
     unsigned int uObjectType, uAngle, uTimeBetween, uRandomTimeBetween,
                  uMaxObjects, uMaxLikeObjects, uIsActive ;
     int iX, iY, iMaxGenerate ;
@@ -128,7 +128,7 @@ T_void ObjectGeneratorLoad(T_word32 mapNumber)
         fgets(line, 80, fp) ;
         while (!feof(fp))  {
             if (line[0] == 'G')  {
-#ifdef TARGET_UNIX
+#if defined(TARGET_UNIX) || defined(_WIN64)
                 sscanf(line+1, "%u%d%d%u%u%u%u%u%u%d",
                     &uObjectType, &iX, &iY, &uAngle,
                     &uTimeBetween, &uRandomTimeBetween, &uMaxObjects,
