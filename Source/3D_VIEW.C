@@ -4099,7 +4099,7 @@ DebugCheck(x < SCREEN_SIZE_X) ;
 DebugCheck(bottom > top) ;
 DebugCheck(p_shade != NULL) ;
 DebugCheck(p_pixel != NULL) ;
-DebugCheck(((T_word32)p_pixel) < (((T_word32)P_doubleBuffer)+64000)) ;
+DebugCheck(((T_word32)p_pixel) < (((T_word32)P_doubleBuffer)+(T_word32)SCREEN_SIZE_X*SCREEN_SIZE_Y)) ;
 DebugCheck(((T_word32)p_pixel) >= ((T_word32)P_doubleBuffer)) ;
 
             if (ObjectGetAttributes(p_run->p_runInfo->p_obj) &

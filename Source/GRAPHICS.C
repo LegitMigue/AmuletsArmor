@@ -2732,8 +2732,9 @@ T_screen GrScreenAllocPartial(T_word16 ySize)
     DebugRoutine("GrScreenAllocPartial") ;
     DebugCheck(ySize < SCREEN_SIZE_Y) ;
 
-    /* Allocate enough memory for a SCREEN_SIZE_X x ySize area. */
-    screen = MemAlloc((T_word32)SCREEN_SIZE_X*(T_word32)ySize) ;
+    /* ySize is in logical (320x200) rows, like every other 2D drawing
+       coordinate, and each one covers G_uiScale physical rows. */
+    screen = MemAlloc((T_word32)SCREEN_SIZE_X*(T_word32)ySize*G_uiScale) ;
     DebugCheck(screen != NULL) ;
 
     DebugEnd() ;
@@ -2846,11 +2847,13 @@ T_void GrActualScreenPush(T_void)
     T_byte8 *p_screen ;
     DebugRoutine("GrActualScreenPush") ;
 
-    p_screen = MemAlloc(64000) ;
+    /* The whole physical screen, which can be larger than 320x200. */
+    p_screen = MemAlloc((T_word32)SCREEN_SIZE_X*SCREEN_SIZE_Y) ;
     DebugCheck(p_screen != NULL) ;
 
     if (p_screen)
-        memcpy(p_screen, ((char *)GRAPHICS_ACTUAL_SCREEN), 64000) ;
+        memcpy(p_screen, ((char *)GRAPHICS_ACTUAL_SCREEN),
+            (T_word32)SCREEN_SIZE_X*SCREEN_SIZE_Y) ;
 
     DoubleLinkListAddElementAtFront(G_screenStack, p_screen) ;
 
@@ -2880,7 +2883,8 @@ T_void GrActualScreenPop(T_void)
 #ifdef DOS32
         memcpy(((char *)0xA0000), p_screen, 64000) ;
 #endif
-        memcpy((char *)GRAPHICS_ACTUAL_SCREEN, p_screen, 64000) ;
+        memcpy((char *)GRAPHICS_ACTUAL_SCREEN, p_screen,
+            (T_word32)SCREEN_SIZE_X*SCREEN_SIZE_Y) ;
         MemFree(p_screen) ;
     }
 
