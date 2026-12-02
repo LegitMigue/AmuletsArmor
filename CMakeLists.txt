@@ -309,9 +309,10 @@ elseif(WIN32)
     endif()
 
     add_custom_command(TARGET ${AA_EXE_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${CMAKE_CURRENT_SOURCE_DIR}/Exe"
-            "${AA_RUNTIME_DIR}"
+        COMMAND ${CMAKE_COMMAND}
+            "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/Exe"
+            "-DRUNTIME_DIR=${AA_RUNTIME_DIR}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CopyRuntimeAssets.cmake"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${AA_SDL_VIDEO_DLL}"
             "${AA_SDL_NET_DIR}/lib/${AA_SDL_LIB_ARCH}/SDL_net.dll"
@@ -323,9 +324,10 @@ else()
 
     add_custom_command(TARGET ${AA_EXE_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "${AA_RUNTIME_DIR}"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${CMAKE_CURRENT_SOURCE_DIR}/Exe"
-            "${AA_RUNTIME_DIR}"
+        COMMAND ${CMAKE_COMMAND}
+            "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/Exe"
+            "-DRUNTIME_DIR=${AA_RUNTIME_DIR}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CopyRuntimeAssets.cmake"
         COMMENT "Copying runtime assets to ${AA_RUNTIME_DIR}"
     )
 endif()
