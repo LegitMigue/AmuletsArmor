@@ -16,6 +16,7 @@
 #include "RESOURCE.H"
 #include "PICS.H"
 #include "TICKER.H"
+#include "GRAPHICS.H"
 
 #define MAX_IMAGES 32
 #define MAX_LAYERS 3
@@ -479,16 +480,28 @@ if (drawSize >= 300)  {
 #endif
 
                         if (drawSize > 0)  {
-                            if (G_translucencyMode)  {
-                                DrawTranslucentAsm(
-                                    p_data + start,
-                                    p_screen + y*SCREEN_SIZE_X + x,
-                                    drawSize) ;
-                            } else {
-                                memcpy(
-                                    p_screen + y*SCREEN_SIZE_X + x,
-                                    p_data + start,
-                                    drawSize) ;
+                            /* Positions are logical (320x200): widen the
+                               run once, then draw it on each of the
+                               G_uiScale physical rows it covers. */
+                            static T_byte8 line[MAX_SCREEN_SIZE_X] ;
+                            T_word16 i, sx, sy ;
+                            T_byte8 *p_dest ;
+
+                            for (i=0; i<drawSize; i++)
+                                for (sx=0; sx<G_uiScale; sx++)
+                                    line[i*G_uiScale+sx] = p_data[start+i] ;
+
+                            p_dest = p_screen +
+                                ((T_sword32)y*SCREEN_SIZE_X + x)*G_uiScale ;
+                            for (sy=0; sy<G_uiScale; sy++, p_dest+=SCREEN_SIZE_X)  {
+                                if (G_translucencyMode)  {
+                                    DrawTranslucentAsm(
+                                        line,
+                                        p_dest,
+                                        drawSize*G_uiScale) ;
+                                } else {
+                                    memcpy(p_dest, line, drawSize*G_uiScale) ;
+                                }
                             }
                         }
                     }

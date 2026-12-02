@@ -23,6 +23,17 @@
 #define VIEW3D_UPPER_LEFT_X  4
 #define VIEW3D_UPPER_LEFT_Y  3
 
+/* The VIEW3D_* variables (3D_VIEW.H) are in physical pixels.  The HUD, the
+   mouse and everything drawn on top of the view work in logical 320x200
+   coordinates, so they must use these instead.  Users need 3D_VIEW.H and
+   GRAPHICS.H. */
+#define VIEW3D_LOGICAL_WIDTH       (VIEW3D_WIDTH / (T_sword16)G_uiScale)
+#define VIEW3D_LOGICAL_HEIGHT      (VIEW3D_HEIGHT / (T_sword16)G_uiScale)
+#define VIEW3D_LOGICAL_HALF_WIDTH  (VIEW3D_HALF_WIDTH / (T_sword16)G_uiScale)
+#define VIEW3D_LOGICAL_CLIP_LEFT   (VIEW3D_CLIP_LEFT / (T_sword16)G_uiScale)
+#define VIEW3D_LOGICAL_CLIP_WIDTH \
+    ((VIEW3D_CLIP_RIGHT - VIEW3D_CLIP_LEFT) / (T_sword16)G_uiScale)
+
 typedef T_void (*T_viewOverlayHandler)(T_word16 left,
                                        T_word16 top,
                                        T_word16 right,

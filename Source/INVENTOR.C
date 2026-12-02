@@ -15,6 +15,8 @@
 #include "BUTTON.H"
 #include "CLIENT.H"
 #include "CONTROL.H"
+#include "GRAPHICS.H"
+#include "VIEW.H"
 #include "KEYSCAN.H"
 #include "INVENTOR.H"
 #include "MEMORY.H"
@@ -1628,11 +1630,11 @@ E_Boolean InventoryThrowObjectIntoWorld (T_word16 x, T_word16 y)
             DebugCheck (p_object != NULL);
 
             /** Throw speed is based on the height of the mouse cursor. **/
-            throwspeed=VIEW3D_HEIGHT - (y >> 1);
+            throwspeed=VIEW3D_LOGICAL_HEIGHT - (y >> 1);
             if (throwspeed<10) throwspeed = 10;
 
             /** Throw angle is based on the x of the mouse cursor. **/
-            throwangle = (((VIEW3D_CLIP_RIGHT-VIEW3D_CLIP_LEFT+1)/2) - x) << 6;
+            throwangle = (((VIEW3D_LOGICAL_CLIP_WIDTH+1)/2) - x) << 6;
 
             /** Add it to my angle to get the absolute angle. **/
             throwangle += PlayerGetAngle ();

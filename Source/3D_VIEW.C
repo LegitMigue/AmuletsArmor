@@ -5314,7 +5314,8 @@ T_void View3dInitialize(T_void)
 ////    P_doubleBuffer = MemAlloc(MAX_VIEW3D_WIDTH * MAX_VIEW3D_HEIGHT) ;
 //    P_doubleBuffer = GRAPHICS_ACTUAL_SCREEN ;
 
-P_doubleBuffer = GRAPHICS_ACTUAL_SCREEN+3*SCREEN_SIZE_X+4 ;
+/* The view sits at logical (4, 3) inside the HUD frame. */
+P_doubleBuffer = GRAPHICS_ACTUAL_SCREEN+(3*SCREEN_SIZE_X+4)*G_uiScale ;
 
 //P_doubleBuffer = ((char *)0xA0000) ;
     /* Set up a lookup table that is a pointer to each of the lines */

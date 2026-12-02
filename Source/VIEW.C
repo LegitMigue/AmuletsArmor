@@ -189,13 +189,13 @@ INDICATOR_LIGHT(105, INDICATOR_RED) ;
 
 INDICATOR_LIGHT(109, INDICATOR_GREEN) ;
     OverheadSetCenterPoint(PlayerGetX16(), PlayerGetY16()) ;
-    OverheadDraw(0, 0, VIEW3D_CLIP_RIGHT-VIEW3D_CLIP_LEFT-1, VIEW3D_HEIGHT-1) ;
+    OverheadDraw(0, 0, VIEW3D_LOGICAL_CLIP_WIDTH-1, VIEW3D_LOGICAL_HEIGHT-1) ;
 
     /* Draw the overlay if there is a function to draw it. */
     /* !!! Note:  Shouldn't really be using VIEW3D_WIDTH and HEIGHT */
     if (F_viewHandler != NULL)
 //        F_viewHandler(VIEW3D_CLIP_LEFT, 0, VIEW3D_CLIP_RIGHT-1, VIEW3D_HEIGHT-1) ;
-        F_viewHandler(0, 0, VIEW3D_CLIP_RIGHT-VIEW3D_CLIP_LEFT-1, VIEW3D_HEIGHT-1) ;
+        F_viewHandler(0, 0, VIEW3D_LOGICAL_CLIP_WIDTH-1, VIEW3D_LOGICAL_HEIGHT-1) ;
 
     /* Display the screen. */
     View3dDisplayView() ;
@@ -443,7 +443,7 @@ T_3dObject *ViewGetMiddleTarget(T_void)
     width = width*(VIEW3D_HALF_WIDTH-1)/260L ;
     for (i=0; (i<width) && (found == FALSE); i++)  {
         objectPos = 0xFFFF ;
-        x = VIEW3D_HALF_WIDTH - i + ControlGetLookOffset() ;
+        x = VIEW3D_HALF_WIDTH - i + ControlGetLookOffset()*(T_sword16)G_uiScale ;
         if ((x > VIEW3D_CLIP_LEFT) && (x < VIEW3D_CLIP_RIGHT))  {
             do {
                 objectPos = View3dGetObjectAtColumn(
@@ -466,7 +466,7 @@ T_3dObject *ViewGetMiddleTarget(T_void)
             break ;
 
         objectPos = 0xFFFF ;
-        x = VIEW3D_HALF_WIDTH + i + ControlGetLookOffset() ;
+        x = VIEW3D_HALF_WIDTH + i + ControlGetLookOffset()*(T_sword16)G_uiScale ;
         if ((x > VIEW3D_CLIP_LEFT) && (x < VIEW3D_CLIP_RIGHT))  {
             do {
                 objectPos = View3dGetObjectAtColumn(
@@ -527,8 +527,8 @@ T_3dObject *ViewGetXYTarget(T_word16 x, T_word16 y)
         objectPos = View3dGetObjectAtXY(
                         objectPos,
                         &p_object,
-                        x-VIEW3D_UPPER_LEFT_X+VIEW3D_CLIP_LEFT,
-                        y-VIEW3D_UPPER_LEFT_Y) ;
+                        (x-VIEW3D_UPPER_LEFT_X)*G_uiScale+VIEW3D_CLIP_LEFT,
+                        (y-VIEW3D_UPPER_LEFT_Y)*G_uiScale) ;
     } while ((p_object == NULL) && (objectPos != 0xFFFF)) ;
 
     /* If didn't get an object, try a bigger area (5x5 pixel area) */
@@ -540,8 +540,8 @@ T_3dObject *ViewGetXYTarget(T_word16 x, T_word16 y)
                     objectPos = View3dGetObjectAtXY(
                                     objectPos,
                                     &p_object,
-                                    x-VIEW3D_UPPER_LEFT_X+VIEW3D_CLIP_LEFT+dx,
-                                    y-VIEW3D_UPPER_LEFT_Y+dy) ;
+                                    (x-VIEW3D_UPPER_LEFT_X+dx)*G_uiScale+VIEW3D_CLIP_LEFT,
+                                    (y-VIEW3D_UPPER_LEFT_Y+dy)*G_uiScale) ;
                 } while ((p_object == NULL) && (objectPos != 0xFFFF)) ;
             }
         }
@@ -573,7 +573,7 @@ E_Boolean ViewIsAt(T_word16 x, T_word16 y)
 	x -= VIEW3D_UPPER_LEFT_X ;
 	y -= VIEW3D_UPPER_LEFT_Y ;
 
-	if ((x < (VIEW3D_CLIP_RIGHT - VIEW3D_CLIP_LEFT)) && (y <= VIEW3D_HEIGHT))
+	if ((x < VIEW3D_LOGICAL_CLIP_WIDTH) && (y <= VIEW3D_LOGICAL_HEIGHT))
 		at = TRUE ;
 
     DebugEnd() ;

@@ -765,29 +765,34 @@ static T_void IOverheadDisplay(T_word16 left, T_word16 top)
 
     /* Draw the view in its simplest form. */
 
-    /* Where do we draw? */
+    /* Where do we draw?  The overhead map is laid out in logical (320x200)
+       pixels, so each of its pixels covers a G_uiScale square. */
     p_screen = (T_byte8 *)GrScreenGet() ;
-    p_screen += (top * SCREEN_SIZE_X) + left ;
+    p_screen += ((T_word32)top * SCREEN_SIZE_X + left) * G_uiScale ;
 
     p_from = G_workingPage ;
 
-    if (OverheadGetFeatures() & OVERHEAD_FEATURE_TRANSPARENT)  {
-        if (OverheadGetFeatures() & OVERHEAD_FEATURE_TRANSLUCENT)  {
-            for (i=0; i<G_sizeY; i++, p_from += G_sizeX, p_screen+=SCREEN_SIZE_X)  {
-                DrawTranslucentSeeThroughAsm(p_from, p_screen, G_sizeX) ;
+    for (i=0; i<G_sizeY; i++, p_from += G_sizeX)  {
+        static T_byte8 line[MAX_SCREEN_SIZE_X] ;
+        T_word16 x, sx, sy ;
+        T_word16 width = G_sizeX * G_uiScale ;
+
+        for (x=0; x<G_sizeX; x++)
+            for (sx=0; sx<G_uiScale; sx++)
+                line[x*G_uiScale+sx] = p_from[x] ;
+
+        for (sy=0; sy<G_uiScale; sy++, p_screen+=SCREEN_SIZE_X)  {
+            if (OverheadGetFeatures() & OVERHEAD_FEATURE_TRANSPARENT)  {
+                if (OverheadGetFeatures() & OVERHEAD_FEATURE_TRANSLUCENT)
+                    DrawTranslucentSeeThroughAsm(line, p_screen, width) ;
+                else
+                    DrawSeeThroughAsm(line, p_screen, width) ;
+            } else {
+                if (OverheadGetFeatures() & OVERHEAD_FEATURE_TRANSLUCENT)
+                    DrawTranslucentAsm(line, p_screen, width) ;
+                else
+                    memcpy(p_screen, line, width) ;
             }
-        } else {
-            for (i=0; i<G_sizeY; i++, p_from += G_sizeX, p_screen+=SCREEN_SIZE_X)
-                DrawSeeThroughAsm(p_from, p_screen, G_sizeX) ;
-        }
-    } else {
-        if (OverheadGetFeatures() & OVERHEAD_FEATURE_TRANSLUCENT)  {
-            for (i=0; i<G_sizeY; i++, p_from += G_sizeX, p_screen+=SCREEN_SIZE_X)  {
-                DrawTranslucentAsm(p_from, p_screen, G_sizeX) ;
-            }
-        } else {
-            for (i=0; i<G_sizeY; i++, p_from += G_sizeX, p_screen+=SCREEN_SIZE_X)
-                memcpy(p_screen, p_from, G_sizeX) ;
         }
     }
 
