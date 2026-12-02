@@ -12,16 +12,21 @@
 #include <string.h>
 #include "3D_VIEW.H"
 #include "GRAPHICS.H"
+#include "HDART.H"
 #include "PICS.H"
 #include "TRUECOL.H"
 
 #define LEVELS          64
 #define NOTES           (LEVELS*256)
+#define UNSHADED        LEVELS  /* the extra "level" of glowing colors */
 #define ANIMATED_COLORS 224     /* from here on, colors change while running */
 #define BASE_PALETTE    "VIEW00.PAL"
 
 static E_Boolean G_enabled = FALSE ;
 static T_word16 *G_notes = NULL ;
+/* Beside each note, the detail of an enlarged texel: red, green and blue in
+   the low three bytes, as signed values.  Zero means none. */
+static T_word32 *G_details = NULL ;
 static T_word32 G_width = 0, G_height = 0 ; /* of the frame buffer noted */
 static E_Boolean G_haveView = FALSE ;
 
@@ -34,6 +39,9 @@ static E_Boolean G_haveLight = FALSE ;
 /* The color of every note under the current palette. */
 static T_word32 G_colors[NOTES] ;
 static T_byte8 G_colorsPalette[768] ;
+/* What a byte of detail is worth at each level under that palette. */
+static T_sword16 G_adjust[LEVELS+1][3][256] ;
+static T_word32 G_basePaletteSum = 0 ;
 static E_Boolean G_haveColors = FALSE ;
 
 /* Measures the shade table, so the light falls off as it always has. */
@@ -71,8 +79,36 @@ static E_Boolean IMeasureLight(T_void)
         }
     }
 
+    G_basePaletteSum = 0 ;
+    for (c=0; c<3*ANIMATED_COLORS; c++)
+        G_basePaletteSum += p_palette[c] & 63 ;
+
     PictureUnlockAndUnfind(res) ;
     return TRUE ;
+}
+
+/* Detail follows the light, and fades with the picture. */
+static T_void IMakeAdjustments(const T_byte8 *p_palette)
+{
+    T_word32 level, part, value, sum = 0 ;
+    double fade ;
+
+    for (value=0; value<3*ANIMATED_COLORS; value++)
+        sum += p_palette[value] & 63 ;
+    fade = (G_basePaletteSum != 0) ? (double)sum / G_basePaletteSum : 1.0 ;
+    if (fade > 1.0)
+        fade = 1.0 ;
+
+    for (level=0; level<=LEVELS; level++)  {
+        for (part=0; part<3; part++)  {
+            double light = (level == UNSHADED) ?
+                    fade : fade * G_light[level][part] / 65536.0 ;
+
+            for (value=0; value<256; value++)
+                G_adjust[level][part][value] = (T_sword16)
+                        (((value < 128) ? (int)value : (int)value-256) * light) ;
+        }
+    }
 }
 
 static T_void IMakeColors(const T_byte8 *p_palette)
@@ -122,8 +158,15 @@ T_void TrueColorBeginView(
     if (G_notes == NULL)  {
         G_notes = malloc(sizeof(T_word16) *
                 (T_word32)MAX_SCREEN_SIZE_X * MAX_SCREEN_SIZE_Y) ;
-        if (G_notes == NULL)
+        G_details = malloc(sizeof(T_word32) *
+                (T_word32)MAX_SCREEN_SIZE_X * MAX_SCREEN_SIZE_Y) ;
+        if ((G_notes == NULL) || (G_details == NULL))  {
+            free(G_notes) ;
+            free(G_details) ;
+            G_notes = NULL ;
+            G_details = NULL ;
             return ;
+        }
         G_width = 0 ;
     }
     if (!G_haveLight)  {
@@ -143,6 +186,15 @@ T_void TrueColorBeginView(
     offset = (T_word32)(p_view - GrGetFrameBuffer()) ;
     for (y=0; y<height; y++, offset+=G_width)
         memset(G_notes + offset, 0, sizeof(T_word16) * width) ;
+}
+
+static T_word32 IDetail(const T_byte8 *p_detail, T_word32 texel)
+{
+    if (p_detail == NULL)
+        return 0 ;
+    p_detail += 3*texel ;
+    return 0x01000000u | p_detail[0] | ((T_word32)p_detail[1] << 8) |
+            ((T_word32)p_detail[2] << 16) ;
 }
 
 /* Where to note p_pixel, or NULL when it is not on the frame buffer. */
@@ -174,6 +226,8 @@ T_void TrueColorColumn(
            E_Boolean holes)
 {
     T_word16 *p_note = INoteAt(p_pixel, count, SCREEN_SIZE_X) ;
+    const T_byte8 *p_detail ;
+    T_word32 *p_noteDetail ;
     T_word32 row ;
 
     if (p_note == NULL)
@@ -182,11 +236,18 @@ T_void TrueColorColumn(
     if (row > NOTES-256)
         return ;
 
-    for (; count--; p_note+=SCREEN_SIZE_X, offset+=step)  {
-        T_byte8 c = p_texture[(offset >> 16) & mask] ;
+    p_detail = HdArtDetail(p_texture) ;
+    p_noteDetail = G_details + (p_note - G_notes) ;
 
-        if ((!holes) || c)
+    for (; count--; p_note+=SCREEN_SIZE_X, p_noteDetail+=SCREEN_SIZE_X,
+            offset+=step)  {
+        T_word32 texel = (offset >> 16) & mask ;
+        T_byte8 c = p_texture[texel] ;
+
+        if ((!holes) || c)  {
             *p_note = (T_word16)(row + c) ;
+            *p_noteDetail = IDetail(p_detail, texel) ;
+        }
     }
 }
 
@@ -205,6 +266,8 @@ T_void TrueColorRow(
            E_Boolean holes)
 {
     T_word16 *p_note = INoteAt(p_pixel, count, 1) ;
+    const T_byte8 *p_detail ;
+    T_word32 *p_noteDetail ;
     T_word32 row ;
 
     if (p_note == NULL)
@@ -213,12 +276,17 @@ T_void TrueColorRow(
     if (row > NOTES-256)
         return ;
 
-    for (; count--; p_note++, x+=stepX, y+=stepY)  {
-        T_byte8 c = p_texture[(((x >> 16) & maskX) << shift) |
-                ((y >> 16) & maskY)] ;
+    p_detail = HdArtDetail(p_texture) ;
+    p_noteDetail = G_details + (p_note - G_notes) ;
 
-        if ((!holes) || c)
+    for (; count--; p_note++, p_noteDetail++, x+=stepX, y+=stepY)  {
+        T_word32 texel = (((x >> 16) & maskX) << shift) | ((y >> 16) & maskY) ;
+        T_byte8 c = p_texture[texel] ;
+
+        if ((!holes) || c)  {
             *p_note = (T_word16)(row + c) ;
+            *p_noteDetail = IDetail(p_detail, texel) ;
+        }
     }
 }
 
@@ -233,9 +301,35 @@ E_Boolean TrueColorPrepare(
     if ((!G_haveColors) || (memcmp(G_colorsPalette, p_palette, 768) != 0))  {
         memcpy(G_colorsPalette, p_palette, 768) ;
         IMakeColors(p_palette) ;
+        IMakeAdjustments(p_palette) ;
         G_haveColors = TRUE ;
     }
     return TRUE ;
+}
+
+static T_word32 IAdjust(T_word32 color, int shift, T_sword16 amount)
+{
+    int value = (int)((color >> shift) & 255) + amount ;
+
+    if (value < 0)
+        value = 0 ;
+    if (value > 255)
+        value = 255 ;
+    return (T_word32)value << shift ;
+}
+
+static T_word32 IColor(T_word16 note, T_word32 detail)
+{
+    T_word32 color = G_colors[note] ;
+    T_word32 level ;
+
+    if (!detail)
+        return color ;
+    level = G_glows[note & 255] ? UNSHADED : (T_word32)(note >> 8) ;
+    return 0xFF000000u |
+            IAdjust(color, 0, G_adjust[level][0][detail & 255]) |
+            IAdjust(color, 8, G_adjust[level][1][(detail >> 8) & 255]) |
+            IAdjust(color, 16, G_adjust[level][2][(detail >> 16) & 255]) ;
 }
 
 T_void TrueColorLine(
@@ -246,6 +340,7 @@ T_void TrueColorLine(
 {
     const T_byte8 *p_from = p_screen + line*G_width ;
     const T_word16 *p_note = G_notes + line*G_width ;
+    const T_word32 *p_detail = G_details + line*G_width ;
     T_word32 x ;
 
     for (x=0; x<G_width; x++)  {
@@ -253,6 +348,6 @@ T_void TrueColorLine(
         T_byte8 pixel = p_from[x] ;
 
         p_destination[x] = (note && (P_shadeIndex[note] == pixel)) ?
-                G_colors[note] : p_palette32[pixel] ;
+                IColor(note, p_detail[x]) : p_palette32[pixel] ;
     }
 }

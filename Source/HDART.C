@@ -2,8 +2,9 @@
  * File:  HDART.C
  *-------------------------------------------------------------------------*/
 /**
- * Optional enlarged textures; see HDART.H.  The file is loaded whole, the
- * first time it is wanted, outside the game's own memory manager.
+ * Optional enlarged textures; see HDART.H.  The index is read the first
+ * time it is wanted and each texture when first drawn, outside the game's own
+ * memory manager.  They are kept: all of them take about half a gigabyte.
  *
  *<!-----------------------------------------------------------------------*/
 #include <stdint.h>
@@ -15,23 +16,33 @@
 #define HD_FILENAME     "HDART.DAT"
 #define HD_NAME_SIZE    14
 #define HD_HEADER_SIZE  12
-#define HD_RECORD_SIZE  26
+#define HD_RECORD_SIZE  22
+/* Per pixel of the original: both copies in the game's colors, then three
+   bytes of detail for each of their pixels. */
+#define HD_COLOR_BYTES  20
+#define HD_BLOCK_BYTES  80
 #define HD_SLOTS        16384       /* a power of two */
 
 typedef struct {
     char name[HD_NAME_SIZE+1] ;
     T_word16 a, b ;
+    T_word32 offset ;               /* of its block in the file */
+    T_byte8 *p_block ;              /* NULL until drawn */
+    E_Boolean failed ;
     T_hdTexture texture ;
 } T_hdEntry ;
 
 typedef struct {
     const T_void *p_picture ;
-    const T_hdEntry *p_entry ;      /* NULL: this picture has no copies */
+    T_hdEntry *p_entry ;            /* NULL: this picture has no copies */
 } T_hdSlot ;
 
 static E_Boolean G_enabled = FALSE ;
 static E_Boolean G_loaded = FALSE ;
-static T_byte8 *G_data = NULL ;
+static FILE *G_file = NULL ;
+/* The textures in memory, ordered by where their blocks are. */
+static T_hdEntry **G_loadedEntries = NULL ;
+static T_word32 G_numLoaded = 0 ;
 static T_hdEntry *G_entries = NULL ;
 static T_word32 G_numEntries = 0 ;
 /* Which entry belongs to which picture in memory. */
@@ -50,60 +61,98 @@ static T_word32 IRead(const T_byte8 *p, int bytes)
 
 static T_void ILoad(T_void)
 {
-    FILE *fp ;
-    long size ;
+    T_byte8 header[HD_HEADER_SIZE] ;
+    T_byte8 record[HD_RECORD_SIZE] ;
     T_word32 count, i ;
 
     if (G_loaded)
         return ;
     G_loaded = TRUE ;
 
-    fp = fopen(HD_FILENAME, "rb") ;
-    if (fp == NULL)
+    G_file = fopen(HD_FILENAME, "rb") ;
+    if (G_file == NULL)
         return ;
-    fseek(fp, 0, SEEK_END) ;
-    size = ftell(fp) ;
-    fseek(fp, 0, SEEK_SET) ;
-    if (size > HD_HEADER_SIZE)
-        G_data = malloc(size) ;
-    if ((G_data != NULL) && (fread(G_data, 1, size, fp) != (size_t)size))  {
-        free(G_data) ;
-        G_data = NULL ;
-    }
-    fclose(fp) ;
-    if (G_data == NULL)
+    if ((fread(header, 1, sizeof(header), G_file) != sizeof(header)) ||
+            (memcmp(header, "AAHD2", 6) != 0))
         return ;
-
-    count = IRead(G_data+8, 4) ;
-    if ((memcmp(G_data, "AAHD1", 6) != 0) || (count > 0xFFFF) ||
-            (HD_HEADER_SIZE + count*HD_RECORD_SIZE > (T_word32)size))
+    count = IRead(header+8, 4) ;
+    if ((count == 0) || (count > 0xFFFF))
         return ;
     G_entries = calloc(count, sizeof(T_hdEntry)) ;
-    if (G_entries == NULL)
+    G_loadedEntries = calloc(count, sizeof(T_hdEntry *)) ;
+    if ((G_entries == NULL) || (G_loadedEntries == NULL))
         return ;
 
     for (i=0; i<count; i++)  {
-        const T_byte8 *p = G_data + HD_HEADER_SIZE + i*HD_RECORD_SIZE ;
-        T_hdEntry *p_entry = G_entries + G_numEntries ;
-        T_word32 offset2 = IRead(p+18, 4) ;
-        T_word32 offset4 = IRead(p+22, 4) ;
-        T_word32 area ;
+        T_hdEntry *p_entry = G_entries + i ;
 
-        memcpy(p_entry->name, p, HD_NAME_SIZE) ;
-        p_entry->a = (T_word16)IRead(p+14, 2) ;
-        p_entry->b = (T_word16)IRead(p+16, 2) ;
-        area = (T_word32)p_entry->a * p_entry->b ;
-        if ((offset2 + 4*area > (T_word32)size) ||
-                (offset4 + 16*area > (T_word32)size))
-            continue ;
-        p_entry->texture.p_pixels[1] = G_data + offset2 ;
-        p_entry->texture.p_pixels[2] = G_data + offset4 ;
-        G_numEntries++ ;
+        if (fread(record, 1, sizeof(record), G_file) != sizeof(record))
+            return ;
+        memcpy(p_entry->name, record, HD_NAME_SIZE) ;
+        p_entry->a = (T_word16)IRead(record+14, 2) ;
+        p_entry->b = (T_word16)IRead(record+16, 2) ;
+        p_entry->offset = IRead(record+18, 4) ;
     }
+    G_numEntries = count ;
+}
+
+/* Reads a texture's block, if it is not in memory yet. */
+static E_Boolean IFetch(T_hdEntry *p_entry)
+{
+    T_word32 area, size, at ;
+    T_byte8 *p_block ;
+
+    if (p_entry->p_block != NULL)
+        return TRUE ;
+    if (p_entry->failed)
+        return FALSE ;
+
+    area = (T_word32)p_entry->a * p_entry->b ;
+    size = area * HD_BLOCK_BYTES ;
+    p_block = malloc(size) ;
+    if ((p_block == NULL) ||
+            (fseek(G_file, (long)p_entry->offset, SEEK_SET) != 0) ||
+            (fread(p_block, 1, size, G_file) != size))  {
+        free(p_block) ;
+        p_entry->failed = TRUE ;
+        return FALSE ;
+    }
+    p_entry->p_block = p_block ;
+    p_entry->texture.p_pixels[1] = p_block ;
+    p_entry->texture.p_pixels[2] = p_block + 4*area ;
+
+    for (at=G_numLoaded; (at > 0) &&
+            ((uintptr_t)G_loadedEntries[at-1]->p_block > (uintptr_t)p_block);
+            at--)
+        G_loadedEntries[at] = G_loadedEntries[at-1] ;
+    G_loadedEntries[at] = p_entry ;
+    G_numLoaded++ ;
+    return TRUE ;
+}
+
+const T_byte8 *HdArtDetail(const T_byte8 *p_texel)
+{
+    uintptr_t texel = (uintptr_t)p_texel ;
+    T_sword32 low = 0, high = (T_sword32)G_numLoaded - 1 ;
+
+    while (low <= high)  {
+        T_sword32 middle = (low + high) >> 1 ;
+        const T_hdEntry *p_entry = G_loadedEntries[middle] ;
+        uintptr_t start = (uintptr_t)p_entry->p_block ;
+        uintptr_t colors = (uintptr_t)p_entry->a * p_entry->b * HD_COLOR_BYTES ;
+
+        if (texel < start)
+            high = middle - 1 ;
+        else if (texel >= start + colors)
+            low = middle + 1 ;
+        else
+            return p_entry->p_block + colors + 3*(texel - start) ;
+    }
+    return NULL ;
 }
 
 /* The entries are sorted by name. */
-static const T_hdEntry *ISearch(const T_byte8 *p_name)
+static T_hdEntry *ISearch(const T_byte8 *p_name)
 {
     T_sword32 low = 0, high = (T_sword32)G_numEntries - 1 ;
 
@@ -148,7 +197,7 @@ E_Boolean HdArtAvailable(T_void)
 
 T_void HdArtNote(const T_void *p_picture, const T_byte8 *p_name)
 {
-    const T_hdEntry *p_entry ;
+    T_hdEntry *p_entry ;
     T_hdSlot *p_slot ;
 
     ILoad() ;
@@ -183,7 +232,8 @@ const T_hdTexture *HdArtFind(const T_void *p_picture, T_word16 a, T_word16 b)
 
     p_slot = ISlot(p_picture) ;
     if ((p_slot->p_picture == NULL) || (p_slot->p_entry == NULL) ||
-            (p_slot->p_entry->a != a) || (p_slot->p_entry->b != b))
+            (p_slot->p_entry->a != a) || (p_slot->p_entry->b != b) ||
+            (!IFetch(p_slot->p_entry)))
         return NULL ;
     return &p_slot->p_entry->texture ;
 }

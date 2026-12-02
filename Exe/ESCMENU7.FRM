@@ -136,7 +136,7 @@ NO
 
 # ------------------- True color light ---------------------
 5,102,14,138,266,145,0,0,0,2,0,0,0,0,FontTiny
-^007Millions of Colors (light)
+^007Millions of Colors
 ENDOFTEXT
 
 4,7013,268,138,31,0,0

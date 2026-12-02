@@ -8,10 +8,12 @@ is only read.
 Real-ESRGAN: https://github.com/xinntao/Real-ESRGAN/releases (the
 "realesrgan-ncnn-vulkan" package).  ffmpeg must be on the PATH.
 
-File layout, little endian: "AAHD1\\0\\0\\0", u32 count, then per texture
-(sorted by name) char name[14], u16 a, u16 b, u32 offset2, u32 offset4; then
-the pixels.  a and b are the two sizes in the picture's header; pixels are
-stored like the original ones, b runs of a bytes, 2 and 4 times larger.
+File layout, little endian: "AAHD2\\0\\0\\0", u32 count, then per texture
+(sorted by name) char name[14], u16 a, u16 b, u32 offset; then one block per
+texture.  a and b are the two sizes in the picture's header.  Pixels are
+stored like the original ones, b runs of a bytes, 2 and 4 times larger: first
+both sizes in the game's colors, then both again as three signed bytes per
+pixel, what to add to that color to get the true one.
 """
 import os
 import shutil
@@ -136,47 +138,54 @@ def main():
                         '-m', os.path.join(os.path.dirname(esrgan), 'models')], check=True, capture_output=True)
 
         print('Converting to the colors of the game...', flush=True)
-        blocks = []
-        for number, (name, a, b, pixels) in enumerate(textures):
-            width, height = b, a
-            big = read_rgb(os.path.join(result, '%04d.png' % number))
-            stride = (width + 2 * PAD) * 4 * 3
-            sizes = []
-            for factor in (2, 4):
-                step = 4 // factor
-                W, H = width * factor, height * factor
-                out = bytearray(a * b * factor * factor)
-                for x in range(W):
-                    for y in range(H):
-                        old = pixels[(x // factor) * a + (y // factor)]
-                        if old == 0 or old >= FIXED_COLORS:
-                            # holes and animated colors stay as they were
-                            out[x * H + y] = old
-                            continue
-                        r = g = bl = 0
-                        for dy in range(step):
-                            at = (PAD * 4 + y * step + dy) * stride + (PAD * 4 + x * step) * 3
-                            for dx in range(step):
-                                r += big[at + dx * 3]
-                                g += big[at + dx * 3 + 1]
-                                bl += big[at + dx * 3 + 2]
-                        n = step * step
-                        mixed = (int(AI_SHARE * v / n + (1 - AI_SHARE) * palette[old][c] + 0.5)
-                                 for c, v in enumerate((r, g, bl)))
-                        out[x * H + y] = nearest(*mixed)
-                sizes.append(bytes(out))
-            blocks.append(sizes)
-            if number % 40 == 39:
-                print(' ', number + 1, flush=True)
-
-        at = 12 + 26 * len(textures)
-        index, body = bytearray(), bytearray()
-        for (name, a, b, _), (two, four) in zip(textures, blocks):
-            index += struct.pack('<14sHHII', name.encode('latin-1'), a, b, at, at + len(two))
-            body += two + four
-            at += len(two) + len(four)
-        with open(OUTPUT, 'wb') as f:
-            f.write(b'AAHD1\0\0\0' + struct.pack('<I', len(textures)) + index + body)
+        with open(OUTPUT + '.new', 'wb') as f:
+            at = 12 + 22 * len(textures)
+            f.write(b'AAHD2\0\0\0' + struct.pack('<I', len(textures)))
+            for name, a, b, _ in textures:
+                f.write(struct.pack('<14sHHI', name.encode('latin-1'), a, b, at))
+                at += 80 * a * b
+            for number, (name, a, b, pixels) in enumerate(textures):
+                width, height = b, a
+                big = read_rgb(os.path.join(result, '%04d.png' % number))
+                stride = (width + 2 * PAD) * 4 * 3
+                colors, details = [], []
+                for factor in (2, 4):
+                    step = 4 // factor
+                    n = step * step
+                    W, H = width * factor, height * factor
+                    out = bytearray(W * H)
+                    detail = bytearray(W * H * 3)
+                    for x in range(W):
+                        for y in range(H):
+                            old = pixels[(x // factor) * a + (y // factor)]
+                            if old == 0 or old >= FIXED_COLORS:
+                                # holes and animated colors stay as they were
+                                out[x * H + y] = old
+                                continue
+                            r = g = bl = 0
+                            for dy in range(step):
+                                p = (PAD * 4 + y * step + dy) * stride + (PAD * 4 + x * step) * 3
+                                for dx in range(step):
+                                    r += big[p + dx * 3]
+                                    g += big[p + dx * 3 + 1]
+                                    bl += big[p + dx * 3 + 2]
+                            base = palette[old]
+                            mixed = (int(AI_SHARE * r / n + (1 - AI_SHARE) * base[0] + 0.5),
+                                     int(AI_SHARE * g / n + (1 - AI_SHARE) * base[1] + 0.5),
+                                     int(AI_SHARE * bl / n + (1 - AI_SHARE) * base[2] + 0.5))
+                            found = nearest(*mixed)
+                            out[x * H + y] = found
+                            q = palette[found]
+                            d = (x * H + y) * 3
+                            for c in range(3):
+                                detail[d + c] = max(-128, min(127, mixed[c] - q[c])) & 255
+                    colors.append(bytes(out))
+                    details.append(bytes(detail))
+                for part in colors + details:
+                    f.write(part)
+                if number % 40 == 39:
+                    print(' ', number + 1, flush=True)
+        os.replace(OUTPUT + '.new', OUTPUT)
         print('Wrote', OUTPUT, os.path.getsize(OUTPUT), 'bytes')
     finally:
         shutil.rmtree(work, ignore_errors=True)
