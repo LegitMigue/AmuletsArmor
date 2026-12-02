@@ -3,7 +3,7 @@
  *-------------------------------------------------------------------------*/
 /**
  * Optional enlarged copies of the wall, floor and ceiling textures and of
- * the object and creature pictures, read from HDART.DAT (built by
+ * the object, creature and weapon pictures, read from HDART.DAT (built by
  * tools/hd_textures.py).  The game keeps using the original pictures for
  * everything; only the drawing looks here.  Each picture is read the first
  * time it is drawn.
@@ -43,6 +43,13 @@ T_void HdArtNote(const T_void *p_picture, const T_byte8 *p_name) ;
 /* The enlarged copies of a picture whose header says sizes a and b, or NULL
    if there are none or they are turned off. */
 const T_hdTexture *HdArtFind(const T_void *p_picture, T_word16 a, T_word16 b) ;
+
+/* The enlarged copies of a weapon picture, which carries no sizes of its own:
+   they are given back.  NULL as above. */
+const T_hdTexture *HdArtFindOverlay(
+        const T_void *p_picture,
+        T_word16 *p_height,
+        T_word16 *p_width) ;
 
 /* For a texel of an enlarged copy, what to add to its color to get the true
    one: three signed bytes (red, green, blue) per texel from there on.  NULL

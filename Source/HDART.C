@@ -14,9 +14,9 @@
 #include "HDART.H"
 
 #define HD_FILENAME     "HDART.DAT"
-#define HD_NAME_SIZE    20
+#define HD_NAME_SIZE    32
 #define HD_HEADER_SIZE  12
-#define HD_RECORD_SIZE  36
+#define HD_RECORD_SIZE  48
 #define HD_SLOTS        65536       /* a power of two */
 
 typedef struct {
@@ -71,7 +71,7 @@ static T_void ILoad(T_void)
     if (G_file == NULL)
         return ;
     if ((fread(header, 1, sizeof(header), G_file) != sizeof(header)) ||
-            (memcmp(header, "AAHD3", 6) != 0))
+            (memcmp(header, "AAHD4", 6) != 0))
         return ;
     count = IRead(header+8, 4) ;
     if ((count == 0) || (count > 0xFFFF))
@@ -87,11 +87,11 @@ static T_void ILoad(T_void)
         if (fread(record, 1, sizeof(record), G_file) != sizeof(record))
             return ;
         memcpy(p_entry->name, record, HD_NAME_SIZE) ;
-        p_entry->a = (T_word16)IRead(record+20, 2) ;
-        p_entry->b = (T_word16)IRead(record+22, 2) ;
-        p_entry->offset = IRead(record+24, 4) ;
-        p_entry->tableSize = IRead(record+28, 4) ;
-        p_entry->colorSize = IRead(record+32, 4) ;
+        p_entry->a = (T_word16)IRead(record+32, 2) ;
+        p_entry->b = (T_word16)IRead(record+34, 2) ;
+        p_entry->offset = IRead(record+36, 4) ;
+        p_entry->tableSize = IRead(record+40, 4) ;
+        p_entry->colorSize = IRead(record+44, 4) ;
     }
     G_numEntries = count ;
 }
@@ -242,6 +242,25 @@ const T_hdTexture *HdArtFind(const T_void *p_picture, T_word16 a, T_word16 b)
             (p_slot->p_entry->a != a) || (p_slot->p_entry->b != b) ||
             (!IFetch(p_slot->p_entry)))
         return NULL ;
+    return &p_slot->p_entry->texture ;
+}
+
+const T_hdTexture *HdArtFindOverlay(
+        const T_void *p_picture,
+        T_word16 *p_height,
+        T_word16 *p_width)
+{
+    const T_hdSlot *p_slot ;
+
+    if ((!G_enabled) || (G_numEntries == 0) || (p_picture == NULL))
+        return NULL ;
+
+    p_slot = ISlot(p_picture) ;
+    if ((p_slot->p_picture == NULL) || (p_slot->p_entry == NULL) ||
+            (p_slot->p_entry->tableSize == 0) || (!IFetch(p_slot->p_entry)))
+        return NULL ;
+    *p_height = p_slot->p_entry->a ;
+    *p_width = p_slot->p_entry->b ;
     return &p_slot->p_entry->texture ;
 }
 

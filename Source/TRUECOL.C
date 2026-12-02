@@ -215,6 +215,19 @@ static T_word16 *INoteAt(const T_byte8 *p_pixel, T_word32 count, T_word32 step)
     return G_notes + offset ;
 }
 
+T_void TrueColorPixel(
+           const T_byte8 *p_pixel,
+           T_byte8 color,
+           const T_byte8 *p_detail)
+{
+    T_word16 *p_note = INoteAt(p_pixel, 1, 1) ;
+
+    if (p_note == NULL)
+        return ;
+    *p_note = (T_word16)(NOTES + color) ;
+    G_details[p_note - G_notes] = IDetail(p_detail, 0) ;
+}
+
 T_void TrueColorColumn(
            const T_byte8 *p_shade,
            T_word32 count,
@@ -318,18 +331,20 @@ static T_word32 IAdjust(T_word32 color, int shift, T_sword16 amount)
     return (T_word32)value << shift ;
 }
 
-static T_word32 IColor(T_word16 note, T_word32 detail)
+static T_word32 IDetailed(T_word32 color, T_word32 detail, T_word32 level)
 {
-    T_word32 color = G_colors[note] ;
-    T_word32 level ;
-
     if (!detail)
         return color ;
-    level = G_glows[note & 255] ? UNSHADED : (T_word32)(note >> 8) ;
     return 0xFF000000u |
             IAdjust(color, 0, G_adjust[level][0][detail & 255]) |
             IAdjust(color, 8, G_adjust[level][1][(detail >> 8) & 255]) |
             IAdjust(color, 16, G_adjust[level][2][(detail >> 16) & 255]) ;
+}
+
+static T_word32 IColor(T_word16 note, T_word32 detail)
+{
+    return IDetailed(G_colors[note], detail,
+            G_glows[note & 255] ? UNSHADED : (T_word32)(note >> 8)) ;
 }
 
 T_void TrueColorLine(
@@ -347,7 +362,12 @@ T_void TrueColorLine(
         T_word16 note = p_note[x] ;
         T_byte8 pixel = p_from[x] ;
 
-        p_destination[x] = (note && (P_shadeIndex[note] == pixel)) ?
-                IColor(note, p_detail[x]) : p_palette32[pixel] ;
+        if (note >= NOTES)
+            p_destination[x] = (pixel == (T_byte8)(note-NOTES)) ?
+                    IDetailed(p_palette32[pixel], p_detail[x], UNSHADED) :
+                    p_palette32[pixel] ;
+        else
+            p_destination[x] = (note && (P_shadeIndex[note] == pixel)) ?
+                    IColor(note, p_detail[x]) : p_palette32[pixel] ;
     }
 }

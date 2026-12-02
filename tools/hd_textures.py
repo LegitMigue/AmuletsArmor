@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Builds Exe/HDART.DAT: the walls, floors, ceilings, objects and creatures
-of PICS.RES enlarged with Real-ESRGAN.  The original data is only read.
+"""Builds Exe/HDART.DAT: the walls, floors, ceilings, objects, creatures and
+weapons in hand of PICS.RES enlarged with Real-ESRGAN.  The original data is only read.
 
     python tools/hd_textures.py path/to/realesrgan-ncnn-vulkan.exe
 
@@ -8,8 +8,8 @@ Real-ESRGAN: https://github.com/xinntao/Real-ESRGAN/releases (the
 "realesrgan-ncnn-vulkan" package).  ffmpeg must be on the PATH.  It takes a
 good while: there are some eleven thousand pictures.
 
-File layout, little endian: "AAHD3\\0\\0\\0", u32 count, then per picture
-(sorted by name) char name[20], u16 a, u16 b (the sizes in the picture's
+File layout, little endian: "AAHD4\\0\\0\\0", u32 count, then per picture
+(sorted by name) char name[32], u16 a, u16 b (the sizes in the picture's
 header), u32 offset, u32 table size, u32 color size; then one block per
 picture: the column table, the pixels in the game's colors, and three signed
 bytes per pixel, what to add to that color to get the true one.  Pixels of
@@ -19,7 +19,8 @@ In every header a is the height and b the width.  Textures have no column
 table; they are stored like the originals, b columns of a bytes.  Objects
 have, for each column of both sizes, u16
 first row, u16 last row (0xFFFF 0 if empty) and u32 position of the first
-row among the pixels.
+row among the pixels.  Weapons are stored like objects; their sizes reach
+from the picture's origin to its farthest pixel.
 """
 import os
 import shutil
@@ -37,7 +38,7 @@ PHOTO = 'realesrgan-x4plus'             # creatures and people
 AI_SHARE = 0.7      # the rest is the original, to keep some of its grain
 PAD = 8             # context around each picture
 FIXED_COLORS = 224  # from here on the game changes the colors while running
-RECORD = 36
+RECORD = 48
 
 
 def is_creature(number):
@@ -104,6 +105,31 @@ def object_pixels(data, offset, size):
         for y in range(start, end + 1):
             pixels[y * width + x] = data[offset + at + y - start]
     return (width, height, bytes(pixels)) if any(pixels) else None
+
+
+def overlay_pixels(data, offset, size):
+    """Width, height and pixels, row by row, of a weapon in hand: a list of
+    runs, u16 with the top bit set for the row, else the column followed by
+    u16 length and the pixels; 0xFFFF ends it."""
+    runs, at, y = [], offset, 0
+    while True:
+        entry, = struct.unpack_from('<H', data, at)
+        at += 2
+        if entry == 0xFFFF:
+            break
+        if entry & 0x8000:
+            y = entry & 0x7FFF
+        else:
+            length, = struct.unpack_from('<H', data, at)
+            runs.append((entry, y, data[at + 2:at + 2 + length]))
+            at += 2 + length
+        assert at < offset + size
+    width = max(x + len(run) for x, _, run in runs)
+    height = max(y for _, y, _ in runs) + 1
+    pixels = bytearray(width * height)
+    for x, y, run in runs:
+        pixels[y * width + x:y * width + x + len(run)] = run
+    return width, height, bytes(pixels)
 
 
 def fill_holes(width, height, pixels):
@@ -287,6 +313,9 @@ def find_pictures(data, entries):
                 # stored sideways: b columns of a pixels
                 upright = bytes(pixels[x * a + y] for y in range(a) for x in range(b))
                 found.append(Picture(name, a, b, b, a, upright, True, DRAWING))
+        elif name.startswith('WEAPONS/') and not name.endswith('/Info'):
+            width, height, upright = overlay_pixels(data, offset, size)
+            found.append(Picture(name, height, width, width, height, upright, False, DRAWING))
         elif name.startswith('OBJS/') and not name.endswith('/Info'):
             decoded = object_pixels(data, offset, size)
             if decoded:
@@ -332,14 +361,14 @@ def main():
                 big = read_rgb(os.path.join(work, 'out', picture.model, '%05d.png' % number))
                 table, pixels, details = picture.block(big, colors)
                 f.write(table + pixels + details)
-                records += struct.pack('<20sHHIII', picture.name.encode('latin-1'), picture.a, picture.b,
+                records += struct.pack('<32sHHIII', picture.name.encode('latin-1'), picture.a, picture.b,
                                        at, len(table), len(pixels))
                 at += len(table) + len(pixels) + len(details)
                 if number % 500 == 499:
                     print(' ', number + 1, flush=True)
             assert at < 2 ** 31
             f.seek(0)
-            f.write(b'AAHD3\0\0\0' + struct.pack('<I', len(pictures)) + records)
+            f.write(b'AAHD4\0\0\0' + struct.pack('<I', len(pictures)) + records)
         os.replace(OUTPUT + '.new', OUTPUT)
         print('Wrote', OUTPUT, os.path.getsize(OUTPUT), 'bytes')
     finally:

@@ -17,6 +17,8 @@
 #include "PICS.H"
 #include "TICKER.H"
 #include "GRAPHICS.H"
+#include "HDART.H"
+#include "TRUECOL.H"
 
 #define MAX_IMAGES 32
 #define MAX_LAYERS 3
@@ -360,6 +362,8 @@ static T_void ILockAnimation(T_byte8 *prefix)
                 PictureLockData(
                     filename,
                     &G_imageResources[i]) ;
+            if (G_images[i])
+                HdArtNote(G_images[i], (T_byte8 *)filename) ;
 //printf("    %p %p\n", G_images[i], G_imageResources[i]) ;
         }
     }
@@ -440,6 +444,119 @@ static T_sword32 IOverlayScale(T_sword32 offset, T_sword32 pivot)
     return pivot * G_uiScale + quotient ;
 }
 
+/* Rounds down, also below zero. */
+static T_sword32 IFloorDivide(T_sword32 value, T_sword32 divider)
+{
+    T_sword32 quotient = value / divider ;
+
+    if ((value < 0) && (quotient * divider != value))
+        quotient-- ;
+    return quotient ;
+}
+
+/* Draws a layer from the enlarged copy of its picture, if there is one worth
+   using; says whether it did.  clip... are physical pixels, end excluded. */
+static E_Boolean IDrawLargerLayer(
+                     const T_byte8 *p_data,
+                     const T_animationFrame *p_frame,
+                     T_sword32 pivotX,
+                     T_sword32 pivotY,
+                     T_sword32 clipLeft,
+                     T_sword32 clipTop,
+                     T_sword32 clipRight,
+                     T_sword32 clipBottom)
+{
+    static struct {
+        const T_byte8 *p_colors ;       /* of its first row */
+        const T_byte8 *p_detail ;
+        T_sword32 first, last ;
+    } columns[MAX_SCREEN_SIZE_X] ;
+    static T_byte8 line[MAX_SCREEN_SIZE_X] ;
+    const T_hdTexture *p_hd ;
+    T_word16 height, width, level ;
+    T_sword32 scale = (T_sword32)G_uiScale * (OVERLAY_VIEW_WIDTH + 2*G_uiMarginX) ;
+    T_sword32 left, right, top, bottom, x, y, u, v, run ;
+    T_byte8 *p_row ;
+
+    level = HdArtLevel((65536 * OVERLAY_VIEW_WIDTH) / scale) ;
+    if (level == 0)
+        return FALSE ;
+    p_hd = HdArtFindOverlay(p_data, &height, &width) ;
+    if (p_hd == NULL)
+        return FALSE ;
+
+    left = IOverlayScale(p_frame->xOffset - OVERLAY_VIEW_WIDTH/2, pivotX) ;
+    right = IOverlayScale(p_frame->xOffset + width - OVERLAY_VIEW_WIDTH/2, pivotX) ;
+    top = IOverlayScale(p_frame->yOffset - OVERLAY_VIEW_HEIGHT, pivotY) ;
+    bottom = IOverlayScale(p_frame->yOffset + height - OVERLAY_VIEW_HEIGHT, pivotY) ;
+    if (left < clipLeft)
+        left = clipLeft ;
+    if (right > clipRight)
+        right = clipRight ;
+    if (top < clipTop)
+        top = clipTop ;
+    if (bottom > clipBottom)
+        bottom = clipBottom ;
+    if (right - left > MAX_SCREEN_SIZE_X)
+        right = left + MAX_SCREEN_SIZE_X ;
+
+    /* Which column of the copy each column of the screen shows. */
+    for (x=left; x<right; x++)  {
+        u = IFloorDivide(
+                (2*x + 1 - 2*pivotX*G_uiScale) * (OVERLAY_VIEW_WIDTH << level),
+                2*scale) +
+                ((OVERLAY_VIEW_WIDTH/2 - p_frame->xOffset) << level) ;
+        columns[x-left].first = 0 ;
+        columns[x-left].last = -1 ;
+        if ((u >= 0) && (u < (T_sword32)(width << level)))  {
+            const T_hdColumn *p_column = p_hd->p_columns[level] + u ;
+
+            if (p_column->first != HD_EMPTY)  {
+                columns[x-left].first = p_column->first ;
+                columns[x-left].last = p_column->last ;
+                columns[x-left].p_colors =
+                        p_hd->p_pixels[level] + p_column->position ;
+                columns[x-left].p_detail =
+                        HdArtDetail(columns[x-left].p_colors) ;
+            }
+        }
+    }
+
+    for (y=top; y<bottom; y++)  {
+        v = IFloorDivide(
+                (2*y + 1 - 2*pivotY*G_uiScale) * (OVERLAY_VIEW_WIDTH << level),
+                2*scale) +
+                ((OVERLAY_VIEW_HEIGHT - p_frame->yOffset) << level) ;
+        p_row = (T_byte8 *)GrScreenGet() + y*SCREEN_SIZE_X ;
+        run = 0 ;
+        /* One column past the end, to finish the last run. */
+        for (x=left; x<=right; x++)  {
+            T_byte8 color = 0 ;
+            T_sword32 at = 0 ;
+
+            if ((x < right) && (v >= columns[x-left].first) &&
+                    (v <= columns[x-left].last))  {
+                at = v - columns[x-left].first ;
+                color = columns[x-left].p_colors[at] ;
+            }
+            if (color)  {
+                line[run++] = color ;
+                if (!G_translucencyMode)
+                    TrueColorPixel(p_row + x, color,
+                            columns[x-left].p_detail ?
+                                    columns[x-left].p_detail + 3*at : NULL) ;
+            } else if (run)  {
+                if (G_translucencyMode)
+                    DrawTranslucentAsm(line, p_row + x - run, run) ;
+                else
+                    memcpy(p_row + x - run, line, run) ;
+                run = 0 ;
+            }
+        }
+    }
+    return TRUE ;
+}
+
 static T_void IDrawLayer(
                   T_word16 left,
                   T_word16 top,
@@ -469,7 +586,8 @@ static T_void IDrawLayer(
 
         p_screen = (T_byte8 *)GrScreenGet() ;
 
-        if (p_data)  {
+        if (p_data && !IDrawLargerLayer(p_data, p_frame, pivotX, pivotY,
+                clipLeft, clipTop, clipRight, clipBottom))  {
             entry = *((T_word16 *)p_data) ;
             p_data += 2 ;
             while (entry != 0xFFFF)  {

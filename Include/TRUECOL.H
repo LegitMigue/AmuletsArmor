@@ -54,6 +54,13 @@ T_void TrueColorRow(
            T_word16 shift,
            E_Boolean holes) ;
 
+/* Notes one pixel shown unshaded in the given color, with the detail of an
+   enlarged texel (see HdArtDetail; may be NULL). */
+T_void TrueColorPixel(
+           const T_byte8 *p_pixel,
+           T_byte8 color,
+           const T_byte8 *p_detail) ;
+
 /* Called by the platform layer to show a frame.  TrueColorPrepare takes
    the current palette (256 times 6 bit red, green, blue) and says whether
    there is anything to light; then each line is converted to 32 bit pixels
