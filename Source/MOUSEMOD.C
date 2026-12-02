@@ -78,6 +78,24 @@ static T_buttonClick IMouseGetButtonStatus(T_void) ;
 
 static T_void IMouseGetMousePosition(T_word16 *xPos, T_word16 *yPos) ;
 
+#ifdef AA_SDL3
+/* In the SDL3 platform layer (direct.cpp). */
+extern void OutsideMouseDriverSetRelative(int on) ;
+extern void OutsideMouseDriverGetRelative(T_sword16 *deltaX, T_sword16 *deltaY) ;
+
+static T_sword16 IScaleRelative(T_sword16 delta, T_word16 sensitivity)
+{
+    T_sword32 scaled = (T_sword32)delta * sensitivity ;
+
+    /* A fast flick must not wrap around to the other direction. */
+    if (scaled > 32767)
+        scaled = 32767 ;
+    if (scaled < -32767)
+        scaled = -32767 ;
+    return (T_sword16)scaled ;
+}
+#endif
+
 static T_screen G_mouseScreen ;
 
 T_void IMouseTransfer(T_word16 x, T_word16 y, T_screen from, T_screen to) ;
@@ -1177,7 +1195,9 @@ T_void MouseRelativeModeOn(T_void)
         // Remember where the mouse is located (we'll return there when we exit)
         IMouseGetMousePosition(&G_mousePreRelativeX, &G_mousePreRelativeY);
 
-#ifdef TARGET_UNIX
+#if defined(AA_SDL3)
+        OutsideMouseDriverSetRelative(1);
+#elif defined(TARGET_UNIX)
         /* On Unix/SDL2 we use SDL_GetRelativeMouseState instead of warp+poll.
          * Drain any accumulated deltas so the first read returns zero.
          * Grab the mouse to confine the OS cursor to the window. */
@@ -1205,11 +1225,14 @@ T_void MouseRelativeModeOff(T_void)
 #ifdef TARGET_UNIX
         SDL_WM_GrabInput(SDL_GRAB_OFF);
 #endif
-        // Restore the original mouse location
-        MouseMoveTo(G_mousePreRelativeX, G_mousePreRelativeY);
-
         // End relative mouse movement
         G_relativeMode = FALSE;
+#ifdef AA_SDL3
+        OutsideMouseDriverSetRelative(0);
+#endif
+
+        // Restore the original mouse location
+        MouseMoveTo(G_mousePreRelativeX, G_mousePreRelativeY);
     }
 
     DebugEnd();
@@ -1236,7 +1259,14 @@ T_void MouseRelativeRead(T_sword16 *aDeltaX, T_sword16 *aDeltaY)
     DebugRoutine("MouseRelativeRead");
 
     if (G_relativeMode) {
-#ifdef TARGET_UNIX
+#if defined(AA_SDL3)
+        T_sword16 moveX, moveY;
+
+        OutsideMouseDriverGetRelative(&moveX, &moveY);
+        *aDeltaX = IScaleRelative(moveX, G_relativeSensitivity);
+        *aDeltaY = IScaleRelative(moveY, G_relativeSensitivity);
+        G_relativeModeFirstIsZero = FALSE;
+#elif defined(TARGET_UNIX)
         /* SDL_WarpMouse + SDL_GetMouseState is unreliable in SDL2/sdl12-compat:
          * SDL2 suppresses warp-generated motion events so SDL_GetMouseState never
          * reflects the warped center, producing huge persistent deltas.

@@ -60,6 +60,38 @@ void OutsideMouseDriverSet(T_word16 xPos, T_word16 yPos)
     DirectMouseSet((T_sword16)xPos, yPos);
 }
 
+/* Window pixels moved in mouselook that have not been reported yet. */
+static float G_relativeX = 0 ;
+static float G_relativeY = 0 ;
+
+/* Mouselook: SDL's relative mode hides and holds the system pointer and
+   reports how far the mouse moves. */
+void OutsideMouseDriverSetRelative(int on)
+{
+    SDL_SetWindowRelativeMouseMode(G_sdlWindow, on ? true : false) ;
+    SDL_GetRelativeMouseState(NULL, NULL) ;
+    G_relativeX = 0 ;
+    G_relativeY = 0 ;
+}
+
+/* Movement since the last call, in units of two window pixels (one 320x200
+   pixel at the default window size).  Fractions are kept for later, so slow
+   movements are not lost. */
+void OutsideMouseDriverGetRelative(T_sword16 *deltaX, T_sword16 *deltaY)
+{
+    float x = 0 ;
+    float y = 0 ;
+
+    SDL_GetRelativeMouseState(&x, &y) ;
+    G_relativeX += x / 2.0f ;
+    G_relativeY += y / 2.0f ;
+
+    *deltaX = (T_sword16)G_relativeX ;
+    *deltaY = (T_sword16)G_relativeY ;
+    G_relativeX -= *deltaX ;
+    G_relativeY -= *deltaY ;
+}
+
 T_void DirectMouseSetButton(T_buttonClick click)
 {
     G_mouseButton = click ;
