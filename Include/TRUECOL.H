@@ -1,0 +1,72 @@
+/*-------------------------------------------------------------------------*
+ * File:  TRUECOL.H
+ *-------------------------------------------------------------------------*/
+/**
+ * Optional true color light for the 3D view.
+ *
+ * The game draws in 256 colors as always.  Beside that, the wall, floor
+ * and ceiling drawing notes which texel and light level went into each
+ * pixel.  When the picture is shown, a pixel that still holds what was
+ * noted is lit in true color; anything drawn over it (objects, the weapon,
+ * menus, text) no longer matches and is shown as it is.
+ *
+ *<!-----------------------------------------------------------------------*/
+#ifndef _TRUECOL_H_
+#define _TRUECOL_H_
+
+#include "GENERAL.H"
+
+T_void TrueColorSetEnabled(E_Boolean enabled) ;
+
+/* Forgets the notes for the 3D view, which is about to be drawn again.
+   p_view is its top left pixel in the frame buffer. */
+T_void TrueColorBeginView(
+           const T_byte8 *p_view,
+           T_word16 width,
+           T_word16 height) ;
+
+/* Notes a column just drawn: count pixels from p_pixel downward, taking
+   texels p_texture[(offset>>16)&mask] lit through the shade table row
+   p_shade.  With holes, texel 0 was not drawn. */
+T_void TrueColorColumn(
+           const T_byte8 *p_shade,
+           T_word32 count,
+           T_word32 offset,
+           T_word32 step,
+           const T_byte8 *p_pixel,
+           const T_byte8 *p_texture,
+           T_word32 mask,
+           E_Boolean holes) ;
+
+/* The same for a row of floor or ceiling, with texels
+   p_texture[(((x>>16)&maskX)<<shift) | ((y>>16)&maskY)]. */
+T_void TrueColorRow(
+           const T_byte8 *p_shade,
+           T_word32 count,
+           T_word32 x,
+           T_word32 y,
+           T_word32 stepX,
+           T_word32 stepY,
+           const T_byte8 *p_pixel,
+           const T_byte8 *p_texture,
+           T_word32 maskX,
+           T_word32 maskY,
+           T_word16 shift,
+           E_Boolean holes) ;
+
+/* Called by the platform layer to show a frame.  TrueColorPrepare takes
+   the current palette (256 times 6 bit red, green, blue) and says whether
+   there is anything to light; then each line is converted to 32 bit pixels
+   with red in the lowest byte.  p_palette32 holds the plain palette in
+   that form. */
+E_Boolean TrueColorPrepare(
+              const T_byte8 *p_screen,
+              const T_byte8 *p_palette) ;
+
+T_void TrueColorLine(
+           T_word32 *p_destination,
+           const T_byte8 *p_screen,
+           T_word32 line,
+           const T_word32 *p_palette32) ;
+
+#endif

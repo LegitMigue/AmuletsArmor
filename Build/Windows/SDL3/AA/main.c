@@ -18,6 +18,7 @@
 #include "direct.h"
 #include "DITALK.H"
 #include "GRAPHICS.H"
+#include "TRUECOL.H"
 
 extern T_word16 BannerGetMouseMargin(T_void);
 extern T_void ViewResize(T_void);
@@ -316,6 +317,7 @@ void WindowsUpdate(char *p_screen, unsigned char *palette)
     void *pixels;
     int pitch;
     unsigned char *src = (unsigned char *)p_screen;
+    const unsigned char *p_colors = palette;    /* the loop below moves it */
     int x, y;
     int i;
     T_word32 tick;
@@ -340,11 +342,17 @@ void WindowsUpdate(char *p_screen, unsigned char *palette)
     }
 
     if (SDL_LockTexture(G_sdlTexture, NULL, &pixels, &pitch)) {
+        int lit = TrueColorPrepare((const T_byte8 *)src, (const T_byte8 *)p_colors);
         for (y = 0; y < SCREEN_SIZE_Y; y++) {
             Uint32 *dstLine = (Uint32 *)((unsigned char *)pixels + y * pitch);
             const unsigned char *srcLine = src + y * SCREEN_SIZE_X;
-            for (x = 0; x < SCREEN_SIZE_X; x++)
-                dstLine[x] = G_palette32[srcLine[x]];
+            if (lit) {
+                TrueColorLine((T_word32 *)dstLine, (const T_byte8 *)src, y,
+                              (const T_word32 *)G_palette32);
+            } else {
+                for (x = 0; x < SCREEN_SIZE_X; x++)
+                    dstLine[x] = G_palette32[srcLine[x]];
+            }
         }
         SDL_UnlockTexture(G_sdlTexture);
     }

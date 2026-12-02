@@ -134,8 +134,18 @@ UI/3DUI/KEYBUT
 FontTiny
 NO
 
+# ------------------- True color light ---------------------
+5,102,14,138,266,145,0,0,0,2,0,0,0,0,FontTiny
+^007Millions of Colors (light)
+ENDOFTEXT
+
+4,7013,268,138,31,0,0
+UI/3DUI/KEYBUT
+FontTiny
+NO
+
 # ------------------- Done ---------------------
-4,300,14,139,31,0,0
+4,300,268,11,31,0,0
 UI/3DUI/KEYBUT
 FontTiny
 Done

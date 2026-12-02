@@ -15,6 +15,7 @@
 #define M_PI        3.14159265358979323846
 #include "3D_IO.H"
 #include "HDART.H"
+#include "TRUECOL.H"
 #include "3D_TRIG.H"
 #include "GRAPHICS.H"
 #include "OBJECT.H"
@@ -1600,6 +1601,8 @@ INDICATOR_LIGHT(114, INDICATOR_GREEN) ;
         INDICATOR_LIGHT(118, INDICATOR_RED) ;
 
         INDICATOR_LIGHT(122, INDICATOR_GREEN) ;
+        TrueColorBeginView(P_doubleBuffer, VIEW3D_WIDTH, VIEW3D_HEIGHT) ;
+
         /* Compute all the visible walls and floors starting at the root node. */
         IDrawNode(G_3dRootBSPNode) ;
         INDICATOR_LIGHT(122, INDICATOR_RED) ;
@@ -3835,6 +3838,16 @@ static T_void IDrawTallColumn(
     }
 }
 
+/* How many bits the position along a row of a texture takes. */
+static T_word16 IRowShift(T_word32 sizeY)
+{
+    T_word16 shift = 0 ;
+
+    while ((1u << shift) < sizeY)
+        shift++ ;
+    return shift ;
+}
+
 static T_void IDrawWideRow(
                   T_byte8 *p_shade,
                   T_word32 count,
@@ -3961,6 +3974,9 @@ T_void IDrawTextureColumnNew(
                 p_pixel) ;
             break ;
     }
+
+    TrueColorColumn(p_shade, numPixels, textureOffset, textureStep, p_pixel,
+            G_CurrentTexturePos, (1u << shift) - 1, FALSE) ;
 }
 
 /*-------------------------------------------------------------------------*
@@ -5163,6 +5179,9 @@ DebugCheck(start < SCREEN_SIZE_X) ;
                         break ;
                 }
                 }
+                TrueColorRow(p_shade, end-start, x, y, dx, dy, p_pixel,
+                        G_CurrentTexturePos, sizeX-1, sizeY-1,
+                        IRowShift(sizeY), FALSE) ;
             } else {
                 /* Draw sky segment. */
                 if (G_backdrop)  {
@@ -5318,6 +5337,9 @@ DebugCheck(start < SCREEN_SIZE_X) ;
                         break ;
                 }
                 }
+                TrueColorRow(p_shade, end-start, x, y, dx, dy, p_pixel,
+                        G_CurrentTexturePos, sizeX-1, sizeY-1,
+                        IRowShift(sizeY), TRUE) ;
             }
         }
     }
@@ -5554,6 +5576,11 @@ static T_void IDrawWallSliceColumn(T_3dWallSlice *p_slice)
                     p_pixel) ;
                 break ;
         }
+    }
+
+    if (p_slice->type == 2)  {
+        TrueColorColumn(p_shade, numPixels, textureOffset, textureStep, p_pixel,
+                G_CurrentTexturePos, (1u << shift) - 1, TRUE) ;
     }
 }
 

@@ -35,7 +35,8 @@
 #define ESC_MENU_ORIGINAL_MUSIC             10
 #define ESC_MENU_VIEW_SCALE                 11
 #define ESC_MENU_HD_TEXTURES                12
-#define ESC_MENU_NUM_OPTIONS                13
+#define ESC_MENU_TRUE_COLOR                 13
+#define ESC_MENU_NUM_OPTIONS                14
 
 /*---------------------------------------------------------------------------
  * Types:
@@ -580,6 +581,8 @@ static T_void EscMenuSaveSettings(void)
     INIFilePut(G_iniFile, "options", "keyturnspeed", value);
     INIFilePut(G_iniFile, "options", "dyingdropsitems",
             G_escMenuToggleOptions[ESC_MENU_DYING_DROPS_ALL_ITEMS] ? "1" : "0");
+    INIFilePut(G_iniFile, "video", "truecolor",
+            G_escMenuToggleOptions[ESC_MENU_TRUE_COLOR] ? "1" : "0");
     INIFilePut(G_iniFile, "video", "hdtextures",
             G_escMenuToggleOptions[ESC_MENU_HD_TEXTURES] ? "1" : "0");
     sprintf(value, "%d", G_escMenuToggleOptions[ESC_MENU_VIEW_SCALE]);
@@ -637,6 +640,10 @@ static T_void EscMenuLoadSettings(void)
     p = (char *)INIFileGet(G_iniFile, "options", "dyingdropsitems");
     if (p)
         G_escMenuToggleOptions[ESC_MENU_DYING_DROPS_ALL_ITEMS] = (atoi(p)==1)?1:0;
+
+    p = (char *)INIFileGet(G_iniFile, "video", "truecolor");
+    if (p)
+        G_escMenuToggleOptions[ESC_MENU_TRUE_COLOR] = (atoi(p)==1)?1:0;
 
     p = (char *)INIFileGet(G_iniFile, "video", "hdtextures");
     if (p)
@@ -723,6 +730,8 @@ static void EscapeMenuSetOptions(void)
             G_escMenuToggleOptions[ESC_MENU_FILL_SCREEN] ? "YES" : "NO", 31);
     EscapeMenuSetOptionButtonText(ESC_MENU_ORIGINAL_MUSIC,
             G_escMenuToggleOptions[ESC_MENU_ORIGINAL_MUSIC] ? "YES" : "NO", 31);
+    EscapeMenuSetOptionButtonText(ESC_MENU_TRUE_COLOR,
+            G_escMenuToggleOptions[ESC_MENU_TRUE_COLOR] ? "YES" : "NO", 31);
     EscapeMenuSetOptionButtonText(ESC_MENU_HD_TEXTURES,
             (!HdArtAvailable()) ? "NONE" :
             (G_escMenuToggleOptions[ESC_MENU_HD_TEXTURES] ? "YES" : "NO"), 31);
