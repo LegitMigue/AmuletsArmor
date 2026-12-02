@@ -54,6 +54,26 @@ UI/3DUI/KEYBUT
 FontTiny
 NO
 
+# ------------------- Field of view ---------------------
+5,102,14,70,266,77,0,0,0,2,0,0,0,0,FontTiny
+^007Field of View (degrees)
+ENDOFTEXT
+
+4,7005,268,70,31,0,0
+UI/3DUI/KEYBUT
+FontTiny
+90
+
+# ------------------- Widescreen ---------------------
+5,102,14,79,266,86,0,0,0,2,0,0,0,0,FontTiny
+^007Widescreen (after restarting)
+ENDOFTEXT
+
+4,7006,268,79,31,0,0
+UI/3DUI/KEYBUT
+FontTiny
+YES
+
 # ------------------- Done ---------------------
 4,300,14,136,31,0,0
 UI/3DUI/KEYBUT

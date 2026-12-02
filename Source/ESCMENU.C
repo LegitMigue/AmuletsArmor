@@ -26,7 +26,9 @@
 #define ESC_MENU_MOUSE_TURN_SPEED           2
 #define ESC_MENU_KEYBOARD_TURN_SPEED        3
 #define ESC_MENU_DYING_DROPS_ALL_ITEMS      4
-#define ESC_MENU_NUM_OPTIONS                5
+#define ESC_MENU_FIELD_OF_VIEW              5
+#define ESC_MENU_WIDESCREEN                 6
+#define ESC_MENU_NUM_OPTIONS                7
 
 /*---------------------------------------------------------------------------
  * Types:
@@ -351,6 +353,12 @@ T_void EscapeMenuFormControl(
                     if (G_escMenuToggleOptions[ESC_MENU_KEYBOARD_TURN_SPEED] > 200)
                         G_escMenuToggleOptions[ESC_MENU_KEYBOARD_TURN_SPEED] = 20;
                     EscapeMenuSetOptions();
+            } else if (objID == 7000+ESC_MENU_FIELD_OF_VIEW) {
+                // Degrees, 60 to 110; 90 is the original game
+                G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW]+=10;
+                if (G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW] > 110)
+                    G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW] = 60;
+                EscapeMenuSetOptions();
             } else {
                 // On/Off option hit
                 G_escMenuToggleOptions[objID - 7000] ^= 1;
@@ -548,6 +556,11 @@ static T_void EscMenuSaveSettings(void)
     INIFilePut(G_iniFile, "options", "keyturnspeed", value);
     INIFilePut(G_iniFile, "options", "dyingdropsitems",
             G_escMenuToggleOptions[ESC_MENU_DYING_DROPS_ALL_ITEMS] ? "1" : "0");
+    sprintf(value, "%d", G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW]);
+    INIFilePut(G_iniFile, "video", "fov", value);
+    /* Read by the platform layer when the game starts. */
+    INIFilePut(G_iniFile, "video", "widescreen",
+            G_escMenuToggleOptions[ESC_MENU_WIDESCREEN] ? "1" : "0");
 
     DebugEnd();
 }
@@ -593,6 +606,24 @@ static T_void EscMenuLoadSettings(void)
     if (p)
         G_escMenuToggleOptions[ESC_MENU_DYING_DROPS_ALL_ITEMS] = (atoi(p)==1)?1:0;
 
+    {
+        int fov = 90;
+
+        p = (char *)INIFileGet(G_iniFile, "video", "fov");
+        if (p)
+            fov = atoi(p);
+        if (fov > 110)
+            fov = 110;
+        if (fov < 60)
+            fov = 60;
+        G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW] = (T_byte8)fov;
+    }
+
+    G_escMenuToggleOptions[ESC_MENU_WIDESCREEN] = 1;
+    p = (char *)INIFileGet(G_iniFile, "video", "widescreen");
+    if (p)
+        G_escMenuToggleOptions[ESC_MENU_WIDESCREEN] = (atoi(p)!=0)?1:0;
+
     DebugEnd();
 }
 
@@ -624,6 +655,10 @@ static void EscapeMenuSetOptions(void)
     EscapeMenuSetOptionButtonText(ESC_MENU_KEYBOARD_TURN_SPEED, value, 31);
     EscapeMenuSetOptionButtonText(ESC_MENU_DYING_DROPS_ALL_ITEMS,
             G_escMenuToggleOptions[ESC_MENU_DYING_DROPS_ALL_ITEMS] ? "YES" : "NO", 31);
+    sprintf(value, "%d", G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW]);
+    EscapeMenuSetOptionButtonText(ESC_MENU_FIELD_OF_VIEW, value, 31);
+    EscapeMenuSetOptionButtonText(ESC_MENU_WIDESCREEN,
+            G_escMenuToggleOptions[ESC_MENU_WIDESCREEN] ? "YES" : "NO", 31);
 
     DebugEnd();
 }
