@@ -39,6 +39,7 @@
 #define NEXT_LEFT       294
 #define NEXT_RIGHT      301
 #define CLOSE_LEFT      303
+#define STATUS_WIDTH    29          /* what a box of the status bar shows */
 #define HEADING_Y       17
 #define FIRST_LINE_Y    27
 #define LINE_STEP       8
@@ -414,6 +415,31 @@ E_Boolean StatsUIShowsDetails(T_void)
     return (G_page != PAGE_SHEET) ? TRUE : FALSE ;
 }
 
+static T_void IOpenFont(T_void)
+{
+    if (G_p_font == NULL) {
+        G_fontFile = ResourceOpen("sample.res") ;
+        G_fontResource = ResourceFind(G_fontFile, "FontTiny") ;
+        G_p_font = ResourceLock(G_fontResource) ;
+    }
+}
+
+E_Boolean StatsUIFitsStatusBar(const char *p_text)
+{
+    IOpenFont() ;
+    return (IWidth(p_text) <= STATUS_WIDTH) ? TRUE : FALSE ;
+}
+
+/* "now/most" while it fits; past that, what there is now.  The bars beside it
+   and the statistics pages still tell how much that is of the most. */
+T_void StatsUIStatusFigure(T_byte8 *p_text, T_word32 now, T_word32 most)
+{
+    sprintf((char *)p_text, "%lu/%lu", (unsigned long)now,
+            (unsigned long)most) ;
+    if (!StatsUIFitsStatusBar((char *)p_text))
+        sprintf((char *)p_text, "%lu", (unsigned long)now) ;
+}
+
 T_void StatsUIDraw(T_void)
 {
     char heading[32] ;
@@ -423,11 +449,7 @@ T_void StatsUIDraw(T_void)
 
     if (!BannerFormIsOpen(BANNER_FORM_STATISTICS))
         return ;
-    if (G_p_font == NULL) {
-        G_fontFile = ResourceOpen("sample.res") ;
-        G_fontResource = ResourceFind(G_fontFile, "FontTiny") ;
-        G_p_font = ResourceLock(G_fontResource) ;
-    }
+    IOpenFont() ;
 
     was = GrScreenGet() ;
     GrScreenSet(GRAPHICS_ACTUAL_SCREEN) ;

@@ -1096,19 +1096,19 @@ T_void BannerStatusBarInit(T_void)
 
     G_bannerStatsCreated = TRUE;
 
-    G_bannerStatBoxes[0] = TxtboxCreate(140, 156, 168, 162, "FontTiny", 0, 0,
+    G_bannerStatBoxes[0] = TxtboxCreate(138, 156, 170, 162, "FontTiny", 0, 0,
             FALSE, TRUE, Txtbox_MODE_VIEW_NOSCROLL_FORM, NULL);
 
-    G_bannerStatBoxes[1] = TxtboxCreate(140, 164, 168, 170, "FontTiny", 0, 0,
+    G_bannerStatBoxes[1] = TxtboxCreate(138, 164, 170, 170, "FontTiny", 0, 0,
             FALSE, TRUE, Txtbox_MODE_VIEW_NOSCROLL_FORM, NULL);
 
-    G_bannerStatBoxes[2] = TxtboxCreate(140, 172, 168, 178, "FontTiny", 0, 0,
+    G_bannerStatBoxes[2] = TxtboxCreate(138, 172, 170, 178, "FontTiny", 0, 0,
             FALSE, TRUE, Txtbox_MODE_VIEW_NOSCROLL_FORM, NULL);
 
-    G_bannerStatBoxes[3] = TxtboxCreate(140, 180, 168, 186, "FontTiny", 0, 0,
+    G_bannerStatBoxes[3] = TxtboxCreate(138, 180, 170, 186, "FontTiny", 0, 0,
             FALSE, TRUE, Txtbox_MODE_VIEW_NOSCROLL_FORM, NULL);
 
-    G_bannerStatBoxes[4] = TxtboxCreate(140, 188, 168, 194, "FontTiny", 0, 0,
+    G_bannerStatBoxes[4] = TxtboxCreate(138, 188, 170, 194, "FontTiny", 0, 0,
             FALSE, TRUE, Txtbox_MODE_VIEW_NOSCROLL_FORM, NULL);
 
 //   TxtboxSetData (G_bannerStatBoxes[0]," ");
@@ -1146,12 +1146,12 @@ T_void BannerStatusBarUpdate(T_void)
     if (G_bannerStatsCreated == TRUE) {
         Health = StatsGetPlayerHealth();
         HealthMax = StatsGetPlayerMaxHealth();
-        sprintf(stmp, "%d/%d", ((Health + 99) / 100), ((HealthMax + 99) / 100));
+        StatsUIStatusFigure(stmp, (Health + 99) / 100, (HealthMax + 99) / 100);
         TxtboxSetData(G_bannerStatBoxes[0], stmp);
 
         Mana = StatsGetPlayerMana();
         ManaMax = StatsGetPlayerMaxMana();
-        sprintf(stmp, "%d/%d", ((Mana + 99) / 100), ((ManaMax + 99) / 100));
+        StatsUIStatusFigure(stmp, (Mana + 99) / 100, (ManaMax + 99) / 100);
         TxtboxSetData(G_bannerStatBoxes[1], stmp);
 
         Food = StatsGetPlayerFood();
@@ -1164,6 +1164,8 @@ T_void BannerStatusBarUpdate(T_void)
 
         load = (float)(StatsGetPlayerLoad() / 10.0);
         sprintf(stmp, "%3.1f KG", load);
+        if (!StatsUIFitsStatusBar(stmp))
+            sprintf(stmp, "%d KG", (int)load);
         TxtboxSetData(G_bannerStatBoxes[4], stmp);
     }
 

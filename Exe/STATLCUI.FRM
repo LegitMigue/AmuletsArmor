@@ -51,27 +51,27 @@ ENDOFTEXT
 ENDOFTEXT
 
 # str field
-5,503,255,49,270,56,0,0,1,3,0,0,0,0,FontTiny
+5,503,254,49,271,56,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # con field
-5,504,255,59,270,66,0,0,1,3,0,0,0,0,FontTiny
+5,504,254,59,271,66,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # acc field
-5,505,255,69,270,76,0,0,1,3,0,0,0,0,FontTiny
+5,505,254,69,271,76,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # stl field
-5,506,255,79,270,86,0,0,1,3,0,0,0,0,FontTiny
+5,506,254,79,271,86,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # mag field
-5,507,255,89,270,96,0,0,1,3,0,0,0,0,FontTiny
+5,507,254,89,271,96,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # spd field
-5,508,255,99,270,106,0,0,1,3,0,0,0,0,FontTiny
+5,508,254,99,271,106,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # class field
@@ -83,11 +83,11 @@ ENDOFTEXT
 ENDOFTEXT
 
 # curexp field
-5,511,219,129,270,136,0,0,1,3,0,0,0,0,FontTiny
+5,511,218,129,271,136,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # curlev field
-5,512,219,139,270,146,0,0,1,3,0,0,0,0,FontTiny
+5,512,218,139,271,146,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 

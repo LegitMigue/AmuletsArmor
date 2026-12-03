@@ -14,6 +14,10 @@ E_Boolean StatsUIIsAt(T_word16 x, T_word16 y) ;
 T_void StatsUIClick(T_word16 x, T_word16 y) ;
 T_void StatsUIFinish(T_void) ;
 
+/* The little boxes of the status bar are narrow for the new limits. */
+E_Boolean StatsUIFitsStatusBar(const char *p_text) ;
+T_void StatsUIStatusFigure(T_byte8 *p_text, T_word32 now, T_word32 most) ;
+
 #endif
 
 /****************************************************************************/

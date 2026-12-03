@@ -49,27 +49,27 @@ ENDOFTEXT
 ENDOFTEXT
 
 # player strength field
-5,502,299,36,313,43,0,0,1,3,0,0,0,0,FontTiny
+5,502,298,36,314,43,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # player constitution field
-5,503,299,46,313,53,0,0,1,3,0,0,0,0,FontTiny
+5,503,298,46,314,53,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # player accuracy field
-5,504,299,56,313,63,0,0,1,3,0,0,0,0,FontTiny
+5,504,298,56,314,63,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # player stealth field
-5,505,299,66,313,73,0,0,1,3,0,0,0,0,FontTiny
+5,505,298,66,314,73,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # player magic field
-5,506,299,76,313,83,0,0,1,3,0,0,0,0,FontTiny
+5,506,298,76,314,83,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # player speed field
-5,507,299,86,313,93,0,0,1,3,0,0,0,0,FontTiny
+5,507,298,86,314,93,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # player class field
@@ -81,11 +81,11 @@ ENDOFTEXT
 ENDOFTEXT
 
 # player current exp field
-5,510,263,128,313,135,0,0,1,3,0,0,0,0,FontTiny
+5,510,262,128,314,135,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 # player needed exp to next level field
-5,511,263,138,313,145,0,0,1,3,0,0,0,0,FontTiny
+5,511,262,138,314,145,0,0,1,3,0,0,0,0,FontTiny
 ENDOFTEXT
 
 #end of form definition file
