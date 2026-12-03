@@ -272,7 +272,11 @@ E_Boolean Effect(E_effectType effecttype,
         break ;
 
         case EFFECT_PLAYER_LEAP:
-        PlayerJump (StatsGetJumpPower()+power);
+        {
+            T_word32 leap = StatsGetJumpPower() + power;
+
+            PlayerJump ((T_word16)((leap > 0xFFFF) ? 0xFFFF : leap));
+        }
         ColorAddGlobal (0,0,20);
 //        SoundPlayByNumber (2000,255);
 //        ClientSyncSendActionAreaSound(2000,500);

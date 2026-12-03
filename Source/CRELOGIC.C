@@ -3801,6 +3801,61 @@ static T_void ICreatureDelayedAttack(T_creatureState *p_creature)
 }
 
 /* ------------------------------------ Routines to consider later: ----- */
+#define POISON_AS_BEFORE    2000        /* a blow of 20 points */
+
+static T_word32 ISquareRoot(unsigned long long value)
+{
+    unsigned long long root = 0, bit = 1ULL << 62 ;
+
+    while (bit > value)
+        bit >>= 2 ;
+    for (; bit; bit >>= 2)  {
+        if (value >= root + bit)  {
+            value -= root + bit ;
+            root = (root >> 1) + bit ;
+        } else {
+            root >>= 1 ;
+        }
+    }
+    return (T_word32)root ;
+}
+
+/* A tenth of a blow stays in the creature as poison, and does damage until
+   it wears off: in all, more than the blow, by as much as the blow is big.
+   Past a blow of 20 points the poison stops at four times the blow, and the
+   player's counts for less on harder difficulties like everything else. */
+static T_void IAddPoison(
+           T_creatureState *p_creature,
+           T_word32 blow,
+           T_word16 type,
+           T_word16 ownerID)
+{
+    T_word32 added, level, held ;
+
+    if (ownerID == ObjectGetServerId(PlayerGetObject()))  {
+        if ((G_playerProjectile != PROJECTILE_NOT_THE_PLAYERS) &&
+                (!(type & EFFECT_DAMAGE_SPECIAL)))
+            blow = StatsScaleProjectileDamage(
+                    blow,
+                    (G_playerProjectile == PROJECTILE_BOLT) ? TRUE : FALSE) ;
+        blow = DifficultyDamageDealt(blow) ;
+    }
+    added = (blow <= POISON_AS_BEFORE) ?
+            blow / 10 :
+            ISquareRoot((unsigned long long)blow * (POISON_AS_BEFORE / 100)) ;
+
+    held = p_creature->poisonLevel ;
+    level = held + added ;
+    /* Small doses add up as ever; big ones add up in what they will do. */
+    if (level > POISON_AS_BEFORE / 10)  {
+        level = ISquareRoot((unsigned long long)held * held +
+                (unsigned long long)added * added) ;
+        if (level < POISON_AS_BEFORE / 10)
+            level = POISON_AS_BEFORE / 10 ;
+    }
+    p_creature->poisonLevel = (T_word16)((level > 0xFFFF) ? 0xFFFF : level) ;
+}
+
 T_void CreatureTakeDamage(
            T_3dObject *p_obj,       /* Creature to affect. */
            T_word32 damage,         /* Amount of damage to do. */
@@ -3939,7 +3994,7 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
                             numResists++ ;
                         } else {
                             /* Poison is transferred into the poison level. */
-                            p_creature->poisonLevel += damage/10 ;
+                            IAddPoison(p_creature, damage, type, ownerID) ;
                         }
                     }
 

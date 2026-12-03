@@ -71,6 +71,11 @@ static T_word32 G_serverID=0;
 static T_void StatsCalcClassStats (T_void);
 static T_sword32 G_healingWasted = 0;
 static T_word32 ISituation (T_word32 damage, E_skillAttack attack);
+static T_word16 ICapBlow (T_word32 amount);
+#define MAX_BLOW_TAKEN  32767
+#define MAX_POISON      16000       /* a tick takes twice the level */
+static T_word32 ICriticalIn200 (T_void);
+static T_word32 ICriticalPercent (T_void);
 static T_void IGainMana (unsigned long long mana);
 static T_word32 IAttributePercent (E_statsAttributeType attribute);
 
@@ -948,6 +953,15 @@ static E_Boolean IDodges(T_void)
 }
 
 
+/* Health changes by a signed 16 bit amount: a blow past that wrapped round
+   and healed, which the hardest monsters of Torment could do. */
+
+static T_word16 ICapBlow (T_word32 amount)
+{
+    return (T_word16)((amount > MAX_BLOW_TAKEN) ? MAX_BLOW_TAKEN : amount);
+}
+
+
 T_void StatsTakeDamage (T_word16 type, T_word16 amt)
 {
     static T_word16 acidcount=0;
@@ -1061,10 +1075,10 @@ T_void StatsTakeDamage (T_word16 type, T_word16 amt)
     } else if ((EffectPlayerEffectIsActive(PLAYER_EFFECT_INVULNERABLE)==FALSE)
             && !IDodges()) {
         amt = DifficultyDamageTaken(amt) ;
-        amt = (T_word16)SkillsDamageTaken(amt,
+        amt = ICapBlow(SkillsDamageTaken(amt,
                 (type & (EFFECT_DAMAGE_FIRE | EFFECT_DAMAGE_ACID |
                         EFFECT_DAMAGE_ELECTRICITY | EFFECT_DAMAGE_POISON)) ?
-                        TRUE : FALSE) ;
+                        TRUE : FALSE)) ;
 
         /* first, cause the effect specified */
         if (type & EFFECT_DAMAGE_NORMAL)
@@ -1084,7 +1098,7 @@ T_void StatsTakeDamage (T_word16 type, T_word16 amt)
             else
             {
                 /* 25% bonus damage */
-                amt += amt>>2;
+                amt = ICapBlow((T_word32)amt + (amt>>2));
                 /* add some extra red */
 //              ColorAddGlobal (amt>>3,-amt>>3,-amt>>3);
             }
@@ -1173,7 +1187,7 @@ T_void StatsTakeDamage (T_word16 type, T_word16 amt)
                     case EQUIP_ARMOR_TYPE_HELMET_CHAIN:
                     case EQUIP_ARMOR_TYPE_BREASTPLATE_CHAIN:
                     /* chain armor, +25% damage */
-                    amt += amt>>2;
+                    amt = ICapBlow((T_word32)amt + (amt>>2));
                     break;
 
                     case EQUIP_ARMOR_TYPE_BRACING_PLATE:
@@ -1181,7 +1195,7 @@ T_void StatsTakeDamage (T_word16 type, T_word16 amt)
                     case EQUIP_ARMOR_TYPE_HELMET_PLATE:
                     case EQUIP_ARMOR_TYPE_BREASTPLATE_PLATE:
                     /* plate armor, +50% damage*/
-                    amt += amt>>1;
+                    amt = ICapBlow((T_word32)amt + (amt>>1));
                     break;
 
                     default:
@@ -1613,11 +1627,16 @@ T_void StatsChangePlayerPoisonLevel (T_sword16 amt)
         }
     }
 
-    G_activeStats->PoisonLevel += amt;
+    {
+        T_sword32 level = (T_sword32)G_activeStats->PoisonLevel + amt;
 
-    /* clip poison level to zero */
-    if (G_activeStats->PoisonLevel < 0)
-      G_activeStats->PoisonLevel = 0;
+        /* clip poison level to zero, and short of where it would wrap */
+        if (level < 0)
+            level = 0;
+        if (level > MAX_POISON)
+            level = MAX_POISON;
+        G_activeStats->PoisonLevel = (T_sword16)level;
+    }
 
     DebugEnd();
 }

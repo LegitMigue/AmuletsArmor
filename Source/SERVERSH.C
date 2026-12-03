@@ -88,7 +88,8 @@ E_Boolean ServerDamageObjectXYZ(
                 if (ObjectIsCreature(p_obj))  {
                     CreatureGoSplat(
                         p_obj,
-                        p_damageInfo->damage,
+                        (T_word16)((p_damageInfo->damage > 0xFFFF) ?
+                                0xFFFF : p_damageInfo->damage),
                         p_damageInfo->type) ;
                 } else {
                     ClientMakeObjectGoSplat(
