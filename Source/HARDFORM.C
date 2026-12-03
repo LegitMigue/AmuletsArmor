@@ -25,6 +25,7 @@
 #include "MESSAGE.H"
 #include "PEOPHERE.H"
 #include "SCHEDULE.H"
+#include "DIFFUI.H"
 #include "SKILLUI.H"
 #include "STATS.H"
 #include "STORE.H"
@@ -101,10 +102,10 @@ static T_hardFormCallbackGroup G_callbackGroups[HARD_FORM_UNKNOWN] = {
         StoreHandleTransaction
     },
     {
-        TownUIStart,
-        TownUIEnd,
-        TownUIUpdate,
-        NULL
+        DifficultyUITownStart,            /* the town, where the */
+        DifficultyUITownEnd,              /* difficulty is chosen */
+        DifficultyUITownUpdate,
+        DifficultyUITownHandleMouse
     },
     {
         GuildUIStart,

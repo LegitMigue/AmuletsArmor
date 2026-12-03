@@ -25,6 +25,8 @@ E_difficulty DifficultyGet(T_void) ;
 /* Short name for a button, and one line saying what the level does. */
 const char *DifficultyName(T_word16 level) ;
 const char *DifficultyDescription(T_word16 level) ;
+/* The same in fewer letters, to fit the message bar of the town. */
+const char *DifficultySummary(T_word16 level) ;
 
 /* Damage the player is about to take. */
 T_word16 DifficultyDamageTaken(T_word16 amount) ;

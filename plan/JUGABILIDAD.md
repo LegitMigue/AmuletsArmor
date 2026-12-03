@@ -2,7 +2,8 @@
 
 ## Dificultad
 
-Opcional. Se elige durante la partida: **Escape → Difficulty** (primera página del menú). Se guarda en
+Opcional. Se elige **en el pueblo**, con las flechas de la barra de título del ayuntamiento (al pulsarlas, la barra
+de mensajes dice lo que hace cada una), o durante la partida con **Escape → Difficulty** (primera página del menú). Se guarda en
 `config.ini` (`[options] difficulty = 0..13`) y vale para todos los personajes. Los cambios de daño, aguante y
 experiencia valen al momento; **el número de monstruos se decide al entrar en un nivel**.
 

@@ -11,6 +11,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include <stdio.h>
 #include "DIFFIC.H"
 
 /* StatsChangePlayerHealth takes the damage as a signed 16 bit number. */
@@ -89,6 +90,19 @@ const char *DifficultyName(T_word16 level)
 const char *DifficultyDescription(T_word16 level)
 {
     return ILevel(level)->description ;
+}
+
+const char *DifficultySummary(T_word16 level)
+{
+    static char text[64] ;
+    const T_difficultyLevel *p_level = ILevel(level) ;
+
+    if ((level == DIFFICULTY_NORMAL) || (level >= DIFFICULTY_COUNT))
+        return p_level->description ;
+    sprintf(text, "Dmg x%g HP x%g Foes x%g XP x%g",
+            p_level->damageTaken / 100.0, p_level->toughness / 100.0,
+            p_level->monsters / 100.0, p_level->experience / 100.0) ;
+    return text ;
 }
 
 T_void DifficultyEnvironment(E_Boolean isEnvironment)
