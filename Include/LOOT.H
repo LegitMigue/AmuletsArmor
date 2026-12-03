@@ -1,9 +1,9 @@
 /****************************************************************************/
 /*    FILE:  LOOT.H                                                         */
 /****************************************************************************/
-/* The items of the Torment difficulties.  Each reuses the pictures of an
-   item of the game in a colour it does not come in, so it has a type number
-   of its own and needs nothing added to the data files. */
+/* The items of the Torment difficulties.  Each has a type number of its own
+   and borrows the pictures of an item of the game, so nothing is added to the
+   data files. */
 #ifndef _LOOT_H_
 #define _LOOT_H_
 
@@ -11,6 +11,10 @@
 #include "GENERAL.H"
 
 E_Boolean LootIsNew(T_word16 objectType) ;
+
+/* Whose pictures and size to load for an object number (without its colour):
+   itself, unless it is a new item. */
+T_word16 LootArtType(T_word16 objectNumber) ;
 
 /* The item whose description the game should read for this one: the type
    itself, unless it is a new item. */

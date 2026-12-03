@@ -15,6 +15,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "LOOT.H"
 #include "AREASND.H"
 #include "MEMORY.H"
 #include "OBJECT.H"
@@ -397,6 +398,9 @@ T_objTypeInstance ObjTypeCreate(T_word16 objTypeNum, T_3dObject *p_obj)
     T_word32 objTypeSizeForLock ;
 
     DebugRoutine("ObjTypeCreate") ;
+
+    /* A Torment item is made like the item it looks like. */
+    objTypeNum = LootArtType(objTypeNum) ;
 
     /* Create the instance data structure. */
     p_objType = MemAlloc(sizeof(T_objTypeInstanceStruct)) ;

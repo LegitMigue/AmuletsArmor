@@ -2,9 +2,9 @@
  * File:  LOOT.C
  *-------------------------------------------------------------------------*/
 /**
- * The items of the Torment difficulties.  To add one, add a line to the
- * table (see plan/EQUILIBRIO.md).  Each Torment level opens the items of its
- * tier and keeps those of the levels below.
+ * The items of the Torment difficulties.  To add one, add a line to the end of
+ * LOOTDATA.H (see plan/OBJETOS_TORMENT.md).
+ * Each Torment level opens the items of its tier and keeps those of the levels below.
  *
  * @addtogroup LOOT
  * @brief Torment items
@@ -24,7 +24,8 @@
 
 #define NUM_BONUSES         3
 #define NUM_TIERS           10
-#define STORE_OFFERS        6
+#define STORE_OFFERS        12
+#define FIRST_NUMBER        2000    /* no object of the game from here to 2999 */
 #define BIG_MONSTER         10000       /* hit points; drops three times as often */
 
 typedef enum {
@@ -40,8 +41,8 @@ typedef struct {
 
 typedef struct {
     T_byte8 tier ;          /* the Torment level that first gives it */
-    T_word16 base ;         /* whose pictures it has */
-    T_byte8 colour ;        /* 1 to 13, one the base does not come in */
+    T_word16 art ;          /* whose pictures it has */
+    T_byte8 colour ;        /* 0 to 13 */
     T_word16 model ;        /* whose description it starts from */
     T_byte8 kind ;
     T_byte8 power ;
@@ -70,73 +71,38 @@ typedef struct {
 #define RACID       { PLAYER_EFFECT_RESIST_ACID, 1 }
 
 static const T_lootItem G_items[] = {
- /* tier base col model  kind         power value  name */
-    { 1, 212,  9, 212, KIND_WEAPON, 22, 12000, "Tormented Blade",       { STR(20) } },
-    { 1, 215,  9, 215, KIND_WEAPON, 18, 11000, "Gravedigger's Shiv",    { PIERCE, SPD(15) } },
-    { 1, 709, 12, 709, KIND_ARMOR,  82, 14000, "Penitent's Breastplate",{ CON(20) } },
-    { 1, 408,  9, 408, KIND_JEWEL,   0, 12000, "Band of the Damned",    { STR(30), CON(15) } },
-
-    { 2, 228,  9, 228, KIND_WEAPON, 26, 15000, "Headsman's Axe",        { ACC(30) } },
-    { 2, 233,  8, 233, KIND_WEAPON, 24, 15000, "Staff of Cinders",      { MAG(40), FIRE } },
-    { 2, 708, 12, 708, KIND_ARMOR,  84, 15000, "Warden's Helm",         { ACC(30) } },
-    { 2, 602,  9, 602, KIND_JEWEL,   0, 18000, "Sigil of Haste",        { SPD(40), ACC(20) } },
-
-    { 3, 221, 10, 221, KIND_WEAPON, 31, 19000, "Serpent's Tongue",      { POISON, SPD(30) } },
-    { 3, 223,  8, 223, KIND_WEAPON, 27, 19000, "Gale Knife",            { SPD(55), ACC(25) } },
-    { 3, 705, 12, 705, KIND_ARMOR,  70, 20000, "Mail of the Hunted",    { SPD(40), STL(40) } },
-    { 3, 416,  9, 416, KIND_JEWEL,   0, 20000, "Ward of Embers",        { RFIRE, SHIELD(30), CON(30) } },
-
-    { 4, 224,  9, 224, KIND_WEAPON, 36, 23000, "Thunderknell",          { SHOCK, STR(40) } },
-    { 4, 219,  9, 219, KIND_WEAPON, 34, 23000, "Plague Crook",          { POISON, MAG(70) } },
-    { 4, 701, 12, 701, KIND_ARMOR,  50, 22000, "Heretic's Jerkin",      { MAG(70), MREG(60) } },
-    { 4, 600,  9, 602, KIND_JEWEL,   0, 26000, "Heart of the Mire",     { HREG(80), RPOISON, CON(40) } },
-
-    { 5, 217,  8, 217, KIND_WEAPON, 42, 28000, "Oathbreaker",           { PIERCE, STR(60), ACC(40) } },
-    { 5, 214, 11, 214, KIND_WEAPON, 38, 28000, "Hellspark",             { FIRE, SPD(70) } },
-    { 5, 710, 12, 710, KIND_ARMOR,  90, 27000, "Gauntlet of Ruin",      { STR(70) } },
-    { 5, 430,  9, 430, KIND_JEWEL,   0, 27000, "Ring of the Pursuer",   { SPD(90), STL(60) } },
-
-    { 6, 232,  9, 232, KIND_WEAPON, 49, 33000, "Asnoth Reborn",         { MREG(90), STR(80) } },
-    { 6, 225,  8, 225, KIND_WEAPON, 47, 33000, "Voidcaller",            { MAG(115), MREG(90), SHOCK } },
-    { 6, 711, 12, 711, KIND_ARMOR,  93, 32000, "Legguards of Ash",      { CON(90), RFIRE } },
-    { 6, 611,  9, 611, KIND_JEWEL,   0, 34000, "Eye of the Storm",      { ACC(115), RSHOCK, SPD(50) } },
-
-    { 7, 226, 11, 226, KIND_WEAPON, 57, 39000, "Black Vindicator",      { SPD(100), ACC(100) } },
-    { 7, 230,  9, 230, KIND_WEAPON, 53, 39000, "Wyrmfang",              { ACID, SPD(100), STL(80) } },
-    { 7, 709, 13, 709, KIND_ARMOR,  96, 40000, "Carapace of the Pit",   { CON(140), RACID, HREG(80) } },
-    { 7, 409,  9, 408, KIND_JEWEL,   0, 38000, "Titan Signet",          { STR(140), CON(70) } },
-
-    { 8, 228, 11, 228, KIND_WEAPON, 66, 46000, "Worldsplitter",         { STR(170), FIRE } },
-    { 8, 216,  8, 216, KIND_WEAPON, 62, 46000, "Soulreaver",            { PIERCE, STR(90), HREG(120) } },
-    { 8, 705, 13, 705, KIND_ARMOR,  88, 45000, "Stormwoven Hauberk",    { SPD(170), RSHOCK, ACC(90) } },
-    { 8, 601,  9, 602, KIND_JEWEL,   0, 48000, "Phylactery",            { HREG(180), MREG(180), CON(100) } },
-
-    { 9, 212, 11, 212, KIND_WEAPON, 76, 54000, "Dawnbreaker",           { FIRE, STR(200), ACC(150) } },
-    { 9, 233, 11, 233, KIND_WEAPON, 74, 54000, "Staff of the Abyss",    { MAG(240), MREG(200), ACID } },
-    { 9, 701, 13, 701, KIND_ARMOR,  70, 52000, "Shroud of Whispers",    { MAG(200), STL(200), MREG(150) } },
-    { 9, 416, 11, 416, KIND_JEWEL,   0, 54000, "Aegis Loop",            { SHIELD(80), CON(200), RFIRE } },
-
-    {10, 217, 11, 217, KIND_WEAPON, 88, 65000, "Torment's End",         { PIERCE, STR(250), SPD(150) } },
-    {10, 227, 11, 227, KIND_WEAPON, 82, 65000, "Last Breath",           { POISON, ACC(250), SPD(200) } },
-    {10, 709,  4, 709, KIND_ARMOR, 100, 64000, "Plate of the Undying", { CON(250), HREG(200), STR(150) } },
-    {10, 600, 11, 602, KIND_JEWEL,   0, 65000, "The Amulet",            { STR(150), MAG(150), SPD(150) } },
+#include "LOOTDATA.H"
 } ;
 
 #define NUM_ITEMS ((T_word16)(sizeof(G_items) / sizeof(G_items[0])))
 
-#define ITEM_TYPE(p) ((T_word16)((p)->base + ((T_word16)(p)->colour << 12)))
+/* The object type of the item at a place in the table. */
+#define ITEM_TYPE(i) \
+    ((T_word16)((FIRST_NUMBER + (i)) | ((T_word16)G_items[i].colour << 12)))
+
+static const T_lootItem *IFindNumber(T_word16 objectType)
+{
+    T_word16 number = objectType & OBJECT_TYPE_BASIC_MASK ;
+
+    if ((number < FIRST_NUMBER) || (number >= FIRST_NUMBER + NUM_ITEMS))
+        return NULL ;
+    return G_items + (number - FIRST_NUMBER) ;
+}
 
 static const T_lootItem *IFind(T_word16 objectType)
 {
-    T_word16 i ;
+    const T_lootItem *p_item = IFindNumber(objectType) ;
 
-    /* All of them have a colour. */
-    if ((objectType >> 12) == 0)
+    if ((p_item == NULL) || ((objectType >> 12) != p_item->colour))
         return NULL ;
-    for (i=0; i<NUM_ITEMS; i++)
-        if (ITEM_TYPE(G_items + i) == objectType)
-            return G_items + i ;
-    return NULL ;
+    return p_item ;
+}
+
+T_word16 LootArtType(T_word16 objectNumber)
+{
+    const T_lootItem *p_item = IFindNumber(objectNumber) ;
+
+    return (p_item != NULL) ? p_item->art : objectNumber ;
 }
 
 E_Boolean LootIsNew(T_word16 objectType)
@@ -325,12 +291,12 @@ static T_word16 IPick(T_word16 tier)
         if (G_items[i].tier == wanted)
             count++ ;
     if (count == 0)
-        return ITEM_TYPE(G_items) ;
+        return ITEM_TYPE(0) ;
     chosen = (T_word16)(RandomValue() % count) ;
     for (i=0; i<NUM_ITEMS; i++)
         if ((G_items[i].tier == wanted) && (chosen-- == 0))
             break ;
-    return ITEM_TYPE(G_items + i) ;
+    return ITEM_TYPE(i) ;
 }
 
 T_void LootMonsterDied(
@@ -344,7 +310,7 @@ T_void LootMonsterDied(
 
     if (tier == 0)
         return ;
-    chance = (T_word16)(15 + 3 * tier) ;        /* in a thousand */
+    chance = (T_word16)(25 + 5 * tier) ;        /* in a thousand */
     if (hitPoints >= BIG_MONSTER)
         chance *= 3 ;
     if ((RandomValue() % 1000) < chance)
@@ -366,7 +332,7 @@ T_void LootScatter(T_void)
         return ;
 
     /* Left where a monster stands, which is somewhere that can be reached. */
-    wanted = (T_word16)(1 + tier / 4) ;
+    wanted = (T_word16)(2 + tier / 3) ;
     for (i=0; i<wanted; i++) {
         chosen = (T_word16)(RandomValue() % count) ;
         for (p_obj = ObjectsGetFirst(); p_obj; p_obj = ObjectGetNext(p_obj))
