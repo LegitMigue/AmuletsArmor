@@ -206,6 +206,7 @@ static T_playerIDLocation IGetOurLocation(T_void)
 		case HARDFORM_GOTO_PLACE_OFFSET + HARD_FORM_BANK:
 		case HARDFORM_GOTO_PLACE_OFFSET + HARD_FORM_STORE:
 		case HARDFORM_GOTO_PLACE_OFFSET + HARD_FORM_INN:
+		case HARDFORM_GOTO_PLACE_OFFSET + HARD_FORM_SKILLS:
             location = PLAYER_ID_LOCATION_TOWN;
             break;
     }

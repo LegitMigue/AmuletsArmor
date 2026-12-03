@@ -38,6 +38,7 @@
 #include "PROMPT.H"
 #include "SCHEDULE.H"
 #include "SLIDER.H"
+#include "SKILLS.H"
 #include "SOUND.H"
 #include "SYNCMEM.H"
 #include "SYNCTIME.H"
@@ -163,6 +164,7 @@ T_void MapLoad(T_word32 mapNumber)
 
     DebugRoutine("MapLoad") ;
 
+    SkillsNewMission() ;
     SoundStopBackgroundMusic() ;
 
     PromptStatusBarInit ("Please wait .. loading level",100);

@@ -30,6 +30,7 @@
 #include "PLAYER.H"
 #include "RANDOM.H"
 #include "SERVER.H"
+#include "SKILLS.H"
 #include "STATS.H"
 #include "SYNCMEM.H"
 #include "SYNCTIME.H"
@@ -3809,6 +3810,7 @@ T_void CreatureTakeDamage(
     T_creatureState *p_creature ;
     T_creatureLogic *p_logic ;
     T_word32 damageAmt ;
+    E_Boolean meleeOfPlayer ;
     T_word16 numEffects ;
     T_word16 numResists ;
 
@@ -4024,6 +4026,22 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
                                 (G_playerProjectile == PROJECTILE_BOLT) ?
                                         TRUE : FALSE) ;
 
+                    /* The player's skills with a weapon. */
+                    meleeOfPlayer = ((damageAmt) &&
+                        (G_playerProjectile == PROJECTILE_NOT_THE_PLAYERS) &&
+                        (!(type & EFFECT_DAMAGE_SPECIAL)) &&
+                        (ownerID == ObjectGetServerId(PlayerGetObject()))) ?
+                                TRUE : FALSE ;
+                    if (meleeOfPlayer)  {
+                        if (p_creature->health >= p_logic->hitPoints)
+                            damageAmt = SkillsRaised(damageAmt,
+                                    SKILL_OPENING_DAMAGE) ;
+                        else if ((T_word32)p_creature->health * 100 <
+                                (T_word32)p_logic->hitPoints * 35)
+                            damageAmt = SkillsRaised(damageAmt,
+                                    SKILL_FINISHING_DAMAGE) ;
+                    }
+
                     /* On harder difficulties the player's blows count */
                     /* for less, as if the creature had more health. */
                     if ((damageAmt) &&
@@ -4042,6 +4060,17 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
                         if (ownerID == ObjectGetServerId(PlayerGetObject()))  {
                             if (!(type & EFFECT_DAMAGE_SPECIAL))
                                 StatsChangePlayerExperience(damageAmt);
+                            if (meleeOfPlayer)  {
+                                StatsRestoreHealth(
+                                    SkillsValue(SKILL_LIFE_ON_HIT)) ;
+                                if (StatsHitWasCritical())
+                                    StatsRestoreHealth(
+                                        SkillsValue(SKILL_LIFE_ON_CRITICAL)) ;
+                            }
+                            if ((damageAmt >= p_creature->health) &&
+                                    (!(type & EFFECT_DAMAGE_SPECIAL)))
+                                StatsRestoreHealth(
+                                    SkillsValue(SKILL_LIFE_ON_KILL)) ;
                         }
 
                         /* Are we going to die? */

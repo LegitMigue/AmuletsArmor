@@ -735,6 +735,11 @@ static T_void IMouseGetMousePosition(T_word16 *xPos, T_word16 *yPos)
 #endif
 }
 
+T_void MouseGetPosition(T_word16 *p_x, T_word16 *p_y)
+{
+    IMouseGetMousePosition(p_x, p_y) ;
+}
+
 /*-------------------------------------------------------------------------*
  * Routine:  MouseSetBitmap
  *-------------------------------------------------------------------------*/

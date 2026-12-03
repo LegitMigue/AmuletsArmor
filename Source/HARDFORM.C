@@ -25,6 +25,7 @@
 #include "MESSAGE.H"
 #include "PEOPHERE.H"
 #include "SCHEDULE.H"
+#include "SKILLUI.H"
 #include "STATS.H"
 #include "STORE.H"
 #include "TOWNUI.H"
@@ -85,8 +86,8 @@ static T_hardFormCallbackGroup G_callbackGroups[HARD_FORM_UNKNOWN] = {
     {
         StoreUIStart,
         StoreUIEnd,
-        StoreUIUpdate,
-        StoreHandleTransaction
+        SkillUIStoreUpdate,               /* the store, and its way to */
+        SkillUIStoreHandleMouse           /* the skills */
     },
     {   InnUIStart,
         InnUIEnd,
@@ -110,6 +111,12 @@ static T_hardFormCallbackGroup G_callbackGroups[HARD_FORM_UNKNOWN] = {
         GuildUIEnd,
         GuildUIUpdate,
         NULL
+    },
+    {
+        SkillUIStart,
+        SkillUIEnd,
+        SkillUIUpdate,
+        SkillUIHandleMouse
     }
 };
 
@@ -203,6 +210,9 @@ static T_void HardFormExit(T_buttonID buttonID)
 
         // Exit town
         ClientSetNextPlace(0, 0);
+    } else if (G_currentForm == HARD_FORM_SKILLS) {
+        /* The skills are reached from the store, and go back to it. */
+        ClientSetNextPlace(HARDFORM_GOTO_PLACE_OFFSET + HARD_FORM_STORE, 0);
     } else {
         ClientSetNextPlace(HARDFORM_GOTO_PLACE_OFFSET + HARD_FORM_TOWN, 0);
     }

@@ -12,6 +12,7 @@
  *
  *<!-----------------------------------------------------------------------*/
 #include "LOOT.H"
+#include "SKILLS.H"
 #include "BANNER.H"
 #include "MESSAGE.H"
 #include "OBJECT.H"
@@ -178,7 +179,8 @@ T_void StoreHandleTransaction (E_mouseEvent event,
                 if (itemInStore != NULL)
                 {
                     /* there's something here. Can we buy it? */
-                    if (StatsGetPlayerTotalCarriedWealth()>=ObjectGetValue(itemInStore->object)
+                    if (StatsGetPlayerTotalCarriedWealth()>=
+                        SkillsPrice(ObjectGetValue(itemInStore->object))
                         || EffectPlayerEffectIsActive(PLAYER_EFFECT_GOD_MODE))
                     {
                         /* notify the server that the store wants to sell */
@@ -291,7 +293,7 @@ T_void StoreConfirmSellItem (T_void)
         /* subtract the cost of this item */
         if (EffectPlayerEffectIsActive(PLAYER_EFFECT_GOD_MODE)==FALSE)
         {
-            amount=ObjectGetValue(G_itemToSell->object);
+            amount=SkillsPrice(ObjectGetValue(G_itemToSell->object));
             StoreConvertCurrencyToString (stmp,amount);
             if (G_itemToSell->itemdesc.type==EQUIP_OBJECT_TYPE_QUIVER)
             {

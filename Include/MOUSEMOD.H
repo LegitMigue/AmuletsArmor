@@ -118,6 +118,9 @@ T_void MouseRelativeRead(T_sword16 *aDeltaX, T_sword16 *aDeltaY);
 
 T_buttonClick MouseGetButtonStatus(T_void);
 
+/* Where the pointer is, in the coordinates of the mouse events. */
+T_void MouseGetPosition(T_word16 *p_x, T_word16 *p_y);
+
 #endif
 
 /****************************************************************************/

@@ -27,6 +27,7 @@
 #include "PROMPT.H"
 #include "SOUND.H"
 #include "SOUNDS.H"
+#include "SKILLS.H"
 #include "SMCCHOOS.H"
 #include "SPELLS.H"
 #include "SPELTYPE.H"
@@ -366,12 +367,16 @@ static T_sword32 IFromModifier(E_statsAttributeType attribute)
 
 T_sword32 StatsGetPlayerMaxHealth (T_void)
 {
-    return G_activeStats->MaxHealth + IFromModifier(ATTRIBUTE_CONSTITUTION);
+    return (T_sword32)SkillsRaised(
+            G_activeStats->MaxHealth + IFromModifier(ATTRIBUTE_CONSTITUTION),
+            SKILL_MAX_HEALTH);
 }
 
 T_sword32 StatsGetPlayerMaxMana (T_void)
 {
-    return G_activeStats->MaxMana + IFromModifier(ATTRIBUTE_MAGIC);
+    return (T_sword32)SkillsRaised(
+            G_activeStats->MaxMana + IFromModifier(ATTRIBUTE_MAGIC),
+            SKILL_MAX_MANA);
 }
 
 /* The per cent more that speed past the bonus point jumps: 30 at most. */
@@ -385,7 +390,9 @@ static T_word32 IJumpBonus(T_void)
 T_sword32 StatsGetMaxFallV (T_void)
 {
     return G_activeStats->MaxFallV +
-            (T_sword32)((G_activeStats->JumpPower * IJumpBonus()) / 100);
+            (T_sword32)((G_activeStats->JumpPower *
+                    (IJumpBonus() + SkillsValue(SKILL_JUMP))) / 100) +
+            (T_sword32)((G_activeStats->MaxFallV * SkillsValue(SKILL_FALL)) / 100);
 }
 
 
@@ -397,6 +404,7 @@ T_void StatsInit (T_void)
 
    EffectRemoveAllPlayerEffects();
    InventoryRemoveEquippedEffects();
+   SkillsReset();
 
 //   G_activeStats->HeartRate = 60;
    G_activeStats->MaxFallV = 31000;
@@ -539,6 +547,8 @@ static T_void IStatsCalcRegeneration (T_void)
 
     /* What objects and spells add stays, or taking it away later would
        leave the regeneration below zero and draining. */
+    health = (T_sword32)SkillsRaised(health, SKILL_HEALTH_REGEN);
+    mana = (T_sword32)SkillsRaised(mana, SKILL_MANA_REGEN);
     G_activeStats->RegenHealth = health +
             EffectSumPlayerEffect(PLAYER_EFFECT_HEALTH_REGEN_MOD);
     G_activeStats->RegenMana = mana +
@@ -805,7 +815,14 @@ T_void StatsChangePlayerHealth (T_sword16 amt)
 //  		        SoundPlayByName("ImHit2", 170);
 
 
-            if (G_activeStats->Health >= real_damage)
+            if (((T_sword32)real_damage >= G_activeStats->Health) &&
+                    (EffectPlayerEffectIsActive (PLAYER_EFFECT_GOD_MODE)==FALSE) &&
+                    SkillsSurviveDeath())
+            {
+                G_activeStats->Health = (StatsGetPlayerMaxHealth() * 3) / 10;
+                MessageAdd ("^009You refuse to fall!");
+            }
+            else if (G_activeStats->Health >= real_damage)
             {
 		        if (EffectPlayerEffectIsActive (PLAYER_EFFECT_GOD_MODE)==FALSE)
                    G_activeStats->Health-=real_damage;
@@ -881,6 +898,7 @@ static E_Boolean IDodges(T_void)
 
     if (chance > 25)
         chance = 25;
+    chance += SkillsValue(SKILL_DODGE);
     if ((chance == 0) || DifficultyIsEnvironment() ||
             ((T_word32)(rand() % 100) >= chance))
         return FALSE;
@@ -1002,6 +1020,10 @@ T_void StatsTakeDamage (T_word16 type, T_word16 amt)
     } else if ((EffectPlayerEffectIsActive(PLAYER_EFFECT_INVULNERABLE)==FALSE)
             && !IDodges()) {
         amt = DifficultyDamageTaken(amt) ;
+        amt = (T_word16)SkillsDamageTaken(amt,
+                (type & (EFFECT_DAMAGE_FIRE | EFFECT_DAMAGE_ACID |
+                        EFFECT_DAMAGE_ELECTRICITY | EFFECT_DAMAGE_POISON)) ?
+                        TRUE : FALSE) ;
 
         /* first, cause the effect specified */
         if (type & EFFECT_DAMAGE_NORMAL)
@@ -1269,6 +1291,7 @@ T_void StatsChangePlayerExperience (T_sword32 amt)
     if (amt > 0)
     {
         amt = DifficultyExperience(amt) ;
+        amt = (T_sword32)SkillsRaised(amt, SKILL_EXPERIENCE) ;
         G_activeStats->Experience += amt;
 
         /* check for new level gained */
@@ -1604,7 +1627,8 @@ T_void StatsUpdatePlayerStatistics (T_void)
             if (G_activeStats->Mana > StatsGetPlayerMaxMana())
               G_activeStats->Mana = StatsGetPlayerMaxMana();
 
-            if (EffectPlayerEffectIsActive(PLAYER_EFFECT_ETERNAL_NOURISHMENT)==FALSE)
+            if ((EffectPlayerEffectIsActive(PLAYER_EFFECT_ETERNAL_NOURISHMENT)==FALSE)
+                    && !SkillsSpareRations())
             {
                 if (EffectPlayerEffectIsActive (PLAYER_EFFECT_FOOD_CONSERVATION)==FALSE)
                 {
@@ -2174,6 +2198,13 @@ T_void StatsCalcAverageArmorValue (T_void)
 //    Alev+=G_activeStats->ArmorValues[EQUIP_LOCATION_SHIELD_HAND]*2;
     Alev/=14;
 
+    if (Alev < 100)
+    {
+        Alev += (T_word16)SkillsValue(SKILL_ARMOR);
+        if (Alev > 100)
+            Alev = 100;
+    }
+
     G_activeStats->ArmorLevel = (T_byte8)Alev;
     /* redraw equip screen if necessary */
     if (BannerFormIsOpen (BANNER_FORM_EQUIPMENT)) InventoryDrawEquipmentWindow();
@@ -2254,6 +2285,8 @@ T_void StatsCalcPlayerAttackSpeed (T_void)
             more = 45;
         G_activeStats->AttackSpeed += more * step;
     }
+    G_activeStats->AttackSpeed =
+            SkillsRaised(G_activeStats->AttackSpeed, SKILL_ATTACK_SPEED);
 
     DebugEnd();
 }
@@ -2390,6 +2423,37 @@ T_word32 StatsScaleSpellBuff (T_word16 type, T_word32 power)
 }
 
 
+T_void StatsRecalculate (T_void)
+{
+    IStatsCalcRegeneration();
+    StatsCalcPlayerMaxLoad();
+    StatsCalcPlayerAttackDamage();
+    StatsCalcPlayerAttackSpeed();
+    StatsCalcPlayerMovementSpeed();
+    StatsCalcAverageArmorValue();
+    if (G_activeStats->Health > StatsGetPlayerMaxHealth())
+        G_activeStats->Health = StatsGetPlayerMaxHealth();
+    if (G_activeStats->Mana > StatsGetPlayerMaxMana())
+        G_activeStats->Mana = StatsGetPlayerMaxMana();
+    /* There is no banner while a character is being loaded. */
+    if (BannerIsOpen())
+        BannerStatusBarUpdate();
+}
+
+
+T_void StatsRestoreHealth (T_word32 thousandths)
+{
+    if ((thousandths == 0) || (G_activeStats->Health <= 0))
+        return;
+    G_activeStats->Health += (T_sword32)
+            (((unsigned long long)StatsGetPlayerMaxHealth() * thousandths) /
+             1000);
+    if (G_activeStats->Health > StatsGetPlayerMaxHealth())
+        G_activeStats->Health = StatsGetPlayerMaxHealth();
+    BannerStatusBarUpdate();
+}
+
+
 T_word32 StatsGetPlayerAttackDamage (T_void)
 {
     T_word32 retvalue;
@@ -2399,12 +2463,14 @@ T_word32 StatsGetPlayerAttackDamage (T_void)
     /* figure base damage + random modifer */
     retvalue=G_activeStats->AttackDamage +
             IRandomBelow(G_activeStats->AttackDamage);
+    retvalue = SkillsRaised(retvalue, SKILL_MELEE_DAMAGE);
 
     /* check for critical hit */
     accuracy = StatsGetPlayerAttribute (ATTRIBUTE_ACCURACY);
     if (accuracy > STATS_ACCURACY_FOR_CRITICAL)
         accuracy = STATS_ACCURACY_FOR_CRITICAL;
-    if (rand()%200 < accuracy)
+    if ((T_word32)(rand()%200) <
+            accuracy + 2 * SkillsValue(SKILL_CRITICAL_CHANCE))
     {
         /* Critical hit: double damage.  Accuracy past the point where the
            chance stops growing makes it hit harder, up to five times. */
@@ -2413,6 +2479,7 @@ T_word32 StatsGetPlayerAttackDamage (T_void)
 
         if (percent > 300)
             percent = 300;
+        percent += SkillsValue(SKILL_CRITICAL_DAMAGE);
         G_hitWasCritical=TRUE;
         retvalue = (retvalue * (200 + percent)) / 100;
     }
@@ -2582,7 +2649,13 @@ static T_void StatsCalcPlayerMaxLoad (T_void)
 {
     DebugRoutine ("StatsCalcPlayerMaxLoad");
 
-    G_activeStats->MaxLoad = StatsGetPlayerAttribute(ATTRIBUTE_STRENGTH)*20;
+    {
+        T_word32 load = SkillsRaised(
+                (T_word32)StatsGetPlayerAttribute(ATTRIBUTE_STRENGTH)*20,
+                SKILL_MAX_LOAD);
+
+        G_activeStats->MaxLoad = (T_word16)((load > 0xFFFF) ? 0xFFFF : load);
+    }
 
     DebugEnd();
 }
@@ -2611,6 +2684,9 @@ T_void StatsCalcPlayerMovementSpeed (T_void)
         /* 13% movement speed bonus */
         G_activeStats->MaxVWalking+=(G_activeStats->MaxVWalking>>3);
     }
+
+    G_activeStats->MaxVWalking = (T_word16)
+            SkillsRaised(G_activeStats->MaxVWalking, SKILL_MOVEMENT);
 
     /* apply encumberance */
     load=G_activeStats->Load;
@@ -2763,7 +2839,7 @@ T_word32 StatsGetJumpPower()
     temp=G_activeStats->JumpPower + G_activeStats->JumpPowerMod;
 
     if (temp < 0) temp=0;
-    temp += (temp * (T_sword32)IJumpBonus()) / 100;
+    temp += (temp * (T_sword32)(IJumpBonus() + SkillsValue(SKILL_JUMP))) / 100;
 
     if (temp > MAX_JUMP_POWER) temp=MAX_JUMP_POWER;
 
@@ -2803,6 +2879,7 @@ E_Boolean StatsDeleteCharacter (T_byte8 selected)
         sprintf (stmp,STATS_CHARACTER_FILE_FMT,G_serverID,selected);
         remove (stmp);
         StatsFileRemoveExtra (stmp);
+        SkillsFileRemove (stmp);
 
         G_savedCharacters[selected].status=CHARACTER_STATUS_UNDEFINED;
         strcpy (G_savedCharacters[selected].name,"<empty>");
@@ -3764,6 +3841,7 @@ E_Boolean StatsLoadCharacter (T_byte8 selected)
             /* file is available, load character */
             /* get the statistics */
             StatsFileRead (fin, filename, G_activeStats);
+            SkillsFileRead (filename);
             /* get the inventory items */
             InventoryReadItemsList(fin);
             fclose (fin);
@@ -3777,6 +3855,9 @@ E_Boolean StatsLoadCharacter (T_byte8 selected)
             /* LES: 06/25/96 */
             /* Restore equipped effects. */
             InventoryRestoreEquippedEffects();
+
+            if (SkillsPointsSpent() != 0)
+                StatsRecalculate();
 
         } else {
             G_activeCharacter = NO_CHARACTER_LOADED ;
@@ -3826,6 +3907,7 @@ E_Boolean StatsSaveCharacter (T_byte8 selected)
         {
             /* write player statistics */
             StatsFileWrite (fout, filename, G_activeStats);
+            SkillsFileWrite (filename);
             /* write player inventory list */
             /* get up to 200 inventory items for player */
             /* and append each to file. */

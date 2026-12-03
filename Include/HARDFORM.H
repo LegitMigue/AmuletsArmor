@@ -13,6 +13,7 @@
 #define HARD_FORM_HOUSE                          3
 #define HARD_FORM_TOWN                           4
 #define HARD_FORM_GUILD                          5
+#define HARD_FORM_SKILLS                         6
 #define HARD_FORM_UNKNOWN                        120
 
 typedef T_void (*T_hardFormStart)(T_word32 formNum) ;

@@ -19,6 +19,7 @@
 #include "LOOT.H"
 #include "OBJECT.H"
 #include "RANDOM.H"
+#include "SKILLS.H"
 #include "SERVER.H"
 #include "STORE.H"
 
@@ -314,6 +315,7 @@ T_void LootMonsterDied(
     chance = (T_word16)(25 + 5 * tier) ;        /* in a thousand */
     if (hitPoints >= BIG_MONSTER)
         chance *= 3 ;
+    chance = (T_word16)SkillsRaised(chance, SKILL_LOOT) ;
     if ((RandomValue() % 1000) < chance)
         ServerCreateObjectGlobal(IPick(tier), x, y, z) ;
 }

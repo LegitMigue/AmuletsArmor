@@ -409,6 +409,10 @@ E_effectDamageType StatsGetPlayerDamageType(T_void);
 E_Boolean StatsPlayerHasIdentified(T_word16 objType);
 T_void    StatsPlayerIdentify(T_word16 objType);
 T_void StatsCalcPlayerMovementSpeed(T_void);
+/* Everything that follows from attributes, equipment and skills. */
+T_void StatsRecalculate(T_void);
+/* Quietly gives back thousandths of the most health. */
+T_void StatsRestoreHealth(T_word32 thousandths);
 
 /* Past place information stored in the current character. */
 T_void StatsUpdatePastPlace(
