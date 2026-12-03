@@ -304,10 +304,10 @@ E_Boolean DifficultyMissionDone(T_void)
     return (DifficultyHighestOpen() > open) ? TRUE : FALSE ;
 }
 
-T_word16 DifficultyShopTier(T_void)
+T_word16 DifficultyShopLevel(T_void)
 {
-    return (G_progress.beaten > DIFFICULTY_TORMENT_1) ?
-            (T_word16)(G_progress.beaten - DIFFICULTY_TORMENT_1) : 0 ;
+    return (G_progress.beaten >= DIFFICULTY_BRUTAL) ?
+            (T_word16)(G_progress.beaten - 1) : 0 ;
 }
 
 T_word32 DifficultyShopSeed(T_void)

@@ -1,18 +1,26 @@
-# Objetos de Torment
+# Objetos nuevos
 
-210 objetos nuevos, veintiuno por nivel Torment, definidos en la tabla de `Include/LOOTDATA.H`.
+395 objetos, definidos en la tabla de `Include/LOOTDATA.H`:
 
-- Cada nivel abre sus veintiuno (8 armas, 1 ballesta, 8 armaduras, 4 joyas) y conserva los de los niveles anteriores.
-- **Botín:** cada monstruo tiene un 3 % (Torment I) a 7,5 % (Torment X) de soltar uno; el triple los grandes. La
-  mitad de las veces sale uno del nivel que juegas.
-- **En el mundo:** al entrar en un nivel aparecen de 2 a 5 junto a monstruos.
-- **Tienda:** ofrece seis, de niveles por debajo del Torment más alto que hayas superado (la mitad, del inmediatamente
-  inferior). Solo cambian al completar una misión; se venden por una décima parte. Ver `plan/JUGABILIDAD.md`.
-- Fuera de Torment no aparece ninguno, pero los que ya tienes siguen funcionando.
-- Cada uno tiene un número propio (2000 en adelante) y toma prestado el dibujo de un objeto del juego,
-  con un color por nivel; no se toca ningún archivo de datos.
+| Dificultad | Objetos nuevos | De ellos |
+|---|---|---|
+| Difícil, Experto y Brutal | 15 cada una | entre lo mejor del juego original y Torment I |
+| Torment I a X | 35 cada uno | 14 armas y ballestas aparte, armaduras (también capuchas y guantes de tela) y joyas |
+
+- **Se acumulan:** cada dificultad da los suyos y los de las anteriores. En Normal no aparece ninguno, pero los
+  que ya tienes siguen funcionando.
+- **Botín:** probabilidad de que un monstruo suelte uno: 1 % (Difícil), 1,5 % (Experto), 2 % (Brutal) y de 3 %
+  (Torment I) a 7,5 % (Torment X); el triple los grandes. La mitad de las veces sale uno de la dificultad que juegas.
+- **En el mundo:** al entrar en un nivel aparecen junto a monstruos: 1 en Difícil y Experto, 2 en Brutal y de 2 a 5
+  en Torment.
+- **Tienda:** seis ofertas, de dificultades por debajo de la más alta superada (la mitad, de la inmediatamente
+  inferior): desde que superas Brutal vende objetos de Difícil y Experto. Solo cambian al completar una misión; se
+  venden por una décima parte. Ver `plan/JUGABILIDAD.md`.
+- Cada uno tiene un número propio (2000 en adelante) y toma prestado el dibujo de un objeto del juego, con un color
+  por nivel; no se toca ningún archivo de datos. Las capuchas de tela usan el dibujo de la cofia, porque el
+  sombrero de tela del juego no tiene.
 - **Armaduras:** la protección sube con el nivel: placas de 64 a 100, malla de 46 a 91, tela de 26 a 71 (la mejor
-  del juego original: placas 80, malla 48, tela 20).
+  del juego original: placas 80, malla 48, tela 20). Las de Difícil a Brutal quedan por debajo.
 - **Vida y maná:** la constitución de un objeto suma 2 puntos de vida máxima por punto y la magia 2 de
   maná máximo, además de recuperarlo antes. Ver `plan/JUGABILIDAD.md`.
 - **Armas y hechizos:** un arma de dato mayor que 20 en la mano multiplica el daño de los hechizos (dato / 20).
@@ -20,13 +28,89 @@
 - No hace falta identificarlos. El daño se muestra como en el juego (la mitad del dato interno).
 - El juego original no puede cargar un personaje que lleve uno.
 
+## Efectos especiales
+
+Algunos objetos hacen algo más que subir características. Los que coinciden con una habilidad **se suman** a ella,
+con el mismo tope que la habilidad: robo de vida, vida o maná por muerte, golpe y hechizo crítico, remate, primer
+golpe, esquivar, daño al maná, furia, oro, hallazgos, experiencia y no gastar virote. Dos son solo de objetos:
+
+- **Espinas:** cuando un monstruo te hace daño, pierde ese porcentaje de su vida (como mucho un 10 % entre todo lo
+  que lleves).
+- **Estallido:** al morir un monstruo, los que estén pegados a él pierden ese porcentaje de la vida del muerto
+  (como mucho un 40 %). Un muerto por estallido no vuelve a estallar.
+
+En el juego aparecen abreviados en inglés: *leech*, *life/kill*, *mana/kill*, *crit*, *spell crit*, *finishing*,
+*opening*, *dodge*, *mana skin*, *rage*, *gold*, *finds*, *exp*, *save bolt*, *thorns* y *burst*.
+
 ## Para añadir otro
 
-Una línea **al final** de la tabla (el número de un objeto es su posición y los personajes lo guardan): nivel,
+Una línea **al final** de la tabla (el número de un objeto es su posición y los personajes lo guardan): nivel
+(1–10 de Torment, o `HARD_ITEMS`, `EXPERT_ITEMS`, `BRUTAL_ITEMS`),
 objeto cuyo dibujo toma, color (0–13), objeto modelo (de quien copia cómo se empuña y quién puede usarlo), tipo,
-daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta tres bonificaciones.
+daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta tres bonificaciones
+(las de siempre o las especiales de arriba).
 
 ## Lista
+
+### Difícil (Hard)
+
+| Objeto | Tipo | Daño / armadura | Bonificaciones | Valor |
+|---|---|---|---|---|
+| Veteran's Dirk of Thirst | arma | daño 6,5 | +10 velocidad, roba 0,3 % de vida por golpe, +10 sigilo | 4200 |
+| Veteran's Gladius | arma | daño 7,5 | +10 precisión, +10 velocidad | 4200 |
+| Veteran's Longblade | arma | daño 7,5 | +10 fuerza, +10 precisión | 4200 |
+| Veteran's Hatchet | arma | daño 9 | +15 fuerza, +10 constitución | 4200 |
+| Veteran's Flail | arma | daño 8 | +10 fuerza, +4 regeneración | 4200 |
+| Veteran's Quarterstaff | arma | daño 7 | +15 magia, +8 regen. maná | 4200 |
+| Veteran's Rod | arma | daño 7 | +20 magia, ataque de fuego | 4200 |
+| Veteran's Arbalest | ballesta | virotes ×1 | +15 precisión, +5 velocidad | 4200 |
+| Veteran's Cuirass | armadura | armadura 45 | +20 constitución, +9 regeneración | 3800 |
+| Veteran's Greathelm of Mist | armadura | armadura 45 | +10 precisión, 2 % de esquivar, +10 constitución | 3800 |
+| Veteran's Hauberk | armadura | armadura 32 | +10 velocidad, +10 fuerza | 3800 |
+| Veteran's Vest | armadura | armadura 18 | +10 magia, +8 regen. maná | 3800 |
+| Veteran's Gloves | armadura | armadura 18 | +10 precisión, +10 sigilo | 3800 |
+| Veteran's Band of Avarice | joya | — | +10 fuerza, +10 % de oro, +10 magia | 4000 |
+| Veteran's Pendant | joya | — | +15 constitución, +6 regeneración | 4000 |
+
+### Experto (Expert)
+
+| Objeto | Tipo | Daño / armadura | Bonificaciones | Valor |
+|---|---|---|---|---|
+| Champion's Dirk | arma | daño 7 | +15 velocidad, +15 sigilo | 6200 |
+| Champion's Gladius | arma | daño 8,5 | +15 precisión, +10 velocidad | 6200 |
+| Champion's Longblade | arma | daño 9 | +15 fuerza, +10 precisión | 6200 |
+| Champion's Hatchet | arma | daño 10,5 | +20 fuerza, +15 constitución | 6200 |
+| Champion's Flail | arma | daño 9 | +10 fuerza, +5 regeneración | 6200 |
+| Champion's Quarterstaff of Echoes | arma | daño 8 | +20 magia, 1,2 % de maná por muerte, +10 regen. maná | 6200 |
+| Champion's Rod | arma | daño 8 | +25 magia, ataque de fuego | 6200 |
+| Champion's Arbalest | ballesta | virotes ×1 | +20 precisión, +5 velocidad | 6200 |
+| Champion's Cuirass | armadura | armadura 51 | +30 constitución, +12 regeneración | 5600 |
+| Champion's Greathelm | armadura | armadura 51 | +15 precisión, +15 constitución | 5600 |
+| Champion's Hauberk | armadura | armadura 37 | +15 velocidad, +10 fuerza | 5600 |
+| Champion's Vest | armadura | armadura 21 | +15 magia, +10 regen. maná | 5600 |
+| Champion's Gloves of the Veil | armadura | armadura 21 | +10 precisión, 4 % del daño al maná, +10 sigilo | 5600 |
+| Champion's Band | joya | — | +10 fuerza, +10 magia | 5900 |
+| Champion's Pendant of Lore | joya | — | +20 constitución, +4 % de experiencia, +8 regeneración | 5900 |
+
+### Brutal
+
+| Objeto | Tipo | Daño / armadura | Bonificaciones | Valor |
+|---|---|---|---|---|
+| Warlord's Dirk | arma | daño 8 | +15 velocidad, +15 sigilo | 8800 |
+| Warlord's Gladius | arma | daño 9,5 | +15 precisión, +10 velocidad | 8800 |
+| Warlord's Longblade | arma | daño 10 | +20 fuerza, +10 precisión | 8800 |
+| Warlord's Hatchet of Cataclysm | arma | daño 11,5 | +25 fuerza, **estallido** 7 %, +15 constitución | 8800 |
+| Warlord's Flail | arma | daño 10,5 | +15 fuerza, +6 regeneración | 8800 |
+| Warlord's Quarterstaff | arma | daño 9 | +25 magia, +12 regen. maná | 8800 |
+| Warlord's Rod | arma | daño 9 | +30 magia, ataque de fuego | 8800 |
+| Warlord's Arbalest | ballesta | virotes ×1 | +25 precisión, +5 velocidad | 8800 |
+| Warlord's Cuirass of Thorns | armadura | armadura 58 | +35 constitución, **espinas** 1 %, +14 regeneración | 7900 |
+| Warlord's Greathelm | armadura | armadura 58 | +15 precisión, +15 constitución | 7900 |
+| Warlord's Hauberk | armadura | armadura 41 | +15 velocidad, +10 fuerza | 7900 |
+| Warlord's Vest | armadura | armadura 23 | +20 magia, +12 regen. maná | 7900 |
+| Warlord's Gloves | armadura | armadura 23 | +15 precisión, +15 sigilo | 7900 |
+| Warlord's Band of Fortune | joya | — | +15 fuerza, +13 % de hallazgos, +15 magia | 8400 |
+| Warlord's Pendant | joya | — | +25 constitución, +10 regeneración | 8400 |
 
 ### Torment 1
 
@@ -53,6 +137,20 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Locket of Regret | joya | — | +50 constitución, +25 regeneración | 11400 |
 | Prayer Knot | joya | — | +15 magia, +20 regen. maná, +10 velocidad | 11400 |
 | Sexton's Arbalest | ballesta | virotes ×1 | +30 precisión, +7 velocidad | 12000 |
+| Acolyte's Hood of Thorns | armadura | armadura 26 | +20 magia, **espinas** 1 %, +12 regen. maná | 10800 |
+| Acolyte's Handwraps | armadura | armadura 26 | +15 precisión, +10 velocidad | 10800 |
+| Acolyte's Coif | armadura | armadura 46 | +30 constitución, +10 precisión | 10800 |
+| Acolyte's Needle of Thirst | arma | daño 9,5 | +25 sigilo, roba 0,4 % de vida por golpe, +20 precisión | 12000 |
+| Acolyte's Rod | arma | daño 10,5 | +35 magia, ataque eléctrico | 12000 |
+| Acolyte's Crook | arma | daño 10 | +20 magia, +18 regen. maná, +20 constitución | 12000 |
+| Acolyte's Censer | arma | daño 12 | +20 magia, +20 fuerza, +6 regeneración | 12000 |
+| Acolyte's Fang | arma | daño 11 | +20 velocidad, +20 fuerza, ataque de veneno | 12000 |
+| Acolyte's Signet of Fortune | joya | — | +20 magia, +13 % de hallazgos, +12 regen. maná | 11400 |
+| Acolyte's Loop | joya | — | +15 fuerza, +15 precisión, +10 velocidad | 11400 |
+| Acolyte's Seal | joya | — | +30 constitución, resiste ácido | 11400 |
+| Acolyte's Talisman | joya | — | +30 sigilo, +15 velocidad | 11400 |
+| Acolyte's Medallion | joya | — | +35 constitución, +15 regeneración | 11400 |
+| Acolyte's Reliquary | joya | — | +30 magia, +8 escudo | 11400 |
 
 ### Torment 2
 
@@ -79,6 +177,20 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Sigil of Haste | joya | — | +70 constitución, +35 regeneración | 14200 |
 | Ember Heart | joya | — | +36 escudo, +5 regeneración, +10 fuerza | 14200 |
 | Cinder Crossbow | ballesta | virotes ×1,2 | +40 precisión, +10 velocidad | 15000 |
+| Cinderbound Hood | armadura | armadura 31 | +25 magia, +16 regen. maná | 13500 |
+| Cinderbound Handwraps of Mist | armadura | armadura 31 | +20 precisión, 3 % de esquivar, +15 velocidad | 13500 |
+| Cinderbound Coif | armadura | armadura 51 | +40 constitución, +15 precisión | 13500 |
+| Cinderbound Needle | arma | daño 11,5 | +35 sigilo, +25 precisión | 15000 |
+| Cinderbound Rod | arma | daño 12,5 | +45 magia, ataque de fuego | 15000 |
+| Cinderbound Crook of Surges | arma | daño 12 | +25 magia, 5 % de hechizo crítico, +24 regen. maná | 15000 |
+| Cinderbound Censer | arma | daño 14 | +25 magia, +25 fuerza, +8 regeneración | 15000 |
+| Cinderbound Fang | arma | daño 13 | +25 velocidad, +25 fuerza, ataque de ácido | 15000 |
+| Cinderbound Signet | joya | — | +30 magia, +16 regen. maná | 14200 |
+| Cinderbound Loop of Avarice | joya | — | +20 fuerza, +18 % de oro, +20 precisión | 14200 |
+| Cinderbound Seal | joya | — | +40 constitución, resiste electricidad | 14200 |
+| Cinderbound Talisman | joya | — | +40 sigilo, +20 velocidad | 14200 |
+| Cinderbound Medallion | joya | — | +45 constitución, +20 regeneración | 14200 |
+| Cinderbound Reliquary | joya | — | +40 magia, +11 escudo | 14200 |
 
 ### Torment 3
 
@@ -105,6 +217,20 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Antler Charm | joya | — | +90 constitución, +45 regeneración | 18000 |
 | Eye of the Tracker | joya | — | +30 magia, +35 regen. maná, +15 velocidad | 18000 |
 | Fowler's Arbalest | ballesta | virotes ×1,45 | +55 precisión, +13 velocidad | 19000 |
+| Gravewatch Hood | armadura | armadura 36 | +35 magia, +21 regen. maná | 17100 |
+| Gravewatch Handwraps | armadura | armadura 36 | +25 precisión, +20 velocidad | 17100 |
+| Gravewatch Coif of the Veil | armadura | armadura 56 | +50 constitución, 9 % del daño al maná, +20 precisión | 17100 |
+| Gravewatch Needle | arma | daño 14 | +45 sigilo, +30 precisión | 19000 |
+| Gravewatch Rod | arma | daño 15 | +60 magia, ataque eléctrico | 19000 |
+| Gravewatch Crook | arma | daño 14,5 | +35 magia, +32 regen. maná, +35 constitución | 19000 |
+| Gravewatch Censer | arma | daño 16,5 | +30 magia, +35 fuerza, +10 regeneración | 19000 |
+| Gravewatch Fang of Cataclysm | arma | daño 15,5 | +30 velocidad, **estallido** 11 %, +30 fuerza | 19000 |
+| Gravewatch Signet | joya | — | +40 magia, +21 regen. maná | 18000 |
+| Gravewatch Loop | joya | — | +25 fuerza, +25 precisión, +20 velocidad | 18000 |
+| Gravewatch Seal of Lore | joya | — | +50 constitución, +6 % de experiencia, resiste veneno | 18000 |
+| Gravewatch Talisman | joya | — | +50 sigilo, +25 velocidad | 18000 |
+| Gravewatch Medallion | joya | — | +60 constitución, +26 regeneración | 18000 |
+| Gravewatch Reliquary | joya | — | +50 magia, +14 escudo | 18000 |
 
 ### Torment 4
 
@@ -131,6 +257,20 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Heart of the Mire | joya | — | +110 constitución, +55 regeneración | 21800 |
 | Vial of Humours | joya | — | +48 escudo, +10 regeneración, +20 fuerza | 21800 |
 | Choirbreaker | ballesta | virotes ×1,7 | +70 precisión, +17 velocidad | 23000 |
+| Choirmaster's Hood of Fury | armadura | armadura 41 | +45 magia, +26 % de furia, +26 regen. maná | 20700 |
+| Choirmaster's Handwraps | armadura | armadura 41 | +35 precisión, +25 velocidad | 20700 |
+| Choirmaster's Coif | armadura | armadura 61 | +65 constitución, +25 precisión | 20700 |
+| Choirmaster's Needle | arma | daño 16,5 | +55 sigilo, +40 precisión | 23000 |
+| Choirmaster's Rod of Ruin | arma | daño 17,5 | +75 magia, +4 % de golpe crítico, ataque de fuego | 23000 |
+| Choirmaster's Crook | arma | daño 17 | +45 magia, +40 regen. maná, +45 constitución | 23000 |
+| Choirmaster's Censer | arma | daño 19 | +40 magia, +45 fuerza, +13 regeneración | 23000 |
+| Choirmaster's Fang | arma | daño 18 | +40 velocidad, +40 fuerza, ataque de ácido | 23000 |
+| Choirmaster's Signet | joya | — | +50 magia, +26 regen. maná | 21800 |
+| Choirmaster's Loop | joya | — | +35 fuerza, +35 precisión, +20 velocidad | 21800 |
+| Choirmaster's Seal | joya | — | +65 constitución, resiste fuego | 21800 |
+| Choirmaster's Talisman of the Full Quiver | joya | — | +65 sigilo, 22 % de no gastar virote, +35 velocidad | 21800 |
+| Choirmaster's Medallion | joya | — | +75 constitución, +33 regeneración | 21800 |
+| Choirmaster's Reliquary | joya | — | +65 magia, +18 escudo | 21800 |
 
 ### Torment 5
 
@@ -157,6 +297,20 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Crown Shard | joya | — | +150 constitución, +75 regeneración | 26600 |
 | Keystone Pendant | joya | — | +45 magia, +55 regen. maná, +25 velocidad | 26600 |
 | Breachbow | ballesta | virotes ×2 | +90 precisión, +22 velocidad | 28000 |
+| Breachwarden's Hood | armadura | armadura 46 | +55 magia, +34 regen. maná | 25200 |
+| Breachwarden's Handwraps of Thorns | armadura | armadura 46 | +40 precisión, **espinas** 2 %, +35 velocidad | 25200 |
+| Breachwarden's Coif | armadura | armadura 66 | +85 constitución, +35 precisión | 25200 |
+| Breachwarden's Needle | arma | daño 19,5 | +70 sigilo, +50 precisión | 28000 |
+| Breachwarden's Rod | arma | daño 20,5 | +100 magia, ataque eléctrico | 28000 |
+| Breachwarden's Crook | arma | daño 20 | +55 magia, +50 regen. maná, +55 constitución | 28000 |
+| Breachwarden's Censer of Echoes | arma | daño 22 | +50 magia, 2,5 % de maná por muerte, +55 fuerza | 28000 |
+| Breachwarden's Fang | arma | daño 21 | +50 velocidad, +50 fuerza, ataque de veneno | 28000 |
+| Breachwarden's Signet | joya | — | +60 magia, +34 regen. maná | 26600 |
+| Breachwarden's Loop | joya | — | +40 fuerza, +40 precisión, +30 velocidad | 26600 |
+| Breachwarden's Seal | joya | — | +85 constitución, resiste ácido | 26600 |
+| Breachwarden's Talisman | joya | — | +85 sigilo, +40 velocidad | 26600 |
+| Breachwarden's Medallion of Cataclysm | joya | — | +100 constitución, **estallido** 15 %, +42 regeneración | 26600 |
+| Breachwarden's Reliquary | joya | — | +85 magia, +22 escudo | 26600 |
 
 ### Torment 6
 
@@ -183,6 +337,20 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Funeral Bell | joya | — | +180 constitución, +90 regeneración | 31300 |
 | Phoenix Ash | joya | — | +60 escudo, +20 regeneración, +35 fuerza | 31300 |
 | Plague Arbalest | ballesta | virotes ×2,35 | +115 precisión, +28 velocidad | 33000 |
+| Plaguebearer's Hood | armadura | armadura 51 | +70 magia, +42 regen. maná | 29700 |
+| Plaguebearer's Handwraps | armadura | armadura 51 | +50 precisión, +40 velocidad | 29700 |
+| Plaguebearer's Coif of Mist | armadura | armadura 71 | +105 constitución, 5 % de esquivar, +40 precisión | 29700 |
+| Plaguebearer's Needle | arma | daño 23 | +90 sigilo, +65 precisión | 33000 |
+| Plaguebearer's Rod | arma | daño 24 | +120 magia, ataque de fuego | 33000 |
+| Plaguebearer's Crook of the Headsman | arma | daño 23,5 | +70 magia, +34 % de daño de remate, +63 regen. maná | 33000 |
+| Plaguebearer's Censer | arma | daño 25,5 | +65 magia, +70 fuerza, +21 regeneración | 33000 |
+| Plaguebearer's Fang | arma | daño 24,5 | +65 velocidad, +65 fuerza, ataque de ácido | 33000 |
+| Plaguebearer's Signet | joya | — | +75 magia, +42 regen. maná | 31300 |
+| Plaguebearer's Loop | joya | — | +50 fuerza, +50 precisión, +35 velocidad | 31300 |
+| Plaguebearer's Seal | joya | — | +105 constitución, resiste electricidad | 31300 |
+| Plaguebearer's Talisman | joya | — | +105 sigilo, +50 velocidad | 31300 |
+| Plaguebearer's Medallion | joya | — | +120 constitución, +52 regeneración | 31300 |
+| Plaguebearer's Reliquary of Thorns | joya | — | +105 magia, **espinas** 2 %, +28 escudo | 31300 |
 
 ### Torment 7
 
@@ -209,6 +377,20 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Devil's Tear | joya | — | +230 constitución, +115 regeneración | 37000 |
 | Horned Idol | joya | — | +70 magia, +85 regen. maná, +40 velocidad | 37000 |
 | Gibbet Crossbow | ballesta | virotes ×2,75 | +140 precisión, +35 velocidad | 39000 |
+| Gallows Hood of the Veil | armadura | armadura 56 | +85 magia, 17 % del daño al maná, +52 regen. maná | 35100 |
+| Gallows Handwraps | armadura | armadura 56 | +65 precisión, +50 velocidad | 35100 |
+| Gallows Coif | armadura | armadura 76 | +130 constitución, +50 precisión | 35100 |
+| Gallows Needle of Harvest | arma | daño 27 | +110 sigilo, 3,1 % de vida por muerte, +75 precisión | 39000 |
+| Gallows Rod | arma | daño 28 | +150 magia, ataque eléctrico | 39000 |
+| Gallows Crook | arma | daño 27,5 | +85 magia, +77 regen. maná, +85 constitución | 39000 |
+| Gallows Censer | arma | daño 29,5 | +75 magia, +85 fuerza, +26 regeneración | 39000 |
+| Gallows Fang | arma | daño 28,5 | +75 velocidad, +75 fuerza, ataque de veneno | 39000 |
+| Gallows Signet of Fortune | joya | — | +95 magia, +31 % de hallazgos, +52 regen. maná | 37000 |
+| Gallows Loop | joya | — | +65 fuerza, +65 precisión, +45 velocidad | 37000 |
+| Gallows Seal | joya | — | +130 constitución, resiste veneno | 37000 |
+| Gallows Talisman | joya | — | +130 sigilo, +65 velocidad | 37000 |
+| Gallows Medallion | joya | — | +150 constitución, +64 regeneración | 37000 |
+| Gallows Reliquary | joya | — | +130 magia, +34 escudo | 37000 |
 
 ### Torment 8
 
@@ -235,6 +417,20 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Phylactery | joya | — | +250 constitución, +135 regeneración | 43700 |
 | Eye of the Tempest | joya | — | +72 escudo, +25 regeneración, +50 fuerza | 43700 |
 | Thunderhead | ballesta | virotes ×3,2 | +170 precisión, +42 velocidad | 46000 |
+| Stormcaller's Hood | armadura | armadura 61 | +105 magia, +62 regen. maná | 41400 |
+| Stormcaller's Handwraps of Fury | armadura | armadura 61 | +80 precisión, +42 % de furia, +60 velocidad | 41400 |
+| Stormcaller's Coif | armadura | armadura 81 | +155 constitución, +60 precisión | 41400 |
+| Stormcaller's Needle | arma | daño 31,5 | +130 sigilo, +95 precisión | 46000 |
+| Stormcaller's Rod of First Blood | arma | daño 32,5 | +180 magia, +42 % de daño al primer golpe, ataque de fuego | 46000 |
+| Stormcaller's Crook | arma | daño 32 | +105 magia, +94 regen. maná, +105 constitución | 46000 |
+| Stormcaller's Censer | arma | daño 34 | +95 magia, +105 fuerza, +31 regeneración | 46000 |
+| Stormcaller's Fang | arma | daño 33 | +95 velocidad, +95 fuerza, ataque de ácido | 46000 |
+| Stormcaller's Signet | joya | — | +115 magia, +62 regen. maná | 43700 |
+| Stormcaller's Loop of Avarice | joya | — | +80 fuerza, +42 % de oro, +80 precisión | 43700 |
+| Stormcaller's Seal | joya | — | +155 constitución, resiste fuego | 43700 |
+| Stormcaller's Talisman | joya | — | +155 sigilo, +80 velocidad | 43700 |
+| Stormcaller's Medallion | joya | — | +180 constitución, +78 regeneración | 43700 |
+| Stormcaller's Reliquary | joya | — | +155 magia, +42 escudo | 43700 |
 
 ### Torment 9
 
@@ -261,6 +457,20 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Black Pearl | joya | — | +250 constitución, +165 regeneración | 51300 |
 | Mirror of the Deep | joya | — | +100 magia, +125 regen. maná, +60 velocidad | 51300 |
 | Void Arbalest | ballesta | virotes ×3,7 | +205 precisión, +51 velocidad | 54000 |
+| Voidtouched Hood | armadura | armadura 66 | +130 magia, +77 regen. maná | 48600 |
+| Voidtouched Handwraps | armadura | armadura 66 | +95 precisión, +75 velocidad | 48600 |
+| Voidtouched Coif of Thorns | armadura | armadura 86 | +190 constitución, **espinas** 3 %, +75 precisión | 48600 |
+| Voidtouched Needle | arma | daño 36,5 | +160 sigilo, +115 precisión | 54000 |
+| Voidtouched Rod | arma | daño 37,5 | +225 magia, ataque eléctrico | 54000 |
+| Voidtouched Crook | arma | daño 37 | +130 magia, +115 regen. maná, +130 constitución | 54000 |
+| Voidtouched Censer | arma | daño 39 | +115 magia, +130 fuerza, +38 regeneración | 54000 |
+| Voidtouched Fang of Thirst | arma | daño 38 | +115 velocidad, roba 1,2 % de vida por golpe, +115 fuerza | 54000 |
+| Voidtouched Signet | joya | — | +140 magia, +77 regen. maná | 51300 |
+| Voidtouched Loop | joya | — | +95 fuerza, +95 precisión, +65 velocidad | 51300 |
+| Voidtouched Seal of Lore | joya | — | +190 constitución, +12 % de experiencia, resiste ácido | 51300 |
+| Voidtouched Talisman | joya | — | +190 sigilo, +95 velocidad | 51300 |
+| Voidtouched Medallion | joya | — | +225 constitución, +96 regeneración | 51300 |
+| Voidtouched Reliquary | joya | — | +190 magia, +51 escudo | 51300 |
 
 ### Torment 10
 
@@ -287,3 +497,17 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | The Amulet | joya | — | +250 constitución, +200 regeneración | 60800 |
 | Crown of Torment | joya | — | +80 escudo, +40 regeneración, +75 fuerza | 60800 |
 | Heaven's Quarrel | ballesta | virotes ×4,3 | +250 precisión, +62 velocidad | 64000 |
+| Heaven's Hood of Mist | armadura | armadura 71 | +160 magia, 7 % de esquivar, +96 regen. maná | 57600 |
+| Heaven's Handwraps | armadura | armadura 71 | +120 precisión, +95 velocidad | 57600 |
+| Heaven's Coif | armadura | armadura 91 | +240 constitución, +95 precisión | 57600 |
+| Heaven's Needle | arma | daño 42,5 | +200 sigilo, +145 precisión | 64000 |
+| Heaven's Rod of Surges | arma | daño 43,5 | +280 magia, 13 % de hechizo crítico, ataque de fuego | 64000 |
+| Heaven's Crook | arma | daño 43 | +160 magia, +144 regen. maná, +160 constitución | 64000 |
+| Heaven's Censer | arma | daño 45 | +145 magia, +160 fuerza, +48 regeneración | 64000 |
+| Heaven's Fang | arma | daño 44 | +145 velocidad, +145 fuerza, ataque de ácido | 64000 |
+| Heaven's Signet | joya | — | +175 magia, +96 regen. maná | 60800 |
+| Heaven's Loop | joya | — | +120 fuerza, +120 precisión, +80 velocidad | 60800 |
+| Heaven's Seal | joya | — | +240 constitución, resiste electricidad | 60800 |
+| Heaven's Talisman of the Full Quiver | joya | — | +240 sigilo, 40 % de no gastar virote, +120 velocidad | 60800 |
+| Heaven's Medallion | joya | — | +280 constitución, +120 regeneración | 60800 |
+| Heaven's Reliquary | joya | — | +240 magia, +64 escudo | 60800 |

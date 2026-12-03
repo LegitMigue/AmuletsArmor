@@ -5446,6 +5446,27 @@ static E_proficiency IInventoryProficiency (T_word16 type, T_word16 subtype)
 }
 
 
+/* How much of a special property what is worn and readied has. */
+T_word32 InventoryEquippedSpecial (T_word16 special)
+{
+    T_inventoryItemStruct *p_inv;
+    T_word32 sum = 0;
+    T_word16 location;
+
+    for (location=EQUIP_LOCATION_READY_HAND;
+         location<EQUIP_LOCATION_UNKNOWN;
+         location++)
+    {
+        if (G_inventoryLocations[location]==DOUBLE_LINK_LIST_ELEMENT_BAD)
+            continue;
+        p_inv=(T_inventoryItemStruct *)DoubleLinkListElementGetData(
+                G_inventoryLocations[location]);
+        sum+=LootSpecial((T_word16)p_inv->objecttype,special);
+    }
+    return sum;
+}
+
+
 /* Takes off whatever is worn or readied that the character may no longer
    use, into the backpack. */
 T_void InventoryPutAwayUnusable (T_void)

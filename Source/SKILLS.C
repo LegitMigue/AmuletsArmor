@@ -430,6 +430,8 @@ T_word32 SkillsValue(E_skillEffect effect)
 
     if (IOwnTree() == NO_TREE)
         return 0 ;
+    /* what is worn counts like ranks bought, up to the same limit */
+    sum = InventoryEquippedSpecial((T_word16)(100 + effect)) ;
     for (tree=0; tree<SKILL_TREES; tree++)
         for (i=0; i<G_trees[tree].count; i++) {
             if (G_ranks[tree][i] == 0)

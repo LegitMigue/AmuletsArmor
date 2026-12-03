@@ -32,6 +32,17 @@ const char *LootNumbers(T_word16 objectType) ;
 T_word16 LootValue(T_word16 objectType) ;
 
 /* The power of a new crossbow, 0 for anything else. */
+/* Special properties an object can have besides those that add to a skill. */
+#define LOOT_THORNS         200     /* % of its health an attacker loses */
+#define LOOT_BURST          201     /* % of a dead monster's health that those
+                                       beside it lose */
+
+/* How much an object has of a special property: one of these two, or 100
+   plus an E_skillEffect. */
+T_word16 LootSpecial(T_word16 objectType, T_word16 special) ;
+/* A monster's chance of dropping an object as things stand, in a thousand. */
+T_word32 LootDropChance(T_void) ;
+
 T_word16 LootBowPower(T_word16 objectType) ;
 
 /* Where they come from, on Torment only. */

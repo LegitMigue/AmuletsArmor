@@ -35,6 +35,8 @@ T_void CreatureDetachFromObject(T_3dObject *p_obj) ;
 
 /* A hostile creature, not a missile, a hazard or an animal. */
 E_Boolean CreatureTypeIsMonster(T_word16 objectType) ;
+/* A creature has hurt the player, who may be wearing thorns. */
+T_void CreatureStruckPlayer(T_word16 attackerID) ;
 
 E_Boolean CreatureIsMissile(T_3dObject *p_obj) ;
 

@@ -18,6 +18,7 @@
 #include "CLIENT.H"
 #include "CRELOGIC.H"
 #include "DIFFIC.H"
+#include "INVENTOR.H"
 #include "DOOR.H"
 #include "EFFECT.H"
 #include "EFX.H"
@@ -384,6 +385,7 @@ typedef E_Boolean (*T_creatureDeathRoutine)(
 /* Internal prototypes: */
 static T_creatureLogic *ICreatureLogicFind(T_word16 objectType) ;
 static T_doubleLinkListElement ICreatureFindViaObjectPtr(T_3dObject *p_obj) ;
+static T_void IDealItemBlows(void) ;
 
 static T_void INavNone(
                   T_creatureState *p_creature,
@@ -1015,6 +1017,7 @@ T_sword32 lx, ly, lz ;
 
     DebugRoutine("CreaturesUpdate") ;
     TICKER_TIME_ROUTINE_START() ;
+    IDealItemBlows() ;
 
 #   ifdef COMPILE_OPTION_CREATE_CRELOGIC_DATA_FILE
     fprintf(G_fp, "CreaturesUpdate: t:%d, by %s\n", SyncTimeGet(), DebugGetCallerName()) ; fflush(stdout) ;
@@ -3856,6 +3859,112 @@ static T_void IAddPoison(
     p_creature->poisonLevel = (T_word16)((level > 0xFFFF) ? 0xFFFF : level) ;
 }
 
+/* Harm done by what the player wears: a share of a creature's health, so it
+   counts the same on every difficulty.  It waits for the creatures' next
+   turn, as it comes up while they are being gone through. */
+#define MOST_ITEM_BLOWS     32
+#define BURST_RADIUS        200
+
+typedef struct {
+    T_word16 id ;
+    T_word32 amount ;
+} T_itemBlow ;
+
+static T_itemBlow G_itemBlows[MOST_ITEM_BLOWS] ;
+static T_word16 G_numItemBlows = 0 ;
+static E_Boolean G_dealingItemBlows = FALSE ;
+
+static T_void IQueueItemBlow(T_word16 id, T_word32 amount)
+{
+    if ((amount != 0) && (G_numItemBlows < MOST_ITEM_BLOWS))  {
+        G_itemBlows[G_numItemBlows].id = id ;
+        G_itemBlows[G_numItemBlows].amount = amount ;
+        G_numItemBlows++ ;
+    }
+}
+
+static T_void IDealItemBlows(T_void)
+{
+    T_itemBlow blows[MOST_ITEM_BLOWS] ;
+    T_creatureState *p_creature ;
+    T_3dObject *p_obj ;
+    T_word16 i, number = G_numItemBlows ;
+    T_word32 health ;
+
+    if (number == 0)
+        return ;
+    memcpy(blows, G_itemBlows, sizeof(blows)) ;
+    G_numItemBlows = 0 ;
+    G_dealingItemBlows = TRUE ;
+    for (i=0; i<number; i++)  {
+        p_obj = ObjectFind(blows[i].id) ;
+        if ((p_obj == NULL) || (!ObjectIsCreature(p_obj)))
+            continue ;
+        p_creature = ObjectGetExtraData(p_obj) ;
+        if ((p_creature == NULL) || p_creature->markedForDestroy ||
+                p_creature->immuneToDamage || ObjectIsFullyPassable(p_obj))
+            continue ;
+        health = p_creature->health ;
+        /* Nobody's blow: no skills, no scaling.  The experience is given. */
+        CreatureTakeDamage(p_obj, blows[i].amount, EFFECT_DAMAGE_NORMAL, 0) ;
+        if (health > (T_word32)p_creature->health)
+            StatsChangePlayerExperience(health - p_creature->health) ;
+    }
+    G_dealingItemBlows = FALSE ;
+}
+
+T_void CreatureStruckPlayer(T_word16 attackerID)
+{
+    T_word32 share = InventoryEquippedSpecial(LOOT_THORNS) ;
+    T_creatureState *p_creature ;
+    T_3dObject *p_obj ;
+
+    if (share == 0)
+        return ;
+    p_obj = ObjectFind(attackerID) ;
+    if ((p_obj == NULL) || (!ObjectIsCreature(p_obj)))
+        return ;
+    p_creature = ObjectGetExtraData(p_obj) ;
+    if ((p_creature == NULL) ||
+            (!CreatureTypeIsMonster((T_word16)p_creature->p_logic->objectType)))
+        return ;
+    if (share > 10)
+        share = 10 ;
+    IQueueItemBlow(attackerID,
+            ((T_word32)p_creature->p_logic->hitPoints * share) / 100) ;
+}
+
+/* A monster the player has killed may take its neighbours with it. */
+static T_void IBurst(T_creatureState *p_dead, T_3dObject *p_obj)
+{
+    T_word32 share = InventoryEquippedSpecial(LOOT_BURST) ;
+    T_doubleLinkListElement element ;
+    T_creatureState *p_creature ;
+    T_sword32 dx, dy ;
+    T_word32 amount ;
+
+    if ((share == 0) || G_dealingItemBlows)
+        return ;
+    if (share > 40)
+        share = 40 ;
+    amount = ((T_word32)p_dead->p_logic->hitPoints * share) / 100 ;
+    for (element = DoubleLinkListGetFirst(G_creatureList);
+            element != DOUBLE_LINK_LIST_ELEMENT_BAD;
+            element = DoubleLinkListElementGetNext(element))  {
+        p_creature = (T_creatureState *)DoubleLinkListElementGetData(element) ;
+        if ((p_creature == p_dead) || p_creature->markedForDestroy ||
+                (!CreatureTypeIsMonster(
+                        (T_word16)p_creature->p_logic->objectType)))
+            continue ;
+        dx = (T_sword32)ObjectGetX16(p_creature->p_obj) - ObjectGetX16(p_obj) ;
+        dy = (T_sword32)ObjectGetY16(p_creature->p_obj) - ObjectGetY16(p_obj) ;
+        if ((dx > BURST_RADIUS) || (dx < -BURST_RADIUS) ||
+                (dy > BURST_RADIUS) || (dy < -BURST_RADIUS))
+            continue ;
+        IQueueItemBlow(ObjectGetServerId(p_creature->p_obj), amount) ;
+    }
+}
+
 T_void CreatureTakeDamage(
            T_3dObject *p_obj,       /* Creature to affect. */
            T_word32 damage,         /* Amount of damage to do. */
@@ -4139,6 +4248,7 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
                                 StatsRestoreMana(
                                     SkillsValue(SKILL_MANA_ON_KILL)) ;
                                 SkillsKill() ;
+                                IBurst(p_creature, p_obj) ;
                             }
                         }
 

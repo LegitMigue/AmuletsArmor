@@ -26,6 +26,10 @@
 
 #define NUM_BONUSES         3
 #define NUM_TIERS           10
+/* A table entry's tier is its Torment level, or one of these. */
+#define HARD_ITEMS          101
+#define EXPERT_ITEMS        102
+#define BRUTAL_ITEMS        103
 #define STORE_OFFERS        6
 #define FIRST_NUMBER        2000    /* no object of the game from here to 2999 */
 #define REGEN_UNIT          50      /* of the game's, for each point shown */
@@ -44,7 +48,7 @@ typedef struct {
 } T_bonus ;
 
 typedef struct {
-    T_byte8 tier ;          /* the Torment level that first gives it */
+    T_byte8 tier ;          /* the difficulty that first gives it */
     T_word16 art ;          /* whose pictures it has */
     T_byte8 colour ;        /* 0 to 13 */
     T_word16 model ;        /* whose description it starts from */
@@ -73,6 +77,25 @@ typedef struct {
 #define RPOISON     { PLAYER_EFFECT_RESIST_POISON, 1 }
 #define RSHOCK      { PLAYER_EFFECT_RESIST_ELECTRICITY, 1 }
 #define RACID       { PLAYER_EFFECT_RESIST_ACID, 1 }
+/* Special properties.  They are not effects of the game: they add to what the
+   skills of the same kind give, or are two that only objects have. */
+#define SKILL_BONUS         100     /* plus an E_skillEffect */
+#define LEECH(n)    { SKILL_BONUS + SKILL_LIFE_ON_HIT, n }     /* thousandths */
+#define REAP(n)     { SKILL_BONUS + SKILL_LIFE_ON_KILL, n }    /* thousandths */
+#define SIPHON(n)   { SKILL_BONUS + SKILL_MANA_ON_KILL, n }    /* thousandths */
+#define KEEN(n)     { SKILL_BONUS + SKILL_CRITICAL_CHANCE, n }
+#define EXECUTE(n)  { SKILL_BONUS + SKILL_FINISHING_DAMAGE, n }
+#define AMBUSH(n)   { SKILL_BONUS + SKILL_OPENING_DAMAGE, n }
+#define SPELLCRIT(n) { SKILL_BONUS + SKILL_SPELL_CRITICAL, n }
+#define EVADE(n)    { SKILL_BONUS + SKILL_DODGE, n }
+#define WARDMANA(n) { SKILL_BONUS + SKILL_MANA_SHIELD, n }
+#define FURY(n)     { SKILL_BONUS + SKILL_RAGE, n }
+#define GREED(n)    { SKILL_BONUS + SKILL_GOLD, n }
+#define FORTUNE(n)  { SKILL_BONUS + SKILL_LOOT, n }
+#define LORE(n)     { SKILL_BONUS + SKILL_EXPERIENCE, n }
+#define THRIFT(n)   { SKILL_BONUS + SKILL_SAVE_BOLT, n }
+#define THORNS(n)   { LOOT_THORNS, n }
+#define BURST(n)    { LOOT_BURST, n }
 
 static const T_lootItem G_items[] = {
 #include "LOOTDATA.H"
@@ -185,7 +208,8 @@ T_void LootAdjustDescription(
     }
 
     for (i=0; i<NUM_BONUSES; i++)
-        if (p_item->bonus[i].effect != 0) {
+        if ((p_item->bonus[i].effect != 0) &&
+                (p_item->bonus[i].effect < SKILL_BONUS)) {
             IAddEffect(p_desc, &slot, EFFECT_TRIGGER_READY,
                     EFFECT_ADD_PLAYER_EFFECT, p_item->bonus[i].effect, 0,
                     p_item->bonus[i].power) ;
@@ -219,6 +243,19 @@ static const char *IBonusText(const T_bonus *p_bonus, char *p_text)
         { PLAYER_EFFECT_RESIST_POISON,      "res poison" },
         { PLAYER_EFFECT_RESIST_ELECTRICITY, "res shock" },
         { PLAYER_EFFECT_RESIST_ACID,        "res acid" },
+        { SKILL_BONUS + SKILL_CRITICAL_CHANCE,  "+%d%% crit" },
+        { SKILL_BONUS + SKILL_FINISHING_DAMAGE, "+%d%% finishing" },
+        { SKILL_BONUS + SKILL_OPENING_DAMAGE,   "+%d%% opening" },
+        { SKILL_BONUS + SKILL_SPELL_CRITICAL,   "%d%% spell crit" },
+        { SKILL_BONUS + SKILL_DODGE,            "%d%% dodge" },
+        { SKILL_BONUS + SKILL_MANA_SHIELD,      "%d%% mana skin" },
+        { SKILL_BONUS + SKILL_RAGE,             "+%d%% rage" },
+        { SKILL_BONUS + SKILL_GOLD,             "+%d%% gold" },
+        { SKILL_BONUS + SKILL_LOOT,             "+%d%% finds" },
+        { SKILL_BONUS + SKILL_EXPERIENCE,       "+%d%% exp" },
+        { SKILL_BONUS + SKILL_SAVE_BOLT,        "%d%% save bolt" },
+        { LOOT_THORNS,                          "%d%% thorns" },
+        { LOOT_BURST,                           "%d%% burst" },
     } ;
     T_word16 i, shown = p_bonus->power ;
 
@@ -226,6 +263,15 @@ static const char *IBonusText(const T_bonus *p_bonus, char *p_text)
             (p_bonus->effect == PLAYER_EFFECT_MANA_REGEN_MOD))
         shown /= REGEN_UNIT ;
     p_text[0] = '\0' ;
+    /* these are kept in thousandths */
+    if ((p_bonus->effect == SKILL_BONUS + SKILL_LIFE_ON_HIT) ||
+            (p_bonus->effect == SKILL_BONUS + SKILL_LIFE_ON_KILL) ||
+            (p_bonus->effect == SKILL_BONUS + SKILL_MANA_ON_KILL))
+        sprintf(p_text, "%d.%d%% %s", shown / 10, shown % 10,
+                (p_bonus->effect == SKILL_BONUS + SKILL_LIFE_ON_HIT) ?
+                        "leech" :
+                (p_bonus->effect == SKILL_BONUS + SKILL_LIFE_ON_KILL) ?
+                        "life/kill" : "mana/kill") ;
     for (i=0; i<sizeof(words)/sizeof(words[0]); i++)
         if (words[i].effect == p_bonus->effect)
             sprintf(p_text, words[i].format, shown) ;
@@ -277,6 +323,19 @@ const char *LootNumbers(T_word16 objectType)
     return text ;
 }
 
+T_word16 LootSpecial(T_word16 objectType, T_word16 special)
+{
+    const T_lootItem *p_item = IFind(objectType) ;
+    T_word16 sum = 0 ;
+    T_word16 i ;
+
+    if (p_item != NULL)
+        for (i=0; i<NUM_BONUSES; i++)
+            if (p_item->bonus[i].effect == special)
+                sum = (T_word16)(sum + p_item->bonus[i].power) ;
+    return sum ;
+}
+
 T_word16 LootBowPower(T_word16 objectType)
 {
     const T_lootItem *p_item = IFind(objectType) ;
@@ -292,32 +351,53 @@ T_word16 LootValue(T_word16 objectType)
     return (p_item != NULL) ? p_item->value : 0 ;
 }
 
-/* The Torment level being played, 0 below Torment. */
-static T_word16 ITier(T_void)
+/* Objects are ranked like the difficulties: 1 Hard, 2 Expert, 3 Brutal,
+   4 Torment I and so on.  0 is Normal, which has none. */
+static T_word16 ILevelOf(T_word16 index)
 {
-    T_word16 level = (T_word16)DifficultyGet() ;
+    T_word16 tier = G_items[index].tier ;
 
-    if (level < DIFFICULTY_TORMENT_1)
-        return 0 ;
-    level = (T_word16)(level - DIFFICULTY_TORMENT_1 + 1) ;
-    return (level > NUM_TIERS) ? NUM_TIERS : level ;
+    return (T_word16)((tier >= HARD_ITEMS) ?
+            tier - HARD_ITEMS + DIFFICULTY_HARD :
+            tier - 1 + DIFFICULTY_TORMENT_1) ;
 }
 
-/* One of the items open up to a tier, half the time one of the tier itself. */
-static T_word16 IPick(T_word16 tier)
+static T_word16 IPlayed(T_void)
+{
+    return (T_word16)DifficultyGet() ;
+}
+
+/* A monster's chance of dropping one, in a thousand. */
+static T_word16 IChance(T_word16 level)
+{
+    if (level == DIFFICULTY_NORMAL)
+        return 0 ;
+    if (level < DIFFICULTY_TORMENT_1)
+        return (T_word16)(5 + 5 * level) ;
+    return (T_word16)(25 + 5 * (level - DIFFICULTY_TORMENT_1 + 1)) ;
+}
+
+T_word32 LootDropChance(T_void)
+{
+    return SkillsRaised(IChance(IPlayed()), SKILL_LOOT) ;
+}
+
+/* One of the items open up to a level, half the time one of the level
+   itself. */
+static T_word16 IPick(T_word16 level)
 {
     T_word16 wanted, i, count = 0, chosen ;
 
-    wanted = (RandomValue() & 1) ? tier :
-            (T_word16)(1 + RandomValue() % tier) ;
+    wanted = (RandomValue() & 1) ? level :
+            (T_word16)(1 + RandomValue() % level) ;
     for (i=0; i<NUM_ITEMS; i++)
-        if (G_items[i].tier == wanted)
+        if (ILevelOf(i) == wanted)
             count++ ;
     if (count == 0)
         return ITEM_TYPE(0) ;
     chosen = (T_word16)(RandomValue() % count) ;
     for (i=0; i<NUM_ITEMS; i++)
-        if ((G_items[i].tier == wanted) && (chosen-- == 0))
+        if ((ILevelOf(i) == wanted) && (chosen-- == 0))
             break ;
     return ITEM_TYPE(i) ;
 }
@@ -328,26 +408,26 @@ T_void LootMonsterDied(
            T_sword16 y,
            T_sword16 z)
 {
-    T_word16 tier = ITier() ;
-    T_word16 chance ;
+    T_word16 level = IPlayed() ;
+    T_word32 chance ;
 
-    if (tier == 0)
+    if (level == DIFFICULTY_NORMAL)
         return ;
-    chance = (T_word16)(25 + 5 * tier) ;        /* in a thousand */
+    chance = IChance(level) ;
     if (hitPoints >= BIG_MONSTER)
         chance *= 3 ;
-    chance = (T_word16)SkillsRaised(chance, SKILL_LOOT) ;
+    chance = SkillsRaised(chance, SKILL_LOOT) ;
     if ((RandomValue() % 1000) < chance)
-        ServerCreateObjectGlobal(IPick(tier), x, y, z) ;
+        ServerCreateObjectGlobal(IPick(level), x, y, z) ;
 }
 
 T_void LootScatter(T_void)
 {
-    T_word16 tier = ITier() ;
+    T_word16 level = IPlayed() ;
     T_word16 count = 0, wanted, i, chosen ;
     T_3dObject *p_obj ;
 
-    if (tier == 0)
+    if (level == DIFFICULTY_NORMAL)
         return ;
     for (p_obj = ObjectsGetFirst(); p_obj; p_obj = ObjectGetNext(p_obj))
         if (CreatureTypeIsMonster(ObjectGetType(p_obj)))
@@ -356,7 +436,9 @@ T_void LootScatter(T_void)
         return ;
 
     /* Left where a monster stands, which is somewhere that can be reached. */
-    wanted = (T_word16)(2 + tier / 3) ;
+    wanted = (T_word16)((level < DIFFICULTY_TORMENT_1) ?
+            ((level == DIFFICULTY_BRUTAL) ? 2 : 1) :
+            2 + (level - DIFFICULTY_TORMENT_1 + 1) / 3) ;
     for (i=0; i<wanted; i++) {
         chosen = (T_word16)(RandomValue() % count) ;
         for (p_obj = ObjectsGetFirst(); p_obj; p_obj = ObjectGetNext(p_obj))
@@ -364,7 +446,7 @@ T_void LootScatter(T_void)
                     (chosen-- == 0))
                 break ;
         if (p_obj != NULL)
-            ServerCreateObjectGlobal(IPick(tier), ObjectGetX16(p_obj),
+            ServerCreateObjectGlobal(IPick(level), ObjectGetX16(p_obj),
                     ObjectGetY16(p_obj), ObjectGetZ16(p_obj)) ;
     }
 }
@@ -384,23 +466,23 @@ static T_word32 IThrow(T_word32 *p_state)
 
 T_void LootStockStore(T_void)
 {
-    T_word16 tier = DifficultyShopTier() ;
+    T_word16 level = DifficultyShopLevel() ;
     T_word32 state = DifficultyShopSeed() ;
     T_word16 offers = 0, tries, wanted, i, count, chosen, type ;
 
-    if (tier == 0)
+    if (level == 0)
         return ;
     for (tries=0; (tries<200) && (offers<STORE_OFFERS); tries++) {
-        wanted = (IThrow(&state) & 1) ? tier :
-                (T_word16)(1 + IThrow(&state) % tier) ;
+        wanted = (IThrow(&state) & 1) ? level :
+                (T_word16)(1 + IThrow(&state) % level) ;
         for (i=0, count=0; i<NUM_ITEMS; i++)
-            if (G_items[i].tier == wanted)
+            if (ILevelOf(i) == wanted)
                 count++ ;
         if (count == 0)
             continue ;
         chosen = (T_word16)(IThrow(&state) % count) ;
         for (i=0; i<NUM_ITEMS; i++)
-            if ((G_items[i].tier == wanted) && (chosen-- == 0))
+            if ((ILevelOf(i) == wanted) && (chosen-- == 0))
                 break ;
         type = ITEM_TYPE(i) ;
         if (InventoryHasItem(INVENTORY_STORE, type))

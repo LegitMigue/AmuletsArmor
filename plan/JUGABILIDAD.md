@@ -44,10 +44,10 @@ Es de cada personaje y se guarda a su lado (`CHDATAnn.P`).
 - Una misión cuenta con la **dificultad más baja** que hayas tenido puesta en ella, aunque la dejes a medias y la
   retomes otro día. El menú de Escape solo ofrece las dificultades abiertas.
 - Si al cargar un personaje la dificultad elegida no la tiene abierta, baja a la más alta que sí tenga.
-- La **tienda** vende objetos de Torment hasta un nivel por debajo del más alto superado, esté puesta la
+- La **tienda** vende objetos nuevos de dificultades por debajo de la más alta superada (desde Brutal), esté puesta la
   dificultad que esté: seis ofertas, que solo cambian al completar una misión. La que compras no vuelve a salir
   hasta entonces.
-- Los objetos de Torment se **venden por una décima parte** de su valor (el resto, por un tercio, como siempre).
+- Los objetos nuevos se **venden por una décima parte** de su valor (el resto, por un tercio, como siempre).
 - Un personaje sin ese archivo (de antes de este cambio) empieza sin ningún Torment superado.
 
 La tienda y el banco originales no cambian: dependen de la misión más avanzada completada.
@@ -62,7 +62,7 @@ proyectiles, ni a los enemigos únicos (el dragón madre, Elymus, Mattan y compa
 Probado fuera del juego con AddressSanitizer: los 30 mapas cargan en TORMENT X y aguantan 30 segundos de
 simulación. De 9–45 monstruos pasan a 35–179.
 
-En Torment hay además objetos nuevos que no salen en ningún otro nivel: ver `plan/OBJETOS_TORMENT.md`.
+Desde Difícil hay además objetos nuevos, y cada dificultad añade los suyos: ver `plan/OBJETOS_TORMENT.md`.
 
 ## Nivel y características
 

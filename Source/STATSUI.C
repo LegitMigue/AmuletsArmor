@@ -20,6 +20,7 @@
 #include <string.h>
 #include "BANNER.H"
 #include "DIFFIC.H"
+#include "LOOT.H"
 #include "EFFECT.H"
 #include "GRAPHICS.H"
 #include "MOUSEMOD.H"
@@ -533,15 +534,14 @@ static T_void ICampaign(T_void)
     ILine("", INK, "%llu", StatsGetPlayerExperience()) ;
     ILine("Next level at:", INK_LABEL, "%s", "") ;
     ILine("", INK, "%llu", StatsGetPlayerExpNeeded()) ;
-    if (level >= DIFFICULTY_TORMENT_1) {
-        /* As in LootMonsterDied, in tenths of a %. */
-        T_word32 chance = SkillsRaised(
-                25 + 5 * (level - DIFFICULTY_TORMENT_1 + 1), SKILL_LOOT) ;
+    if (level != DIFFICULTY_NORMAL) {
+        /* in tenths of a % */
+        T_word32 chance = LootDropChance() ;
 
-        ILine("Torment drops", INK_GOOD, "%lu.%lu%%",
+        ILine("New item drops", INK_GOOD, "%lu.%lu%%",
                 (unsigned long)(chance / 10), (unsigned long)(chance % 10)) ;
     } else {
-        ILine("Torment drops", INK_LABEL, "%s", "none") ;
+        ILine("New item drops", INK_LABEL, "%s", "none") ;
     }
     ILine("Store discount", INK, "%lu%%",
             (unsigned long)(100 - SkillsPrice(100))) ;

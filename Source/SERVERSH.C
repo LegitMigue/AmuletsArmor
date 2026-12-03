@@ -178,6 +178,12 @@ E_Boolean ServerDamageObjectXYZ(
                 StatsTakeDamage(
                     p_damageInfo->type,
                     p_damageInfo->damage) ;
+                if ((p_damageInfo->damage != 0) &&
+                        (!(p_damageInfo->type & EFFECT_DAMAGE_SPECIAL)) &&
+                        (p_damageInfo->ownerID != 0) &&
+                        (p_damageInfo->ownerID !=
+                                ObjectGetServerId(PlayerGetObject())))
+                    CreatureStruckPlayer(p_damageInfo->ownerID) ;
             }
         }
     }
