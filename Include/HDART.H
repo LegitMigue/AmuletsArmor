@@ -3,7 +3,7 @@
  *-------------------------------------------------------------------------*/
 /**
  * Optional enlarged copies of the wall, floor and ceiling textures and of
- * the object, creature, weapon and sky pictures, read from HDART.DAT (built by
+ * the object, creature, weapon, sky and interface pictures, read from HDART.DAT (built by
  * tools/hd_textures.py).  The game keeps using the original pictures for
  * everything; only the drawing looks here.  Each picture is read the first
  * time it is drawn.
@@ -50,6 +50,13 @@ const T_hdTexture *HdArtFindOverlay(
         const T_void *p_picture,
         T_word16 *p_height,
         T_word16 *p_width) ;
+
+/* The enlarged copies of an interface picture, found by what it shows: width
+   by height pixels, row by row.  Stored like textures.  NULL as above. */
+const T_hdTexture *HdArtFindBitmap(
+        T_word16 width,
+        T_word16 height,
+        const T_byte8 *p_pixels) ;
 
 /* Fills a backdrop, twice width by height pixels with its right half
    mirrored, from the enlarged copy of the named sky.  FALSE if that is not

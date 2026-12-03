@@ -15,6 +15,7 @@
 #include "DEBUG.H"
 #include "DBLLINK.H"
 #include "GRAPHICS.H"
+#include "HDUI.H"
 #include "MEMORY.H"
 #include "MOUSEMOD.H"
 #include "TICKER.H"
@@ -679,6 +680,16 @@ T_void GrDrawBitmap(
         p_bitmapData += p_bitmap->sizex ;
     }
 
+    HdUiDraw(p_bitmap,
+            G_ActiveScreen+((T_word32)y_top*G_uiScale*SCREEN_SIZE_X)+(x_left*G_uiScale),
+            x_size,
+#ifdef TARGET_UNIX
+            y_size,
+#else
+            p_bitmap->sizey,
+#endif
+            FALSE, NULL) ;
+
     DebugEnd() ;
 }
 
@@ -799,6 +810,16 @@ T_void GrDrawShadedBitmap(
         p_bitmapData += p_bitmap->sizex ;
     }
 
+    HdUiDraw(p_bitmap,
+            G_ActiveScreen+((T_word32)y_top*G_uiScale*SCREEN_SIZE_X)+(x_left*G_uiScale),
+            x_size,
+#ifdef TARGET_UNIX
+            y_size,
+#else
+            p_bitmap->sizey,
+#endif
+            FALSE, p_shadeLookup) ;
+
     DebugEnd() ;
 }
 
@@ -900,6 +921,16 @@ T_void GrDrawShadedAndMaskedBitmap(
         /* Skip down to the next bitmap line. */
         p_bitmapData += p_bitmap->sizex ;
     }
+
+    HdUiDraw(p_bitmap,
+            G_ActiveScreen+((T_word32)y_top*G_uiScale*SCREEN_SIZE_X)+(x_left*G_uiScale),
+            x_size,
+#ifdef TARGET_UNIX
+            y_size,
+#else
+            p_bitmap->sizey,
+#endif
+            TRUE, p_shadeLookup) ;
 
     DebugEnd() ;
 }
@@ -1021,6 +1052,16 @@ T_void GrDrawBitmapMasked(
         /* Skip down to the next bitmap line. */
         p_bitmapData += p_bitmap->sizex ;
     }
+
+    HdUiDraw(p_bitmap,
+            G_ActiveScreen+((T_word32)y_top*G_uiScale*SCREEN_SIZE_X)+(x_left*G_uiScale),
+            x_size,
+#ifdef TARGET_UNIX
+            y_size,
+#else
+            p_bitmap->sizey,
+#endif
+            TRUE, NULL) ;
 
     DebugEnd() ;
 }

@@ -5,7 +5,7 @@
  * Optional true color light for the 3D view.
  *
  * The game draws in 256 colors as always.  Beside that, the drawing of
- * walls, floors, ceilings, sky and solid objects notes which texel and light level went into each
+ * walls, floors, ceilings, sky, solid objects and interface pictures notes which texel and light level went into each
  * pixel.  When the picture is shown, a pixel that still holds what was
  * noted is lit in true color; anything drawn over it (see through things,
  * the weapon, menus, text) no longer matches and is shown as it is.

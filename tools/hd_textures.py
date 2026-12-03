@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds Exe/HDART.DAT: the walls, floors, ceilings, objects, creatures,
-weapons in hand and skies of PICS.RES enlarged with Real-ESRGAN.  The original data is only read.
+weapons in hand, skies and interface of PICS.RES enlarged with Real-ESRGAN.  The original data is only read.
 
     python tools/hd_textures.py path/to/realesrgan-ncnn-vulkan.exe
 
@@ -19,10 +19,17 @@ In every header a is the height and b the width.  Textures have no column
 table; they are stored like the originals, b columns of a bytes.  Objects
 have, for each column of both sizes, u16
 first row, u16 last row (0xFFFF 0 if empty) and u32 position of the first
-row among the pixels.  Skies are stored like textures.  Weapons are stored like objects; their sizes reach
+row among the pixels.  Skies are stored like textures, and so are interface
+pictures, named "UI#" and the 64 bit FNV-1a, in hexadecimal, of their width,
+height (u16 each) and pixels: the game loads them in too many ways to follow
+by name.  Panels and buttons are only smoothed (ffmpeg's xBR), which keeps
+their lettering; drawn art also gets a share of Real-ESRGAN.  Portraits get
+a share of the photo model over the original, which keeps their grain: the
+smoothing and the drawing model outline them too much.  Weapons are stored like objects; their sizes reach
 from the picture's origin to its farthest pixel.
 """
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -36,6 +43,11 @@ OUTPUT = os.path.join(ROOT, 'Exe', 'HDART.DAT')
 DRAWING = 'realesrgan-x4plus-anime'     # walls, floors, objects
 PHOTO = 'realesrgan-x4plus'             # creatures and people
 AI_SHARE = 0.7      # the rest is the original, to keep some of its grain
+ART_SHARE = 0.4     # of the interface's art and portraits
+ART = re.compile(r'UI/(3DUI/CLOSEDBA|SCREENS/BEGIN1)$')
+PORTRAIT = re.compile(r'UI/(3DUI/SMPORT\d\d|CREATEC/CHAR\d\d)$')
+# The mouse pointer, and pictures the game does not show with its usual colors.
+NOT_UI = re.compile(r'UI/(MOUSE/.*|CREATEC/CHAR013|SCREENS/USA[12])$')
 PAD = 8             # context around each picture
 FIXED_COLORS = 224  # from here on the game changes the colors while running
 RECORD = 48
@@ -190,6 +202,83 @@ class Colors:
         return found
 
 
+def interface_name(width, height, pixels):
+    value = 0xCBF29CE484222325
+    for byte in struct.pack('<HH', width, height) + pixels:
+        value = (value ^ byte) * 0x100000001B3 & 0xFFFFFFFFFFFFFFFF
+    return 'UI#%016x' % value
+
+
+class Interface:
+    """A picture of the interface; a is its height, b its width."""
+
+    def __init__(self, width, height, pixels, model):
+        self.name = interface_name(width, height, pixels)
+        self.a, self.b, self.width, self.height = height, width, width, height
+        self.upright = pixels
+        self.model = model      # None: smoothing alone
+
+    def source(self, palette):
+        return Picture(self.name, self.a, self.b, self.width, self.height, self.upright,
+                       True, self.model, True).source(palette)
+
+    def smoothed(self, colors, factor, work):
+        """The picture enlarged by ffmpeg's xBR, as RGB."""
+        path = os.path.join(work, 'plain.png')
+        write_png(path, self.width, self.height,
+                  b''.join(bytes(colors.palette[p]) for p in self.upright))
+        return subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-vf', 'format=rgb32,xbr=%d' % factor,
+                               '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], check=True, capture_output=True).stdout
+
+    def block(self, big, colors):
+        w, h, upright, palette = self.width, self.height, self.upright, colors.palette
+        among = tuple(range(FIXED_COLORS))
+        known = {}
+        stride = (w + 2 * PAD) * 4 * 3
+        pixels, details = bytearray(), bytearray()
+        work = tempfile.mkdtemp(prefix='aaui')
+        try:
+            for factor in (2, 4):
+                step = 4 // factor
+                # what the share of the model, if any, goes over
+                if self.model == PHOTO:
+                    under = b''.join(bytes(palette[upright[(y // factor) * w + x // factor]])
+                                     for y in range(h * factor) for x in range(w * factor))
+                else:
+                    under = self.smoothed(colors, factor, work)
+                W, H = w * factor, h * factor
+                for x in range(W):
+                    column, detail = bytearray(H), bytearray(H * 3)
+                    for y in range(H):
+                        old = upright[(y // factor) * w + x // factor]
+                        if old >= FIXED_COLORS:
+                            column[y] = old
+                            continue
+                        at = (y * W + x) * 3
+                        mixed = (under[at], under[at + 1], under[at + 2])
+                        if self.model:
+                            total = [0, 0, 0]
+                            for dy in range(step):
+                                p = (PAD * 4 + y * step + dy) * stride + (PAD * 4 + x * step) * 3
+                                for dx in range(step):
+                                    for c in range(3):
+                                        total[c] += big[p + dx * 3 + c]
+                            mixed = tuple(int(ART_SHARE * total[c] / (step * step) + (1 - ART_SHARE) * mixed[c] + 0.5)
+                                          for c in range(3))
+                        key = (mixed[0] >> 2, mixed[1] >> 2, mixed[2] >> 2)
+                        found = known.get(key)
+                        if found is None:
+                            found = known[key] = colors.nearest(mixed, among)
+                        column[y] = found
+                        for c in range(3):
+                            detail[y * 3 + c] = max(-128, min(127, mixed[c] - palette[found][c])) & 255
+                    pixels += column
+                    details += detail
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        return b'', bytes(pixels), bytes(details)
+
+
 class Picture:
     def __init__(self, name, a, b, width, height, upright, wraps, model, sky=False):
         self.name, self.a, self.b = name, a, b
@@ -305,6 +394,7 @@ class Picture:
 
 def find_pictures(data, entries):
     found = []
+    interface = {}
     for name, (offset, size) in entries.items():
         if '/' not in name:
             sizes = texture_size(data, offset, size)
@@ -314,6 +404,13 @@ def find_pictures(data, entries):
                 # stored sideways: b columns of a pixels
                 upright = bytes(pixels[x * a + y] for y in range(a) for x in range(b))
                 found.append(Picture(name, a, b, b, a, upright, True, DRAWING))
+        elif name.startswith('UI/') and not NOT_UI.match(name) and size > 4:
+            width, height = struct.unpack_from('<HH', data, offset)
+            if width and height and size == 4 + width * height:
+                model = PHOTO if PORTRAIT.match(name) else DRAWING if ART.match(name) else None
+                picture = Interface(width, height, data[offset + 4:offset + size], model)
+                if picture.model or picture.name not in interface:
+                    interface[picture.name] = picture
         elif name.startswith('BACKDROP/'):
             width, height = struct.unpack_from('<HH', data, offset)
             upright = data[offset + 4:offset + 4 + width * height]
@@ -327,6 +424,7 @@ def find_pictures(data, entries):
                 width, height, upright = decoded
                 model = PHOTO if is_creature(int(name.split('/')[1])) else DRAWING
                 found.append(Picture(name, height, width, width, height, upright, False, model))
+    found += interface.values()
     found.sort(key=lambda p: p.name.encode('latin-1'))
     return found
 
@@ -349,6 +447,8 @@ def main():
             os.makedirs(os.path.join(work, 'in', model))
             os.makedirs(os.path.join(work, 'out', model))
         for number, picture in enumerate(pictures):
+            if not picture.model:
+                continue
             width, height, rgb = picture.source(colors.palette)
             write_png(os.path.join(work, 'in', picture.model, '%05d.png' % number), width, height, rgb)
         for model in (DRAWING, PHOTO):
@@ -363,7 +463,8 @@ def main():
             at = 12 + RECORD * len(pictures)
             f.seek(at)
             for number, picture in enumerate(pictures):
-                big = read_rgb(os.path.join(work, 'out', picture.model, '%05d.png' % number))
+                big = (read_rgb(os.path.join(work, 'out', picture.model, '%05d.png' % number))
+                       if picture.model else None)
                 table, pixels, details = picture.block(big, colors)
                 f.write(table + pixels + details)
                 records += struct.pack('<32sHHIII', picture.name.encode('latin-1'), picture.a, picture.b,

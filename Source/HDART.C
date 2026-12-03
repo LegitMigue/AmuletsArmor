@@ -272,6 +272,44 @@ const T_hdTexture *HdArtFindOverlay(
     return &p_slot->p_entry->texture ;
 }
 
+/* 64 bit FNV-1a. */
+static unsigned long long IHash(
+                              unsigned long long value,
+                              const T_byte8 *p_bytes,
+                              T_word32 count)
+{
+    for (; count--; p_bytes++)
+        value = (value ^ *p_bytes) * 0x100000001B3ULL ;
+    return value ;
+}
+
+const T_hdTexture *HdArtFindBitmap(
+        T_word16 width,
+        T_word16 height,
+        const T_byte8 *p_pixels)
+{
+    T_byte8 sizes[4] ;
+    char name[HD_NAME_SIZE+1] ;
+    unsigned long long value ;
+    T_hdEntry *p_entry ;
+
+    if ((!G_enabled) || (G_numEntries == 0) || (p_pixels == NULL))
+        return NULL ;
+    sizes[0] = (T_byte8)width ;
+    sizes[1] = (T_byte8)(width >> 8) ;
+    sizes[2] = (T_byte8)height ;
+    sizes[3] = (T_byte8)(height >> 8) ;
+    value = IHash(0xCBF29CE484222325ULL, sizes, 4) ;
+    value = IHash(value, p_pixels, (T_word32)width * height) ;
+    sprintf(name, "UI#%016llx", value) ;
+
+    p_entry = ISearch((const T_byte8 *)name) ;
+    if ((p_entry == NULL) || (p_entry->a != height) || (p_entry->b != width) ||
+            (!IFetch(p_entry)))
+        return NULL ;
+    return &p_entry->texture ;
+}
+
 T_void HdArtForgetSky(T_void)
 {
     free(G_skyDetail) ;

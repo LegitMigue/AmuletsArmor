@@ -51,6 +51,8 @@ static E_Boolean IMeasureLight(T_void)
     const T_byte8 *p_palette ;
     T_word32 level, c, part ;
 
+    if (P_shadeIndex == NULL)       /* not loaded yet */
+        return FALSE ;
     p_palette = (const T_byte8 *)PictureLockData(BASE_PALETTE, &res) ;
     if (p_palette == NULL)
         return FALSE ;
@@ -146,15 +148,11 @@ T_void TrueColorSetEnabled(E_Boolean enabled)
     G_haveView = FALSE ;
 }
 
-T_void TrueColorBeginView(
-           const T_byte8 *p_view,
-           T_word16 width,
-           T_word16 height)
+/* Gets the notes ready for the screen as it is now. */
+static E_Boolean IPrepareNotes(T_void)
 {
-    T_word32 offset, y ;
-
     if (!G_enabled)
-        return ;
+        return FALSE ;
     if (G_notes == NULL)  {
         G_notes = malloc(sizeof(T_word16) *
                 (T_word32)MAX_SCREEN_SIZE_X * MAX_SCREEN_SIZE_Y) ;
@@ -165,13 +163,13 @@ T_void TrueColorBeginView(
             free(G_details) ;
             G_notes = NULL ;
             G_details = NULL ;
-            return ;
+            return FALSE ;
         }
         G_width = 0 ;
     }
     if (!G_haveLight)  {
         if (!IMeasureLight())
-            return ;
+            return FALSE ;
         G_haveLight = TRUE ;
     }
 
@@ -182,7 +180,18 @@ T_void TrueColorBeginView(
         memset(G_notes, 0, sizeof(T_word16) * G_width * G_height) ;
         G_haveView = TRUE ;
     }
+    return TRUE ;
+}
 
+T_void TrueColorBeginView(
+           const T_byte8 *p_view,
+           T_word16 width,
+           T_word16 height)
+{
+    T_word32 offset, y ;
+
+    if (!IPrepareNotes())
+        return ;
     offset = (T_word32)(p_view - GrGetFrameBuffer()) ;
     for (y=0; y<height; y++, offset+=G_width)
         memset(G_notes + offset, 0, sizeof(T_word16) * width) ;
@@ -207,7 +216,7 @@ static T_word16 *INoteAt(const T_byte8 *p_pixel, T_word32 count, T_word32 step)
             (G_width != SCREEN_SIZE_X) || (G_height != SCREEN_SIZE_Y))
         return NULL ;
     p_base = GrGetFrameBuffer() ;
-    if (p_pixel < p_base)
+    if ((p_pixel < p_base) || (p_pixel >= p_base + (size_t)G_width*G_height))
         return NULL ;
     offset = (T_word32)(p_pixel - p_base) ;
     if (offset + (count-1)*step >= G_width * G_height)
@@ -246,8 +255,15 @@ T_void TrueColorPixel(
            T_byte8 color,
            const T_byte8 *p_detail)
 {
-    T_word16 *p_note = INoteAt(p_pixel, 1, 1) ;
+    T_word16 *p_note ;
 
+    /* Menus draw before there has been any 3D view. */
+    if ((!G_haveView) || (G_width != SCREEN_SIZE_X) ||
+            (G_height != SCREEN_SIZE_Y))  {
+        if (!IPrepareNotes())
+            return ;
+    }
+    p_note = INoteAt(p_pixel, 1, 1) ;
     if (p_note == NULL)
         return ;
     *p_note = (T_word16)(NOTES + color) ;
