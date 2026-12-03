@@ -42,6 +42,7 @@ static T_byte8 G_colorsPalette[768] ;
 /* What a byte of detail is worth at each level under that palette. */
 static T_sword16 G_adjust[LEVELS+1][3][256] ;
 static T_word32 G_basePaletteSum = 0 ;
+static T_byte8 G_basePalette[768] ;
 static E_Boolean G_haveColors = FALSE ;
 
 /* Measures the shade table, so the light falls off as it always has. */
@@ -81,6 +82,7 @@ static E_Boolean IMeasureLight(T_void)
         }
     }
 
+    memcpy(G_basePalette, p_palette, sizeof(G_basePalette)) ;
     G_basePaletteSum = 0 ;
     for (c=0; c<3*ANIMATED_COLORS; c++)
         G_basePaletteSum += p_palette[c] & 63 ;
@@ -268,6 +270,96 @@ T_void TrueColorPixel(
         return ;
     *p_note = (T_word16)(NOTES + color) ;
     G_details[p_note - G_notes] = IDetail(p_detail, 0) ;
+}
+
+/* A color component of the base palette, with a byte of detail. */
+static int IShown(T_byte8 color, int part, T_word32 detail)
+{
+    int value = (G_basePalette[3*color + part] & 63) << 2 ;
+
+    if (detail)  {
+        int amount = (detail >> (8*part)) & 255 ;
+
+        value += (amount < 128) ? amount : amount-256 ;
+    }
+    return (value < 0) ? 0 : (value > 255) ? 255 : value ;
+}
+
+T_void TrueColorBlend(
+           T_byte8 *p_pixel,
+           T_byte8 color,
+           const T_byte8 *p_detail,
+           T_byte8 cover)
+{
+    T_word16 *p_note ;
+    T_word32 own, under = 0, detail = 0x01000000u ;
+    T_byte8 behind ;
+    int mixed[3] ;
+    int part, c, best = -1 ;
+    long closest = 0 ;
+
+    /* Colors that change while running are left whole, to go on changing. */
+    if (color >= ANIMATED_COLORS)  {
+        if (cover < 128)
+            return ;
+        cover = 255 ;
+    }
+    /* A whole pixel of the color already there goes the long way too, so
+       that it gets another one (see below). */
+    if ((cover == 255) &&
+            ((color >= ANIMATED_COLORS) || (*p_pixel != color)))  {
+        *p_pixel = color ;
+        TrueColorPixel(p_pixel, color, p_detail) ;
+        return ;
+    }
+    if ((!G_haveView) || (G_width != SCREEN_SIZE_X) ||
+            (G_height != SCREEN_SIZE_Y))
+        IPrepareNotes() ;
+    p_note = INoteAt(p_pixel, 1, 1) ;
+    if (p_note == NULL)  {
+        if (cover >= 128)  {
+            *p_pixel = color ;
+        }
+        return ;
+    }
+
+    behind = *p_pixel ;
+    if ((*p_note >= NOTES) && (behind == (T_byte8)(*p_note - NOTES)))
+        under = G_details[p_note - G_notes] ;
+    own = IDetail(p_detail, 0) ;
+    for (part=0; part<3; part++)
+        mixed[part] = (cover*IShown(color, part, own) +
+                (255-cover)*IShown(behind, part, under) + 127) / 255 ;
+
+    /* Never the color behind: when that is painted again, this note has to
+       stop counting. */
+    for (c=1; c<ANIMATED_COLORS; c++)  {
+        int r, g, b ;
+        long distance ;
+
+        if (c == behind)
+            continue ;
+        r = mixed[0] - IShown((T_byte8)c, 0, 0) ;
+        g = mixed[1] - IShown((T_byte8)c, 1, 0) ;
+        b = mixed[2] - IShown((T_byte8)c, 2, 0) ;
+        distance = 3L*r*r + 4L*g*g + 2L*b*b ;
+        if ((best < 0) || (distance < closest))  {
+            best = c ;
+            closest = distance ;
+        }
+    }
+    for (part=0; part<3; part++)  {
+        int amount = mixed[part] - IShown((T_byte8)best, part, 0) ;
+
+        if (amount < -128)
+            amount = -128 ;
+        if (amount > 127)
+            amount = 127 ;
+        detail |= (T_word32)(amount & 255) << (8*part) ;
+    }
+    *p_pixel = (T_byte8)best ;
+    *p_note = (T_word16)(NOTES + best) ;
+    G_details[p_note - G_notes] = detail ;
 }
 
 T_void TrueColorColumn(

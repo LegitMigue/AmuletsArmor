@@ -8,7 +8,7 @@ Real-ESRGAN: https://github.com/xinntao/Real-ESRGAN/releases (the
 "realesrgan-ncnn-vulkan" package).  ffmpeg must be on the PATH.  It takes a
 good while: there are some eleven thousand pictures.
 
-File layout, little endian: "AAHD4\\0\\0\\0", u32 count, then per picture
+File layout, little endian: "AAHD5\\0\\0\\0", u32 count, then per picture
 (sorted by name) char name[32], u16 a, u16 b (the sizes in the picture's
 header), u32 offset, u32 table size, u32 color size; then one block per
 picture: the column table, the pixels in the game's colors, and three signed
@@ -25,7 +25,12 @@ height (u16 each) and pixels: the game loads them in too many ways to follow
 by name.  Panels and buttons are only smoothed (ffmpeg's xBR), which keeps
 their lettering; drawn art also gets a share of Real-ESRGAN.  Portraits get
 a share of the photo model over the original, which keeps their grain: the
-smoothing and the drawing model outline them too much.  Weapons are stored like objects; their sizes reach
+smoothing and the drawing model outline them too much.  For the same reason
+items and the pieces of the equipment figure have a second copy for the
+interface, "ICON/..." instead of "OBJS/...": a smaller share of the photo
+model, and an outline with the stairs taken out (ffmpeg's xBR on the shape
+alone).  After their details comes one more byte per pixel, how much of it the
+object covers, for the game to blend the edge into what is behind.  Weapons are stored like objects; their sizes reach
 from the picture's origin to its farthest pixel.
 """
 import os
@@ -44,6 +49,7 @@ DRAWING = 'realesrgan-x4plus-anime'     # walls, floors, objects
 PHOTO = 'realesrgan-x4plus'             # creatures and people
 AI_SHARE = 0.7      # the rest is the original, to keep some of its grain
 ART_SHARE = 0.4     # of the interface's art and portraits
+ICON_SHARE = 0.25   # of the items shown in the interface
 ART = re.compile(r'UI/(3DUI/CLOSEDBA|SCREENS/BEGIN1)$')
 PORTRAIT = re.compile(r'UI/(3DUI/SMPORT\d\d|CREATEC/CHAR\d\d)$')
 # The mouse pointer, and pictures the game does not show with its usual colors.
@@ -392,6 +398,79 @@ class Picture:
         return bytes(table), bytes(pixels), bytes(details)
 
 
+class Icon(Picture):
+    """An object as the interface shows it."""
+
+    def block(self, big, colors):
+        w, h, upright, palette = self.width, self.height, self.upright, colors.palette
+        stride = (w + 2 * PAD) * 4 * 3
+        among = tuple(sorted({p for p in upright if 0 < p < FIXED_COLORS})) or tuple(range(1, FIXED_COLORS))
+        table, pixels, details, covers = bytearray(), bytearray(), bytearray(), bytearray()
+        filled = fill_holes(w, h, upright)
+        for factor in (2, 4):
+            step = 4 // factor
+            W, H = w * factor, h * factor
+            outline = self.outline(factor)
+            for x in range(W):
+                column, detail, cover = bytearray(H), bytearray(H * 3), bytearray(H)
+                for y in range(H):
+                    if outline[y * W + x] < 6:
+                        continue
+                    cover[y] = outline[y * W + x]
+                    old = filled[(y // factor) * w + x // factor] or among[0]
+                    if old >= FIXED_COLORS:
+                        column[y] = old
+                        continue
+                    total = [0, 0, 0]
+                    for dy in range(step):
+                        p = (PAD * 4 + y * step + dy) * stride + (PAD * 4 + x * step) * 3
+                        for dx in range(step):
+                            for c in range(3):
+                                total[c] += big[p + dx * 3 + c]
+                    mixed = tuple(int(ICON_SHARE * total[c] / (step * step) +
+                                      (1 - ICON_SHARE) * palette[old][c] + 0.5) for c in range(3))
+                    found = column[y] = colors.nearest(mixed, among)
+                    for c in range(3):
+                        detail[y * 3 + c] = max(-128, min(127, mixed[c] - palette[found][c])) & 255
+                used = [y for y in range(H) if column[y]]
+                if not used:
+                    table += struct.pack('<HHI', 0xFFFF, 0, 0)
+                    continue
+                first, last = used[0], used[-1]
+                table += struct.pack('<HHI', first, last, len(pixels))
+                pixels += column[first:last + 1]
+                details += detail[first * 3:(last + 1) * 3]
+                covers += cover[first:last + 1]
+        return bytes(table), bytes(pixels), bytes(details + covers)
+
+    def outline(self, factor):
+        """How much of each enlarged pixel the object covers, 0 to 255."""
+        w, h, m = self.width, self.height, 2
+        W, H = w + 2 * m, h + 2 * m
+        shape = bytearray(W * H * 3)
+        for y in range(h):
+            for x in range(w):
+                if self.upright[y * w + x]:
+                    at = ((y + m) * W + x + m) * 3
+                    shape[at:at + 3] = b'\xff\xff\xff'
+        work = tempfile.mkdtemp(prefix='aaicon')
+        try:
+            path = os.path.join(work, 'shape.png')
+            write_png(path, W, H, bytes(shape))
+            big = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-vf', 'format=rgb32,xbr=%d' % factor,
+                                  '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], check=True, capture_output=True).stdout
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        return bytes(big[((y + m * factor) * factor * W + x + m * factor) * 3]
+                     for y in range(h * factor) for x in range(w * factor))
+
+
+def is_shown_in_interface(name):
+    """Items (and what else can be carried) and the equipment figure."""
+    _, kind, number = name.split('/')
+    return number == '32000' or int(kind) < 500 or 800 <= int(kind) < 1000
+
+
 def find_pictures(data, entries):
     found = []
     interface = {}
@@ -424,6 +503,8 @@ def find_pictures(data, entries):
                 width, height, upright = decoded
                 model = PHOTO if is_creature(int(name.split('/')[1])) else DRAWING
                 found.append(Picture(name, height, width, width, height, upright, False, model))
+                if is_shown_in_interface(name):
+                    found.append(Icon('ICON' + name[4:], height, width, width, height, upright, False, PHOTO))
     found += interface.values()
     found.sort(key=lambda p: p.name.encode('latin-1'))
     return found
@@ -439,7 +520,7 @@ def main():
     data, entries = read_resources()
     colors = Colors(data, entries)
     pictures = find_pictures(data, entries)
-    print(len(pictures), 'pictures,', sum(1 for p in pictures if p.model == PHOTO), 'of creatures', flush=True)
+    print(len(pictures), 'pictures,', sum(1 for p in pictures if p.model == PHOTO), 'with the photo model', flush=True)
 
     work = tempfile.mkdtemp(prefix='aahd')
     try:
@@ -474,7 +555,7 @@ def main():
                     print(' ', number + 1, flush=True)
             assert at < 2 ** 31
             f.seek(0)
-            f.write(b'AAHD4\0\0\0' + struct.pack('<I', len(pictures)) + records)
+            f.write(b'AAHD5\0\0\0' + struct.pack('<I', len(pictures)) + records)
         os.replace(OUTPUT + '.new', OUTPUT)
         print('Wrote', OUTPUT, os.path.getsize(OUTPUT), 'bytes')
     finally:

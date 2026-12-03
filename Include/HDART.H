@@ -30,6 +30,9 @@ typedef struct {
        and p_columns tells them apart. */
     const T_byte8 *p_pixels[HD_MAX_LEVEL+1] ;
     const T_hdColumn *p_columns[HD_MAX_LEVEL+1] ;    /* NULL for textures */
+    /* Interface copies of objects only: this far after a pixel is the byte
+       telling how much of it the object covers.  Zero otherwise. */
+    T_word32 cover ;
 } T_hdTexture ;
 
 T_void HdArtSetEnabled(E_Boolean enabled) ;
@@ -43,6 +46,10 @@ T_void HdArtNote(const T_void *p_picture, const T_byte8 *p_name) ;
 /* The enlarged copies of a picture whose header says sizes a and b, or NULL
    if there are none or they are turned off. */
 const T_hdTexture *HdArtFind(const T_void *p_picture, T_word16 a, T_word16 b) ;
+
+/* The copies made for showing an object in the interface, of a picture noted
+   as an object.  NULL as above. */
+const T_hdTexture *HdArtFindIcon(const T_void *p_picture, T_word16 a, T_word16 b) ;
 
 /* The enlarged copies of a weapon picture, which carries no sizes of its own:
    they are given back.  NULL as above. */

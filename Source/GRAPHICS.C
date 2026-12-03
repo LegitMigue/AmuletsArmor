@@ -2415,6 +2415,12 @@ T_void GrDrawCompressedBitmap(
         x_left+p_bitmap->sizey,
         y_top+p_bitmap->sizex) ;
 
+    if (HdUiDrawObject(p_bitmap, x_left, y_top, -0x8000, 0, 0x7FFF, 200,
+            0x10000, 0x10000))  {
+        DebugEnd() ;
+        return ;
+    }
+
     /* Get a quick x size. */
     /* NOTE:  It may look backward, but since it is rotated, */
     /* sizeX is sizeY and visa-versa. */
@@ -3217,6 +3223,14 @@ T_void GrDrawCompressedBitmapAndClipAndColorAndCenterAndResize(
         x_left += ((width - newWidth)>>1) ;
     if (newHeight < height)
         y_top += ((height - newHeight)>>1) ;
+
+    if ((p_colorize == NULL) &&
+            HdUiDrawObject(p_bitmap, x_left, y_top,
+                    0, 0, x_left + newWidth, y_top + newHeight,
+                    deltaX, deltaY))  {
+        DebugEnd() ;
+        return ;
+    }
 
     /* Get into the index. */
     p_entries = (T_compressEntry *)(p_bitmap->data) ;

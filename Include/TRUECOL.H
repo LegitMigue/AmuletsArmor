@@ -69,6 +69,15 @@ T_void TrueColorPixel(
            T_byte8 color,
            const T_byte8 *p_detail) ;
 
+/* Draws a pixel that covers cover (0 to 255) of what is there, as
+   TrueColorPixel would note it.  Without true color it is drawn when it
+   covers at least half, and not at all otherwise. */
+T_void TrueColorBlend(
+           T_byte8 *p_pixel,
+           T_byte8 color,
+           const T_byte8 *p_detail,
+           T_byte8 cover) ;
+
 /* Called by the platform layer to show a frame.  TrueColorPrepare takes
    the current palette (256 times 6 bit red, green, blue) and says whether
    there is anything to light; then each line is converted to 32 bit pixels

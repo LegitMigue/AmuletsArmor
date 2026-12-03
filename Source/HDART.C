@@ -75,7 +75,7 @@ static T_void ILoad(T_void)
     if (G_file == NULL)
         return ;
     if ((fread(header, 1, sizeof(header), G_file) != sizeof(header)) ||
-            (memcmp(header, "AAHD4", 6) != 0))
+            (memcmp(header, "AAHD5", 6) != 0))
         return ;
     count = IRead(header+8, 4) ;
     if ((count == 0) || (count > 0xFFFF))
@@ -112,6 +112,10 @@ static E_Boolean IFetch(T_hdEntry *p_entry)
         return FALSE ;
 
     size = p_entry->tableSize + 4*p_entry->colorSize ;
+    if (strncmp(p_entry->name, "ICON/", 5) == 0)  {
+        p_entry->texture.cover = 4*p_entry->colorSize ;
+        size += p_entry->colorSize ;
+    }
     p_block = malloc(size) ;
     if ((p_block == NULL) ||
             (fseek(G_file, (long)p_entry->offset, SEEK_SET) != 0) ||
@@ -251,6 +255,28 @@ const T_hdTexture *HdArtFind(const T_void *p_picture, T_word16 a, T_word16 b)
             (!IFetch(p_slot->p_entry)))
         return NULL ;
     return &p_slot->p_entry->texture ;
+}
+
+const T_hdTexture *HdArtFindIcon(const T_void *p_picture, T_word16 a, T_word16 b)
+{
+    const T_hdSlot *p_slot ;
+    T_hdEntry *p_entry ;
+    char name[HD_NAME_SIZE+1] ;
+
+    if ((!G_enabled) || (G_numEntries == 0) || (p_picture == NULL))
+        return NULL ;
+
+    p_slot = ISlot(p_picture) ;
+    if ((p_slot->p_picture == NULL) || (p_slot->p_entry == NULL) ||
+            (strncmp(p_slot->p_entry->name, "OBJS/", 5) != 0))
+        return NULL ;
+    memcpy(name, p_slot->p_entry->name, sizeof(name)) ;
+    memcpy(name, "ICON", 4) ;
+    p_entry = ISearch((const T_byte8 *)name) ;
+    if ((p_entry == NULL) || (p_entry->a != a) || (p_entry->b != b) ||
+            (!IFetch(p_entry)))
+        return NULL ;
+    return &p_entry->texture ;
 }
 
 const T_hdTexture *HdArtFindOverlay(

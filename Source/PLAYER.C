@@ -11,6 +11,9 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "COLORIZE.H"
+#include "HDART.H"
+#include "HDUI.H"
 #include "3D_COLLI.H"
 #include "3D_IO.H"
 #include "3D_TRIG.H"
@@ -1264,18 +1267,46 @@ T_void PlayerDraw(T_word16 x, T_word16 y)
 
     DebugRoutine("PlayerDraw") ;
 
+    /* The shape of the whole figure, for its enlarged copy (see HDUI.H). */
     for (i=0; i<MAX_BODY_PARTS; i++)  {
         if (G_playerBodyParts[i])   {
+            sprintf(name, "OBJS/%05d/32000", G_playerBodyParts[i] & 0x0FFF) ;
+            p_pic = (T_bitmap *)PictureLockData(name, &res) ;
+            DebugCheck(p_pic != NULL) ;
+            HdUiFigureAdd(p_pic,
+                    (T_sword16)(x+32-(p_pic->sizey>>1)),
+                    (T_sword16)(y+64-p_pic->sizex),
+                    ((G_playerBodyParts[i]>>12) == COLORIZE_TABLE_NONE) ?
+                            NULL : ColorizeGetTable(G_playerBodyParts[i]>>12)) ;
+            PictureUnlockAndUnfind(res) ;
+        }
+    }
+    HdUiFigureFill() ;
+
+    for (i=0; i<MAX_BODY_PARTS; i++)  {
+        if (G_playerBodyParts[i])   {
+            T_sword16 left, top ;
+
             sprintf(name, "OBJS/%05d/32000", G_playerBodyParts[i] & 0x0FFF) ;
 //printf("Drawing body part %s at %d\n", name, i) ; fflush(stdout) ;
             p_pic = (T_bitmap *)PictureLockData(name, &res) ;
             DebugCheck(p_pic != NULL) ;
+            HdArtNote(p_pic->data, name) ;
 //printf("Size (%d, %d)\n", p_pic->sizex, p_pic->sizey) ; fflush(stdout) ;
-            GrDrawCompressedBitmapAndClipAndColor(
-                p_pic,
-                x+32-(p_pic->sizey>>1),
-                y+64-p_pic->sizex,
-                G_playerBodyParts[i]>>12) ;
+            left = (T_sword16)(x+32-(p_pic->sizey>>1)) ;
+            top = (T_sword16)(y+64-p_pic->sizex) ;
+            if (((G_playerBodyParts[i]>>12) == COLORIZE_TABLE_NONE) &&
+                    HdUiDrawObject(p_pic, left, top, 0, 0, 320, 200,
+                            0x10000, 0x10000))  {
+                GrInvalidateRectClipped(left, top,
+                        left+p_pic->sizey, top+p_pic->sizex) ;
+            } else {
+                GrDrawCompressedBitmapAndClipAndColor(
+                    p_pic,
+                    left,
+                    top,
+                    G_playerBodyParts[i]>>12) ;
+            }
             PictureUnlockAndUnfind(res) ;
         }
     }
