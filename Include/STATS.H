@@ -344,6 +344,9 @@ T_void StatsCalcPlayerAttackSpeed(T_void);
 T_void StatsCalcPlayerAttackDamage(T_void);
 
 T_word32 StatsGetPlayerAttackDamage(T_void);
+/* What a spell's or a crossbow's projectile does to a creature, given what
+   it did in the original. */
+T_word32 StatsScaleProjectileDamage(T_word32 damage, E_Boolean isBolt);
 
 T_void   StatsChangePlayerAttributeMod(E_statsAttributeType attribute, T_sword16 value);
 T_void   StatsClearPlayerAttributeMod(E_statsAttributeType attribute);

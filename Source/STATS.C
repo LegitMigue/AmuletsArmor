@@ -2319,6 +2319,24 @@ static T_word32 IRandomBelow(T_word32 limit)
 }
 
 
+/* The original's projectiles do the same at every level, which no creature of
+   the harder difficulties would notice, while a blow grows with strength and
+   with the weapon.  Past 100 of magic (spells) or of accuracy (bolts) they
+   grow too, more the higher the level, to keep up with a knight's blows. */
+T_word32 StatsScaleProjectileDamage (T_word32 damage, E_Boolean isBolt)
+{
+    T_word32 over, percent;
+    unsigned long long scaled;
+
+    over = IPast(isBolt ? ATTRIBUTE_ACCURACY : ATTRIBUTE_MAGIC, 100);
+    percent = 100 + (over * (15 + (T_word32)G_activeStats->Level)) / 4;
+    scaled = ((unsigned long long)damage * percent) / 100;
+    if (scaled > STATS_MAX_BLOW)
+        scaled = STATS_MAX_BLOW;
+    return (T_word32)scaled;
+}
+
+
 T_word32 StatsGetPlayerAttackDamage (T_void)
 {
     T_word32 retvalue;

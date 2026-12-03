@@ -75,6 +75,27 @@ vida o maná máximo por punto; la magia además recupera maná antes y sigue ha
 
 Un golpe puede hacer hasta 1.000.000 (antes 65.535), que en Torment hace falta.
 
+### Hechizos y ballestas
+
+En el original sus proyectiles hacen siempre lo mismo, mientras que el golpe de un caballero crece con la fuerza y con
+el arma. Ahora, contra monstruos, el daño de los **hechizos y varitas** crece con la magia, y el de los **virotes** con
+la precisión: `daño × (100 % + (atributo − 100) × (15 + nivel) / 4 %)`. Cuenta también lo que den los objetos. Con 100 o
+menos queda como en el original. El daño a ti mismo y los efectos sin daño (empujar, cerrar puertas...) no cambian.
+
+Comparación estimada (equipo con lo mejor de cada Torment; puntos de daño por impacto):
+
+| Dificultad y nivel | Magia | Bola de fuego | Golpe medio de un caballero |
+|---|---|---|---|
+| Normal 10 | 90 | 7,5 (como el original) | 34 |
+| Normal 25 | 150 | 45 | 66 |
+| Torment I, 25 | 215 | 94 | 108 |
+| Torment III, 40 | 410 | 327 | 306 |
+| Torment V, 60 | 605 | 718 | 699 |
+| Torment VII, 80 | 885 | 1.406 | 1.632 |
+| Torment X, 100 | 1.245 | 2.476 | 4.399 |
+
+La bola de fuego daña en área y de lejos, y los hechizos mayores (plasma, bola de muerte) pegan unas 2,7 veces más.
+
 ### Protecciones
 
 | Efecto | Cuenta como mucho | Motivo |
@@ -87,7 +108,7 @@ Un golpe puede hacer hasta 1.000.000 (antes 65.535), que en Torment hace falta.
 | Empujón de un golpe | el de los golpes más fuertes del original | si no, los monstruos saldrían volando |
 | Regeneración | vida: máximo/4; maná: máximo | si no, se rellenaría sola casi al instante |
 
-Ningún hechizo del juego se hace más fuerte con el nivel; con más nivel solo falla menos.
+Las curaciones y las mejoras de los hechizos no crecen con el nivel; con más nivel fallan menos.
 
 ### Cómo queda un personaje
 

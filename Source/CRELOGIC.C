@@ -548,6 +548,18 @@ static E_Boolean ITargetConstantDamage(
                   T_creatureLogic *p_logic,
                   T_3dObject *p_obj) ;
 
+/* Which of the player's projectiles is blowing up, while it does. */
+typedef enum {
+    PROJECTILE_NOT_THE_PLAYERS,
+    PROJECTILE_OF_A_SPELL,
+    PROJECTILE_BOLT
+} E_playerProjectile ;
+
+static E_playerProjectile G_playerProjectile = PROJECTILE_NOT_THE_PLAYERS ;
+
+#define FIRST_BOLT_OBJECT   886
+#define LAST_BOLT_OBJECT    892
+
 static T_void IShootAtTarget(
                   T_creatureState *p_creature,
                   T_creatureLogic *p_logic,
@@ -4002,6 +4014,16 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
                         damageAmt = 0 ;
                     }
 
+                    /* The player's projectiles grow with the player. */
+                    if ((damageAmt) &&
+                        (G_playerProjectile != PROJECTILE_NOT_THE_PLAYERS) &&
+                        (!(type & EFFECT_DAMAGE_SPECIAL)) &&
+                        (ownerID == ObjectGetServerId(PlayerGetObject())))
+                        damageAmt = StatsScaleProjectileDamage(
+                                damageAmt,
+                                (G_playerProjectile == PROJECTILE_BOLT) ?
+                                        TRUE : FALSE) ;
+
                     /* On harder difficulties the player's blows count */
                     /* for less, as if the creature had more health. */
                     if ((damageAmt) &&
@@ -4085,6 +4107,7 @@ static T_void IExplodeSelf(
                   T_word16 damage)
 {
     E_Boolean isGone = FALSE ;
+    E_playerProjectile previous ;
 
     DebugRoutine("IExplodeSelf") ;
 
@@ -4098,6 +4121,16 @@ static T_void IExplodeSelf(
     IDoEfxAtDeath(p_creature, p_logic, p_obj) ;
 
     /* Explode!  Enemy is close and I'm hurt! */
+    previous = G_playerProjectile ;
+    if (p_logic->explodeOnCollision &&
+            (ObjectGetOwnerID(p_obj) ==
+                    ObjectGetServerId(PlayerGetObject())))
+        G_playerProjectile =
+                ((p_logic->objectType >= FIRST_BOLT_OBJECT) &&
+                 (p_logic->objectType <= LAST_BOLT_OBJECT)) ?
+                        PROJECTILE_BOLT : PROJECTILE_OF_A_SPELL ;
+    else
+        G_playerProjectile = PROJECTILE_NOT_THE_PLAYERS ;
     ServerDamageAtWithType(
         (T_sword16)ObjectGetX16(p_obj),
         (T_sword16)ObjectGetY16(p_obj),
@@ -4106,6 +4139,7 @@ static T_void IExplodeSelf(
         (T_word16)damage,
         (T_word16)ObjectGetOwnerID(p_obj),
         (T_byte8)p_logic->damageType) ;
+    G_playerProjectile = previous ;
 
     /* Check if this killed us. */
     if (ICreatureFindViaObjectPtr(p_obj) ==
