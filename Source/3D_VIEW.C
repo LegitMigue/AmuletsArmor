@@ -5102,12 +5102,14 @@ DebugCheck(p_texture != NULL) ;
 
     delta = 1+end-start ;
 
-    /* Looking up/down shifts backdrop sampling; keep source row in range. */
+    /* Looking up/down shifts backdrop sampling; keep source row in range.
+       G_backdrop points to the middle of the picture: the rows above it,
+       negative here, are the sky that looking up brings into view. */
     backdropRow = (T_sword32)row - G_alpha ;
-    if (backdropRow < 0)
-        backdropRow = 0 ;
-    else if (backdropRow >= VIEW3D_HALF_HEIGHT)
-        backdropRow = VIEW3D_HALF_HEIGHT-1 ;
+    if (backdropRow < -(T_sword32)(VIEW3D_HEIGHT>>1))
+        backdropRow = -(T_sword32)(VIEW3D_HEIGHT>>1) ;
+    else if (backdropRow >= (T_sword32)(VIEW3D_HEIGHT>>1))
+        backdropRow = (VIEW3D_HEIGHT>>1)-1 ;
     backdropOffset = backdropRow * (VIEW3D_WIDTH<<1) ;
 
 DebugCheck(row < SCREEN_SIZE_Y) ;
