@@ -200,3 +200,17 @@ a otra y un clic dentro vuelve atrás.
 
 Pasar inadvertido, las ganzúas y la ayuda al apuntar solo cuentan la característica propia, no la de objetos
 (así es el juego original).
+
+## Repaso del 3 de diciembre: golpes y veneno enormes
+
+- **Daño recibido:** un golpe nunca pasa de 327 puntos (32.767 centésimas). Antes, el fuego o la electricidad podían
+  superar ese número en Torment y, al dar la vuelta, curaban.
+- **Veneno en el jugador:** se acumula hasta un tope (16.000) en lugar de desbordarse y borrarse.
+- **Veneno en monstruos:** hasta golpes de 20 puntos funciona como en el original (un décimo del golpe se queda como
+  veneno). Por encima, el veneno de un golpe hace como mucho unas cuatro veces el golpe, y varios golpes grandes suman
+  su daño en vez de multiplicarlo. El tuyo cuenta la dificultad, como los demás golpes.
+- Los impulsos de salto muy altos ya no se acortan al sumarse.
+
+Pendiente de decidir: en Torment alto los monstruos fuertes llegan a menudo al tope de 327 puntos por golpe, así que
+un personaje con varios miles de vida aguanta muchos.
+
