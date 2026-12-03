@@ -30,7 +30,7 @@
 #define HARD_ITEMS          101
 #define EXPERT_ITEMS        102
 #define BRUTAL_ITEMS        103
-#define STORE_OFFERS        6
+#define STORE_OFFERS        2       /* at most; there is always one */
 #define FIRST_NUMBER        2000    /* no object of the game from here to 2999 */
 #define REGEN_UNIT          50      /* of the game's, for each point shown */
 #define BIG_MONSTER         10000       /* hit points; drops three times as often */
@@ -378,8 +378,8 @@ static T_word16 IChance(T_word16 level)
     if (level == DIFFICULTY_NORMAL)
         return 0 ;
     if (level < DIFFICULTY_TORMENT_1)
-        return (T_word16)(5 + 5 * level) ;
-    return (T_word16)(25 + 5 * (level - DIFFICULTY_TORMENT_1 + 1)) ;
+        return (T_word16)(6 + 6 * level) ;
+    return (T_word16)(30 + 6 * (level - DIFFICULTY_TORMENT_1 + 1)) ;
 }
 
 T_word32 LootDropChance(T_void)
@@ -469,46 +469,25 @@ T_void LootMonsterDied(
         ServerCreateObjectGlobal(IPick(level), x, y, z) ;
 }
 
-T_void LootScatter(T_word32 mapNumber)
+T_void LootLevelBegin(T_word32 mapNumber)
 {
-    T_word16 level = IPlayed() ;
-    T_word16 count = 0, wanted, i, chosen ;
-    T_3dObject *p_obj ;
-
     ISeedDice(mapNumber) ;
-    if (level == DIFFICULTY_NORMAL)
-        return ;
-    for (p_obj = ObjectsGetFirst(); p_obj; p_obj = ObjectGetNext(p_obj))
-        if (CreatureTypeIsMonster(ObjectGetType(p_obj)))
-            count++ ;
-    if (count == 0)
-        return ;
-
-    /* Left where a monster stands, which is somewhere that can be reached. */
-    wanted = (T_word16)((level < DIFFICULTY_TORMENT_1) ?
-            ((level == DIFFICULTY_BRUTAL) ? 2 : 1) :
-            2 + (level - DIFFICULTY_TORMENT_1 + 1) / 3) ;
-    for (i=0; i<wanted; i++) {
-        chosen = (T_word16)(IDice() % count) ;
-        for (p_obj = ObjectsGetFirst(); p_obj; p_obj = ObjectGetNext(p_obj))
-            if (CreatureTypeIsMonster(ObjectGetType(p_obj)) &&
-                    (chosen-- == 0))
-                break ;
-        if (p_obj != NULL)
-            ServerCreateObjectGlobal(IPick(level), ObjectGetX16(p_obj),
-                    ObjectGetY16(p_obj), ObjectGetZ16(p_obj)) ;
-    }
 }
 
 T_void LootStockStore(T_void)
 {
     T_word16 level = DifficultyShopLevel() ;
     T_word32 state = DifficultyShopSeed() ;
-    T_word16 offers = 0, tries, wanted, i, count, chosen, type ;
+    T_word16 offers = 0, tries, wanted, most, i, count, chosen, type ;
+    T_word16 offered[STORE_OFFERS] ;
 
     if (level == 0)
         return ;
-    for (tries=0; (tries<200) && (offers<STORE_OFFERS); tries++) {
+    /* The first throws of a seed are much alike from one to the next. */
+    for (i=0; i<8; i++)
+        IThrow(&state) ;
+    most = (T_word16)(1 + IThrow(&state) % STORE_OFFERS) ;
+    for (tries=0; (tries<200) && (offers<most); tries++) {
         wanted = (IThrow(&state) & 1) ? level :
                 (T_word16)(1 + IThrow(&state) % level) ;
         for (i=0, count=0; i<NUM_ITEMS; i++)
@@ -521,13 +500,15 @@ T_void LootStockStore(T_void)
             if ((ILevelOf(i) == wanted) && (chosen-- == 0))
                 break ;
         type = ITEM_TYPE(i) ;
-        if (InventoryHasItem(INVENTORY_STORE, type))
+        for (i=0; (i<offers) && (offered[i] != type); i++)
+            ;
+        if ((i < offers) || InventoryHasItem(INVENTORY_STORE, type))
             continue ;
         /* The store drops what the character cannot use. */
         StoreAddItem(type, 1) ;
         if (!InventoryHasItem(INVENTORY_STORE, type))
             continue ;
-        offers++ ;
+        offered[offers++] = type ;
         /* One bought leaves its place empty. */
         if (DifficultyShopWasBought(type))
             InventoryRemoveObjectFromInventory(INVENTORY_STORE, type, 1) ;

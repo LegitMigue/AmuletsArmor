@@ -66,7 +66,7 @@ T_word16 DifficultyMissionLevel(T_void) ;
 /* A mission has been finished.  TRUE if that opened a level. */
 E_Boolean DifficultyMissionDone(T_void) ;
 /* The highest difficulty whose new objects the store may sell, 0 for none:
-   one below the highest beaten, from Brutal on. */
+   the one the last mission finished counted as. */
 T_word16 DifficultyShopLevel(T_void) ;
 /* The same until another mission is finished. */
 T_word32 DifficultyShopSeed(T_void) ;

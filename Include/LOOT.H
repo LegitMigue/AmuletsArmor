@@ -53,7 +53,7 @@ T_void LootMonsterDied(
            T_sword16 x,
            T_sword16 y,
            T_sword16 z) ;
-T_void LootScatter(T_word32 mapNumber) ;
+T_void LootLevelBegin(T_word32 mapNumber) ;
 T_void LootStockStore(T_void) ;
 
 #endif

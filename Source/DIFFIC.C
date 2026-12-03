@@ -209,6 +209,9 @@ typedef struct {
 
 static T_progress G_progress ;
 static E_Boolean G_haveCharacter = FALSE ;
+/* The level of the last mission finished, for what the store offers.  Kept
+   after the rest in the file, where older files have nothing. */
+static T_word16 G_shopLevel = 0 ;
 static T_word16 G_adventure = 0 ;           /* being played, 0 for none */
 
 static T_word16 IMissionSlot(T_word16 adventure)
@@ -301,13 +304,13 @@ E_Boolean DifficultyMissionDone(T_void)
         G_progress.beaten = level ;
     G_progress.missions++ ;
     G_progress.numBought = 0 ;
+    G_shopLevel = level ;
     return (DifficultyHighestOpen() > open) ? TRUE : FALSE ;
 }
 
 T_word16 DifficultyShopLevel(T_void)
 {
-    return (G_progress.beaten >= DIFFICULTY_BRUTAL) ?
-            (T_word16)(G_progress.beaten - 1) : 0 ;
+    return G_shopLevel ;
 }
 
 T_word32 DifficultyShopSeed(T_void)
@@ -345,6 +348,7 @@ T_void DifficultyProgressReset(T_void)
     memset(&G_progress, 0, sizeof(G_progress)) ;
     G_haveCharacter = FALSE ;
     G_adventure = 0 ;
+    G_shopLevel = 0 ;
 }
 
 static T_void IProgressName(char *p_name, size_t size, const T_byte8 *filename)
@@ -366,6 +370,7 @@ T_void DifficultyProgressWrite(const T_byte8 *filename)
     G_progress.classType = (T_word16)StatsGetPlayerClassType() ;
     fwrite(PROGRESS_MAGIC, 1, 4, fp) ;
     fwrite(&G_progress, sizeof(G_progress), 1, fp) ;
+    fwrite(&G_shopLevel, sizeof(G_shopLevel), 1, fp) ;
     fclose(fp) ;
 }
 
@@ -387,8 +392,12 @@ T_void DifficultyProgressRead(const T_byte8 *filename)
                 (fread(&progress, sizeof(progress), 1, fp) == 1) &&
                 (progress.classType == (T_word16)StatsGetPlayerClassType()) &&
                 (progress.beaten < DIFFICULTY_COUNT) &&
-                (progress.numBought <= MOST_BOUGHT))
+                (progress.numBought <= MOST_BOUGHT)) {
             G_progress = progress ;
+            if ((fread(&G_shopLevel, sizeof(G_shopLevel), 1, fp) != 1) ||
+                    (G_shopLevel >= DIFFICULTY_COUNT))
+                G_shopLevel = 0 ;
+        }
         fclose(fp) ;
     }
     DifficultyKeepOpen() ;

@@ -296,7 +296,7 @@ MemFree(p_memTest) ;
     View3dResolveSpecialObjects() ;
     CreaturesCheck() ;
     HordeSpawn() ;
-    LootScatter(mapNumber) ;
+    LootLevelBegin(mapNumber) ;
 
     /* Get our lighting table. */
     G_mapLightTable = LightTableLoad(mapNumber) ;

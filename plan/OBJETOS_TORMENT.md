@@ -9,16 +9,16 @@
 
 - **Se acumulan:** cada dificultad da los suyos y los de las anteriores. En Normal no aparece ninguno, pero los
   que ya tienes siguen funcionando.
-- **Botín:** probabilidad de que un monstruo suelte uno: 1 % (Difícil), 1,5 % (Experto), 2 % (Brutal) y de 3 %
-  (Torment I) a 7,5 % (Torment X); el triple los grandes. La mitad de las veces sale uno de la dificultad que juegas.
-- **En el mundo:** al entrar en un nivel aparecen junto a monstruos: 1 en Difícil y Experto, 2 en Brutal y de 2 a 5
-  en Torment.
+- **Botín:** solo lo sueltan los monstruos; no aparece nada puesto en el mapa. Probabilidad por monstruo: 1,2 %
+  (Difícil), 1,8 % (Experto), 2,4 % (Brutal) y de 3,6 % (Torment I) a 9 % (Torment X); el triple los grandes. Sale
+  uno de la dificultad que juegas o de las de debajo (la mitad de las veces, de la que juegas).
 - **Sin repetir:** ningún objeto vuelve a salir hasta que hayan salido los demás de su dificultad (en Difícil son 15;
   la cuenta se olvida al cerrar el juego). Los dados del botín son propios y salen del personaje, el nivel y la
   experiencia: los del juego se reinician al entrar en cada nivel y daban siempre los mismos objetos.
-- **Tienda:** seis ofertas, de dificultades por debajo de la más alta superada (la mitad, de la inmediatamente
-  inferior): desde que superas Brutal vende objetos de Difícil y Experto. Solo cambian al completar una misión; se
-  venden por una décima parte. Ver `plan/JUGABILIDAD.md`.
+- **Tienda:** una o dos ofertas al azar, que cambian cada vez que completas una misión: de la dificultad en que la
+  completaste (la más baja usada en ella) o de las de debajo, la mitad de las veces de esa. Tras una misión en
+  Normal no hay ninguna. Se venden por una décima parte. La dificultad de la última misión se guarda al final de
+  `CHDATAnn.P`; los archivos anteriores se leen igual y empiezan sin ofertas.
 - Cada uno tiene un número propio (2000 en adelante) y **un dibujo propio**, en el suelo y en el inventario; los más
   vistosos van a las dificultades altas. No se toca ningún archivo de datos del juego. La figura del personaje en la
   pantalla de equipo y el arma en la mano siguen siendo las del objeto original del que parten, con un color por nivel.
