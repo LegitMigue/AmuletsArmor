@@ -3,7 +3,7 @@
  *-------------------------------------------------------------------------*/
 /**
  * The difficulty is chosen in town, before setting out, with two arrows in
- * the title bar.  It is the same setting the escape menu changes.
+ * the title bar.  Only here: the escape menu just shows it.
  *
  * @addtogroup DIFFUI
  * @brief Difficulty choice in town

@@ -386,10 +386,11 @@ T_void EscapeMenuFormControl(
                     G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW] = 60;
                 EscapeMenuSetOptions();
             } else if (objID == 7000+ESC_MENU_DIFFICULTY) {
-                G_escMenuToggleOptions[ESC_MENU_DIFFICULTY] = (T_byte8)
-                        ((G_escMenuToggleOptions[ESC_MENU_DIFFICULTY] + 1) %
-                        (DifficultyHighestOpen() + 1));
-                EscapeMenuSetOptions();
+                /* Only shown here: it is chosen at the town hall. */
+                textID = FormFindObjID(ESC_MENU_DIFFICULTY_TEXT);
+                if (textID)
+                    TxtboxSetData(textID,
+                            (T_byte8 *)"^005Change it at the town hall.");
             } else if (objID == 7000+ESC_MENU_VIEW_SCALE) {
                 // Rows rendered per interface row: 2, 3 or 5
                 T_byte8 *p_scale = &G_escMenuToggleOptions[ESC_MENU_VIEW_SCALE];
@@ -592,8 +593,6 @@ static T_void EscMenuSaveSettings(void)
     INIFilePut(G_iniFile, "options", "keyturnspeed", value);
     INIFilePut(G_iniFile, "options", "dyingdropsitems",
             G_escMenuToggleOptions[ESC_MENU_DYING_DROPS_ALL_ITEMS] ? "1" : "0");
-    sprintf(value, "%d", G_escMenuToggleOptions[ESC_MENU_DIFFICULTY]);
-    INIFilePut(G_iniFile, "options", "difficulty", value);
     INIFilePut(G_iniFile, "video", "truecolor",
             G_escMenuToggleOptions[ESC_MENU_TRUE_COLOR] ? "1" : "0");
     INIFilePut(G_iniFile, "video", "hdtextures",

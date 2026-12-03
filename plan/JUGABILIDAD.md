@@ -3,9 +3,9 @@
 ## Dificultad
 
 Opcional. Hasta BRUTAL se elige libremente; Torment hay que ganárselo (ver «Progresión»). Se elige **en el pueblo**, con las flechas de la barra de título del ayuntamiento (al pulsarlas, la barra
-de mensajes dice lo que hace cada una), o durante la partida con **Escape → Difficulty** (primera página del menú). Se guarda en
+de mensajes dice lo que hace cada una). **Solo ahí**: el menú de Escape la muestra, pero no la cambia. Se guarda en
 `config.ini` (`[options] difficulty = 0..13`) y vale para todos los personajes. Los cambios de daño, aguante y
-experiencia valen al momento; **el número de monstruos se decide al entrar en un nivel**.
+experiencia valen desde que se elige; **el número de monstruos se decide al entrar en un nivel**.
 
 | Nivel | Daño que recibes | Aguante de los monstruos | Monstruos | Rapidez de los monstruos | Experiencia por golpe | Oro de misiones |
 |---|---|---|---|---|---|---|
@@ -42,7 +42,7 @@ Es de cada personaje y se guarda a su lado (`CHDATAnn.P`).
 - Cada **Torment** se abre al completar con éxito una misión, la que sea, en la dificultad justo anterior:
   Torment I con una en BRUTAL, Torment II con una en Torment I, y así hasta el X.
 - Una misión cuenta con la **dificultad más baja** que hayas tenido puesta en ella, aunque la dejes a medias y la
-  retomes otro día. El menú de Escape solo ofrece las dificultades abiertas.
+  retomes otro día.
 - Si al cargar un personaje la dificultad elegida no la tiene abierta, baja a la más alta que sí tenga.
 - La **tienda** vende objetos nuevos de dificultades por debajo de la más alta superada (desde Brutal), esté puesta la
   dificultad que esté: seis ofertas, que solo cambian al completar una misión. La que compras no vuelve a salir
