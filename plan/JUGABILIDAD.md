@@ -174,3 +174,6 @@ El daño es antes de lo que reste el enemigo. En «Cuerpo» y en la velocidad de
 del juego original (carrera, salto y caída de un personaje corriente al máximo; el golpe más rápido sin
 bonificaciones nuevas). La regeneración cuenta la comida y el agua que tengas en ese momento.
 Código en `Source/STATSUI.C`; las fórmulas siguen en `STATS.C` (`StatsGetFigures`).
+
+Cifras grandes: la hoja admite características de cuatro cifras y toda la experiencia. En la barra de abajo,
+cuando «actual/máximo» no cabe, se ve solo la vida o el maná actual; el máximo está en las páginas de detalle.
