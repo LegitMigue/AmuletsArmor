@@ -10,6 +10,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "LOOT.H"
 #include "3D_COLLI.H"
 #include "BANNER.H"
 #include "BUTTON.H"
@@ -1039,7 +1040,7 @@ E_Boolean InventoryCanTakeItem (T_3dObject *item)
     {
         /* get type of object */
         objtype=ObjectGetType (item);
-        sprintf (stmp,"INVDESC/DES%05d",objtype);
+        sprintf (stmp,"INVDESC/DES%05d",LootModelType(objtype));
 
         /* now, see if we have a resource file for it */
         if (PictureExist(stmp))
@@ -1166,7 +1167,7 @@ T_inventoryItemStruct* InventoryTakeObject (E_inventoryType which, T_3dObject *i
         objtype=ObjectGetType (item);
 
         /* check internal resource for description of item */
-        sprintf (stmp,"INVDESC/DES%05d",objtype);
+        sprintf (stmp,"INVDESC/DES%05d",LootModelType(objtype));
         DebugCheck (PictureExist(stmp));
         if (PictureExist(stmp))
         {
@@ -1208,6 +1209,7 @@ T_inventoryItemStruct* InventoryTakeObject (E_inventoryType which, T_3dObject *i
                 }
 #endif
                 IInventoryDecodeItemDesc(&p_inv->itemdesc, desc1, descSize);
+                LootAdjustDescription(objtype, &p_inv->itemdesc);
             } else {
                 memset(&p_inv->itemdesc, 0, sizeof(T_equipItemDescription));
             }
@@ -2752,7 +2754,11 @@ static T_void InventorySetPlayerColor (E_equipLocations location)
             }
         } else {
             /* Get the body object for the armor. */
-            bodyPart = G_armorToBodyPartTable[subType] ;
+            /* Rings and amulets have no armour subtype, and are not
+               drawn on the body either. */
+            bodyPart = (subType < sizeof(G_armorToBodyPartTable) /
+                    sizeof(G_armorToBodyPartTable[0])) ?
+                    G_armorToBodyPartTable[subType] : 0 ;
         }
 
         /* LES: 03/27/96 */
@@ -2945,6 +2951,17 @@ static E_Boolean InventoryDoItemEffect (T_inventoryItemStruct *p_inv, E_effectTr
 
 
 
+/* Who a player effect of an item belongs to.  The game allows each item one;
+   the Torment items give several, told apart by which effect it is. */
+static T_void *IEffectOwner(T_inventoryItemStruct *p_inv, T_word16 slot)
+{
+    if (((p_inv->itemdesc.effectType[slot] == EFFECT_ADD_PLAYER_EFFECT) ||
+            (p_inv->itemdesc.effectType[slot] == EFFECT_REMOVE_PLAYER_EFFECT)) &&
+            LootIsNew((T_word16)p_inv->objecttype))
+        return (T_byte8 *)p_inv->object + p_inv->itemdesc.effectData[slot][0] ;
+    return p_inv->object ;
+}
+
 E_Boolean InventoryDoEffect  (E_effectTriggerType trigger, E_equipLocations location)
 {
     E_Boolean retvalue=FALSE;
@@ -2996,7 +3013,7 @@ E_Boolean InventoryDoEffect  (E_effectTriggerType trigger, E_equipLocations loca
                        p_inv->itemdesc.effectData[i][0],
                        p_inv->itemdesc.effectData[i][1],
                        p_inv->itemdesc.effectData[i][2],
-                       (T_void *)p_inv->object);
+                       IEffectOwner(p_inv, i));
                 }
 
                 /* test to see if we should identify this item */

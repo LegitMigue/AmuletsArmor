@@ -10,6 +10,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "LOOT.H"
 #include "3D_COLLI.H"
 #include "3D_IO.H"
 #include "3D_TRIG.H"
@@ -4549,6 +4550,9 @@ static T_void CreatureDropTreasure(
     y = ObjectGetY16(p_obj) + (RandomValue() % 6) - 3;
     z = ObjectGetZ16(p_obj) ;
     r = RandomValue() ;
+
+    if (CreatureTypeIsMonster((T_word16)p_logic->objectType))
+        LootMonsterDied(p_logic->hitPoints, x, y, z) ;
 
     /* Creatures that have their treasure stolen don't drop any. */
     if (p_creature->wasStolenFrom == FALSE)  {

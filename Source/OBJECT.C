@@ -14,6 +14,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "LOOT.H"
 #include "3D_COLLI.H"
 #include "3D_IO.H"
 #include "3D_TRIG.H"
@@ -2983,6 +2984,10 @@ T_word16 ObjectGetWeight(T_3dObject *p_obj)
     weight = ObjTypeGetWeight((p_obj)->p_objType) ;
     color = ObjectGetColorizeTable(p_obj) ;
 
+    /* The colour of a Torment item is not a material. */
+    if (LootIsNew(p_obj->objectType))
+        return weight ;
+
     return (((T_word32)weight) * weightAdjust[color]) / 100 ;
 }
 
@@ -3016,6 +3021,9 @@ T_word16 ObjectGetValue(T_3dObject *p_obj)
 
     value = ObjTypeGetValue((p_obj)->p_objType) ;
     color = ObjectGetColorizeTable(p_obj) ;
+
+    if (LootIsNew(p_obj->objectType))
+        return LootValue(p_obj->objectType) ;
 
     return (((T_word32)value) * valueAdjust[color]) / 100 ;
 }

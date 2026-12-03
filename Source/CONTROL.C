@@ -12,6 +12,7 @@
  * Use this code to control what the mouse cursor looks like and what
  * the mouse actions do.
  *<!-----------------------------------------------------------------------*/
+#include "LOOT.H"
 #include "BANNER.H"
 #include "BUTTON.H"
 #include "CLI_SEND.H"
@@ -743,6 +744,21 @@ static T_void ControlExamineObject(T_3dObject *p_obj)
 
         objtype = ObjectGetType (p_obj);
 //        MessagePrintf ("objtype=%d",objtype);
+
+        /* A Torment item tells its own name and numbers, no need to
+           identify it. */
+        if (LootIsNew(objtype))  {
+            G_autoID = FALSE ;
+            if ((StoreIsOpen()==TRUE) && (StoreHouseModeIsOn()==FALSE))  {
+                StoreConvertCurrencyToString(stmp2, ObjectGetValue(p_obj)) ;
+                MessagePrintf("^001%s ^007[%s]", LootName(objtype), stmp2) ;
+            } else  {
+                MessagePrintf("^001%s", LootName(objtype)) ;
+            }
+            MessagePrintf("^007%s", LootNumbers(objtype)) ;
+            DebugEnd() ;
+            return ;
+        }
 
         /* check to see if object is idable */
         /* check internal resource for description of object */

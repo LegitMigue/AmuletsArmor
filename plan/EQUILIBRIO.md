@@ -69,6 +69,9 @@ Una pieza nueva no debería mejorar a la vez daño, peso y extra respecto de la 
 Con los topes nuevos de nivel (ver `plan/JUGABILIDAD.md`) se puede abrir un escalón por encima, pero sin pasar de
 daño 30 ni armadura 100.
 
+Los objetos de Torment (`plan/OBJETOS_TORMENT.md`) se salen a propósito de esta escala: son para monstruos con
+hasta 70 veces más aguante.
+
 ## Para añadir un objeto hace falta
 
 1. Su ficha `INVDESC/DESnnnnn` (71 bytes: clase, tipo, cuántos se apilan, ocho efectos, clases que lo usan, único).
@@ -77,7 +80,7 @@ daño 30 ni armadura 100.
    un tipo que ya existe reutiliza los dibujos.
 4. Ponerlo en una tienda (`BANKUI.C`, `StoreAddItem`), en un botín (`CRELOGIC.C`) o en un mapa.
 
-Los puntos 1 a 3 están dentro de `Exe/PICS.RES`. Falta decidir cómo se añaden (reescribir ese archivo o leer un
+Los puntos 1 a 3 están dentro de `Exe/PICS.RES`. Los de Torment no los necesitan (ver `plan/OBJETOS_TORMENT.md`). Para objetos con dibujo propio falta decidir cómo se añaden (reescribir ese archivo o leer un
 segundo archivo con los objetos nuevos, que es lo más seguro) cuando estén elegidos los primeros.
 
 **Cuidado con las partidas guardadas:** el inventario guarda la ficha entera de cada objeto, así que un objeto

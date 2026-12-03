@@ -19,6 +19,7 @@
  *<!-----------------------------------------------------------------------*/
 #include <ctype.h>
 #include <malloc.h>
+#include "LOOT.H"
 #include "3D_COLLI.H"
 #include "ACTIVITY.H"
 #include "AREASND.H"
@@ -710,7 +711,11 @@ static T_3dObject *IDrawTargetItem(T_word16 x, T_word16 y, T_word16 drawX, T_wor
         if (ObjectIsBodyPart(p_obj))
             p_obj = ObjectFindBodyPartHead(p_obj) ;
         objtype=ObjectGetType(p_obj);
-        if (ObjectIsGrabable(p_obj)) {
+        if (ObjectIsGrabable(p_obj) && LootIsNew(objtype)) {
+            MessageDrawLine(drawX, drawY, (T_byte8 *)"E :", 31);
+            MessageDrawLine(drawX+12, drawY, (T_byte8 *)LootName(objtype), 31);
+            targetObj = p_obj;
+        } else if (ObjectIsGrabable(p_obj)) {
             if (StatsPlayerHasIdentified(objtype)) {
                 // Get identified name
                 sprintf((char *)stmp,"OBJDESC2/DES%05d.TXT",objtype);

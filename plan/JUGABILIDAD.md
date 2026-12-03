@@ -44,6 +44,8 @@ proyectiles. Las copias sueltan botín como los originales.
 Probado fuera del juego con AddressSanitizer: los 30 mapas cargan en TORMENT X y aguantan 30 segundos de
 simulación. De 9–45 monstruos pasan a 35–179.
 
+En Torment hay además objetos nuevos que no salen en ningún otro nivel: ver `plan/OBJETOS_TORMENT.md`.
+
 ## Nivel y características
 
 Los topes están en `Include/STATS.H`; cambiarlos es cambiar un número y compilar. Nivel, características,

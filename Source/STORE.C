@@ -11,6 +11,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "LOOT.H"
 #include "BANNER.H"
 #include "MESSAGE.H"
 #include "OBJECT.H"
@@ -937,6 +938,8 @@ T_void StoreUIStart  (T_word32 formNum)
         }
     }
 */
+    LootStockStore();
+
     InventoryReorder(INVENTORY_STORE,TRUE);
     InventoryDrawInventoryWindow (INVENTORY_STORE);
 

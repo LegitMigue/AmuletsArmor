@@ -14,6 +14,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "LOOT.H"
 #include "3D_COLLI.H"
 #include "3D_IO.H"
 #include "3D_TRIG.H"
@@ -293,6 +294,7 @@ MemFree(p_memTest) ;
     View3dResolveSpecialObjects() ;
     CreaturesCheck() ;
     HordeSpawn() ;
+    LootScatter() ;
 
     /* Get our lighting table. */
     G_mapLightTable = LightTableLoad(mapNumber) ;
