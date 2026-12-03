@@ -57,8 +57,13 @@ T_word16 DifficultyGoldBonus(T_word16 reward) ;
 T_word16 DifficultyHighestOpen(T_void) ;
 /* Lowers the level chosen to one that is open. */
 T_void DifficultyKeepOpen(T_void) ;
-/* A mission has been finished at the level chosen.  TRUE if that opened a
-   level. */
+/* A mission is being started from the town, or taken up again. */
+T_void DifficultyMissionBegin(T_word16 adventure, E_Boolean fromStart) ;
+/* Back in the town: what is chosen now has nothing to do with it. */
+T_void DifficultyMissionLeave(T_void) ;
+/* The level a mission finished now counts as: the lowest used in it. */
+T_word16 DifficultyMissionLevel(T_void) ;
+/* A mission has been finished.  TRUE if that opened a level. */
 E_Boolean DifficultyMissionDone(T_void) ;
 /* The highest Torment level whose objects the store may sell, 0 for none:
    one below the highest beaten. */

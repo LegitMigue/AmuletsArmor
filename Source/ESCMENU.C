@@ -388,7 +388,7 @@ T_void EscapeMenuFormControl(
             } else if (objID == 7000+ESC_MENU_DIFFICULTY) {
                 G_escMenuToggleOptions[ESC_MENU_DIFFICULTY] = (T_byte8)
                         ((G_escMenuToggleOptions[ESC_MENU_DIFFICULTY] + 1) %
-                        DIFFICULTY_COUNT);
+                        (DifficultyHighestOpen() + 1));
                 EscapeMenuSetOptions();
             } else if (objID == 7000+ESC_MENU_VIEW_SCALE) {
                 // Rows rendered per interface row: 2, 3 or 5
@@ -654,9 +654,8 @@ static T_void EscMenuLoadSettings(void)
     if (p)
         G_escMenuToggleOptions[ESC_MENU_DYING_DROPS_ALL_ITEMS] = (atoi(p)==1)?1:0;
 
-    p = (char *)INIFileGet(G_iniFile, "options", "difficulty");
-    if (p && (atoi(p) > 0) && (atoi(p) < DIFFICULTY_COUNT))
-        G_escMenuToggleOptions[ESC_MENU_DIFFICULTY] = (T_byte8)atoi(p);
+    /* what is in force: the file may ask for a level not yet open */
+    G_escMenuToggleOptions[ESC_MENU_DIFFICULTY] = (T_byte8)DifficultyGet();
 
     p = (char *)INIFileGet(G_iniFile, "video", "truecolor");
     if (p)

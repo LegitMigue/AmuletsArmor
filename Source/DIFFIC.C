@@ -69,6 +69,9 @@ static E_Boolean G_environment = FALSE ;
 
 static T_word16 G_level = DIFFICULTY_NORMAL ;
 
+/* the mission being played; see what a character has earned, below */
+static T_void ILowerMission(T_word16 level) ;
+
 static const T_difficultyLevel *ILevel(T_word16 level)
 {
     return G_levels + ((level < DIFFICULTY_COUNT) ? level : DIFFICULTY_NORMAL) ;
@@ -77,6 +80,7 @@ static const T_difficultyLevel *ILevel(T_word16 level)
 T_void DifficultySet(T_word16 level)
 {
     G_level = (level < DIFFICULTY_COUNT) ? level : DIFFICULTY_NORMAL ;
+    ILowerMission(G_level) ;
 }
 
 E_difficulty DifficultyGet(T_void)
@@ -190,6 +194,7 @@ T_word16 DifficultyGoldBonus(T_word16 reward)
 
 #define PROGRESS_MAGIC      "AAP1"
 #define MOST_BOUGHT         16
+#define MOST_MISSIONS       16      /* left half done */
 
 typedef struct {
     T_word16 classType ;
@@ -198,10 +203,70 @@ typedef struct {
     T_word32 missions ;         /* finished */
     T_word16 numBought ;
     T_word16 bought[MOST_BOUGHT] ;
+    T_word16 adventure[MOST_MISSIONS] ;     /* started, by its first map */
+    T_word16 lowest[MOST_MISSIONS] ;        /* level used in it so far */
 } T_progress ;
 
 static T_progress G_progress ;
 static E_Boolean G_haveCharacter = FALSE ;
+static T_word16 G_adventure = 0 ;           /* being played, 0 for none */
+
+static T_word16 IMissionSlot(T_word16 adventure)
+{
+    T_word16 i ;
+
+    for (i=0; i<MOST_MISSIONS; i++)
+        if (G_progress.adventure[i] == adventure)
+            break ;
+    return i ;
+}
+
+static T_void ILowerMission(T_word16 level)
+{
+    T_word16 slot ;
+
+    if (G_adventure == 0)
+        return ;
+    slot = IMissionSlot(G_adventure) ;
+    if ((slot < MOST_MISSIONS) && (level < G_progress.lowest[slot]))
+        G_progress.lowest[slot] = level ;
+}
+
+T_void DifficultyMissionBegin(T_word16 adventure, E_Boolean fromStart)
+{
+    T_word16 slot ;
+
+    G_adventure = adventure ;
+    if (adventure == 0)
+        return ;
+    slot = IMissionSlot(adventure) ;
+    if (slot >= MOST_MISSIONS) {
+        slot = IMissionSlot(0) ;
+        if (slot >= MOST_MISSIONS)
+            slot = 0 ;
+        G_progress.adventure[slot] = adventure ;
+        fromStart = TRUE ;
+    }
+    if (fromStart || (G_level < G_progress.lowest[slot]))
+        G_progress.lowest[slot] = G_level ;
+}
+
+T_void DifficultyMissionLeave(T_void)
+{
+    G_adventure = 0 ;
+}
+
+T_word16 DifficultyMissionLevel(T_void)
+{
+    T_word16 slot ;
+
+    if (G_adventure != 0) {
+        slot = IMissionSlot(G_adventure) ;
+        if ((slot < MOST_MISSIONS) && (G_progress.lowest[slot] < G_level))
+            return G_progress.lowest[slot] ;
+    }
+    return G_level ;
+}
 
 T_word16 DifficultyHighestOpen(T_void)
 {
@@ -224,9 +289,17 @@ T_void DifficultyKeepOpen(T_void)
 E_Boolean DifficultyMissionDone(T_void)
 {
     T_word16 open = DifficultyHighestOpen() ;
+    T_word16 level = DifficultyMissionLevel() ;
+    T_word16 slot ;
 
-    if ((G_level >= DIFFICULTY_TORMENT_1) && (G_level > G_progress.beaten))
-        G_progress.beaten = G_level ;
+    if (G_adventure != 0) {
+        slot = IMissionSlot(G_adventure) ;
+        if (slot < MOST_MISSIONS)
+            G_progress.adventure[slot] = 0 ;
+        G_adventure = 0 ;
+    }
+    if ((level >= DIFFICULTY_TORMENT_1) && (level > G_progress.beaten))
+        G_progress.beaten = level ;
     G_progress.missions++ ;
     G_progress.numBought = 0 ;
     return (DifficultyHighestOpen() > open) ? TRUE : FALSE ;
@@ -272,6 +345,7 @@ T_void DifficultyProgressReset(T_void)
 {
     memset(&G_progress, 0, sizeof(G_progress)) ;
     G_haveCharacter = FALSE ;
+    G_adventure = 0 ;
 }
 
 static T_void IProgressName(char *p_name, size_t size, const T_byte8 *filename)

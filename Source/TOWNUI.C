@@ -271,6 +271,7 @@ T_void TownUIStart(T_word32 formNum)
         if (G_isOnePlayer)
             TownUIUpdateQuestInfo();		
     }
+    DifficultyMissionLeave();
 
     BannerUIModeOn();
     GraphicUpdateAllGraphics();
@@ -445,6 +446,8 @@ static T_void TownUIGotoPlace(T_buttonID buttonID)
 
         if (mapNum) {
             if (accept) {
+                DifficultyMissionBegin(G_firstAdventureMap,
+                        (mapNum == G_firstAdventureMap) ? TRUE : FALSE);
                 ClientSetNextPlace(mapNum, 0);
             } else {
                 /* Make sure it is know that no adventure was selected. */
@@ -1001,6 +1004,10 @@ E_Boolean TownUIFinishedQuest(T_word16 multiplayerStatus, T_byte8 numPlayers, T_
 						MessageAdd("More items are available in the store");
 					}
 				}
+				if ((DifficultyGet() >= DIFFICULTY_TORMENT_1) &&
+						(DifficultyMissionLevel() < DifficultyGet()))
+					MessagePrintf("^005It counts as %s, the lowest used in it.",
+							DifficultyName(DifficultyMissionLevel()));
 				if (DifficultyMissionDone())
 					MessagePrintf("^009%s is now open!",
 							DifficultyName(DifficultyHighestOpen()));

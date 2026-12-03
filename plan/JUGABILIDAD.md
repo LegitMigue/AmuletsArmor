@@ -41,6 +41,8 @@ Es de cada personaje y se guarda a su lado (`CHDATAnn.P`).
 
 - **Torment I** se abre al completar la séptima misión de la campaña.
 - Cada **Torment siguiente** se abre al completar con éxito una misión en el anterior.
+- Una misión cuenta con la **dificultad más baja** que hayas tenido puesta en ella, aunque la dejes a medias y la
+  retomes otro día. El menú de Escape solo ofrece las dificultades abiertas.
 - Si al cargar un personaje la dificultad elegida no la tiene abierta, baja a la más alta que sí tenga.
 - La **tienda** vende objetos de Torment hasta un nivel por debajo del más alto superado, esté puesta la
   dificultad que esté: seis ofertas, que solo cambian al completar una misión. La que compras no vuelve a salir
