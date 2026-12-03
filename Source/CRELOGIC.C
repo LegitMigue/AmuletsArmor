@@ -4060,7 +4060,10 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
                         if (ownerID == ObjectGetServerId(PlayerGetObject()))  {
                             if (!(type & EFFECT_DAMAGE_SPECIAL))
                                 StatsChangePlayerExperience(damageAmt);
-                            if (meleeOfPlayer)  {
+                            /* The skills that heal feed on monsters only, */
+                            /* not on whatever else can be broken. */
+                            if (meleeOfPlayer && CreatureTypeIsMonster(
+                                    (T_word16)p_logic->objectType))  {
                                 StatsRestoreHealth(
                                     SkillsValue(SKILL_LIFE_ON_HIT)) ;
                                 if (StatsHitWasCritical())
@@ -4068,7 +4071,9 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
                                         SkillsValue(SKILL_LIFE_ON_CRITICAL)) ;
                             }
                             if ((damageAmt >= p_creature->health) &&
-                                    (!(type & EFFECT_DAMAGE_SPECIAL)))
+                                    (!(type & EFFECT_DAMAGE_SPECIAL)) &&
+                                    CreatureTypeIsMonster(
+                                            (T_word16)p_logic->objectType))
                                 StatsRestoreHealth(
                                     SkillsValue(SKILL_LIFE_ON_KILL)) ;
                         }

@@ -4,6 +4,7 @@ Habilidades pasivas que se compran con puntos: **1 punto por nivel** (un persona
 
 - Se reparten **solo en la tienda**, con el botón *Skills* arriba a la izquierda.
 - Cada árbol tiene 3 ramas y 5 filas. Una fila se abre con puntos gastados en esa rama: 0, 5, 12, 20 y 30.
+- Las habilidades que curan al golpear o al matar solo funcionan contra monstruos.
 - Las habilidades sin límite de rangos sirven para seguir subiendo a nivel alto.
 - **Reset** devuelve todos los puntos por 100 monedas de cobre por punto.
 - Se guardan en `CHDATAnn.K`, junto al personaje; el archivo del personaje no cambia de formato.
