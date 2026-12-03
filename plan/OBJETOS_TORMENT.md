@@ -25,8 +25,8 @@
   `Exe/NEWART.DAT`. Sin ese archivo, los objetos se ven con el dibujo del objeto original.
 - **Armaduras:** la protección sube con el nivel: placas de 64 a 100, malla de 46 a 91, tela de 26 a 71 (la mejor
   del juego original: placas 80, malla 48, tela 20). Las de Difícil a Brutal quedan por debajo.
-- **Vida y maná:** la constitución de un objeto suma 2 puntos de vida máxima por punto y la magia 2 de
-  maná máximo, además de recuperarlo antes. Ver `plan/JUGABILIDAD.md`.
+- **Características:** lo que da un objeto cuenta como si fuera propio mientras se lleva, en vida, maná,
+  regeneración y lo demás. Ver `plan/JUGABILIDAD.md`.
 - **Armas y hechizos:** un arma de dato mayor que 20 en la mano multiplica el daño de los hechizos (dato / 20).
 - **Ballestas:** disparan como la original y multiplican el daño de los virotes (fuerza / 20).
 - No hace falta identificarlos. El daño se muestra como en el juego (la mitad del dato interno).

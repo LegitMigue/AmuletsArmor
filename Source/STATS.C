@@ -373,13 +373,39 @@ static T_word32 IPast(E_statsAttributeType attribute, T_word32 point)
     return (value > (T_sword32)point) ? (T_word32)value - point : 0;
 }
 
-/* What constitution or magic from objects and spells add.  The character's
-   own already count when a level is gained.  Curses take nothing away. */
-static T_sword32 IFromModifier(E_statsAttributeType attribute)
+/* What objects and spells add to an attribute; nothing for a curse. */
+static T_sword32 IWornPoints(E_statsAttributeType attribute)
 {
     T_sword32 mod = G_activeStats->AttributeMods[attribute];
 
-    return (mod > 0) ? mod * STATS_POINTS_PER_MODIFIER : 0;
+    return (mod > 0) ? mod : 0;
+}
+
+T_word16 StatsGetPlayerWorn(E_statsAttributeType attribute)
+{
+    return (T_word16)(G_activeStats->Attributes[attribute] +
+            IWornPoints(attribute));
+}
+
+/* A point of one's own constitution is worth half a point of health when the
+   character is made and a tenth more at each level gained; of magic, one of
+   mana and a tenth more.  A worn point is worth as much, while worn, and
+   never less than STATS_POINTS_PER_MODIFIER. */
+T_word32 StatsPointsPerModifier(E_statsAttributeType attribute)
+{
+    T_word32 worth = 10UL * G_activeStats->Level +
+            ((attribute == ATTRIBUTE_MAGIC) ? 90 : 40);
+
+    return (worth > STATS_POINTS_PER_MODIFIER) ?
+            worth : STATS_POINTS_PER_MODIFIER;
+}
+
+/* The most health or mana that objects and spells add through constitution or
+   magic.  The character's own already count when a level is gained. */
+static T_sword32 IFromModifier(E_statsAttributeType attribute)
+{
+    return IWornPoints(attribute) *
+            (T_sword32)StatsPointsPerModifier(attribute);
 }
 
 /* What the skills add for each level, in hundredths. */
@@ -549,14 +575,24 @@ T_void StatsInit (T_void)
  *  high levels it no longer fits 16 bits.
  *
  *<!-----------------------------------------------------------------------*/
-static T_void IStatsCalcRegeneration (T_void)
+/* The regeneration that so much constitution gives, for a character whose
+   most health is so much. */
+static T_sword32 IHealthRegen(T_sword32 constitution, T_sword32 most)
 {
-    T_sword32 health, mana;
+    T_sword32 health = constitution * (G_activeStats->Level + 5);
 
-    health = (T_sword32)G_activeStats->Attributes[ATTRIBUTE_CONSTITUTION] *
-             (G_activeStats->Level + 5);
-    mana = (T_sword32)G_activeStats->Attributes[ATTRIBUTE_MAGIC] *
-           (G_activeStats->Level + 5);
+    /* It grows with attribute times level while health and mana stop at a
+       maximum, so at very high levels it would refill them almost at once.
+       These limits are not met by any level the original could reach. */
+    if (health > most / 4)
+        health = most / 4;
+    return (T_sword32)SkillsRaised(health, SKILL_HEALTH_REGEN);
+}
+
+/* The same of magic and mana. */
+static T_sword32 IManaRegen(T_sword32 magic, T_sword32 most)
+{
+    T_sword32 mana = magic * (G_activeStats->Level + 5);
 
     switch (G_activeStats->ClassType)
     {
@@ -571,19 +607,56 @@ static T_void IStatsCalcRegeneration (T_void)
         default:
             break;
     }
+    if (mana > most)
+        mana = most;
+    return (T_sword32)SkillsRaised(mana, SKILL_MANA_REGEN);
+}
 
-    /* It grows with attribute times level while health and mana stop at a
-       maximum, so at very high levels it would refill them almost at once.
-       These limits are not met by any level the original could reach. */
-    if (health > G_activeStats->MaxHealth / 4)
-        health = G_activeStats->MaxHealth / 4;
-    if (mana > G_activeStats->MaxMana)
-        mana = G_activeStats->MaxMana;
+/* What worn and cast constitution adds to the regeneration: as much as that
+   much more of one's own.  It is worked out when wanted, not stored, since it
+   comes and goes with the objects. */
+static T_sword32 IWornHealthRegen(T_void)
+{
+    T_sword32 own = G_activeStats->Attributes[ATTRIBUTE_CONSTITUTION];
+    T_sword32 worn = IWornPoints(ATTRIBUTE_CONSTITUTION);
+
+    if (worn == 0)
+        return 0;
+    return IHealthRegen(own + worn, G_activeStats->MaxHealth +
+                    IFromModifier(ATTRIBUTE_CONSTITUTION)) -
+            IHealthRegen(own, G_activeStats->MaxHealth);
+}
+
+/* The same of magic, which already gave a fixed amount per point; the better
+   of the two counts. */
+static T_sword32 IWornManaRegen(T_void)
+{
+    T_sword32 own = G_activeStats->Attributes[ATTRIBUTE_MAGIC];
+    T_sword32 worn = IWornPoints(ATTRIBUTE_MAGIC);
+    T_sword32 fixed = worn * (STATS_POINTS_PER_MODIFIER / 10);
+    T_sword32 asOwn;
+
+    if (worn == 0)
+        return 0;
+    asOwn = IManaRegen(own + worn, G_activeStats->MaxMana +
+                    IFromModifier(ATTRIBUTE_MAGIC)) -
+            IManaRegen(own, G_activeStats->MaxMana);
+    return (asOwn > fixed) ? asOwn : fixed;
+}
+
+static T_void IStatsCalcRegeneration (T_void)
+{
+    T_sword32 health, mana;
+
+    health = IHealthRegen(
+            G_activeStats->Attributes[ATTRIBUTE_CONSTITUTION],
+            G_activeStats->MaxHealth);
+    mana = IManaRegen(
+            G_activeStats->Attributes[ATTRIBUTE_MAGIC],
+            G_activeStats->MaxMana);
 
     /* What objects and spells add stays, or taking it away later would
        leave the regeneration below zero and draining. */
-    health = (T_sword32)SkillsRaised(health, SKILL_HEALTH_REGEN);
-    mana = (T_sword32)SkillsRaised(mana, SKILL_MANA_REGEN);
     G_activeStats->RegenHealth = health +
             EffectSumPlayerEffect(PLAYER_EFFECT_HEALTH_REGEN_MOD);
     G_activeStats->RegenMana = mana +
@@ -1660,12 +1733,11 @@ static T_void IRegenStep(
 {
     float mregen, hregen;
 
-    mregen = (float)((G_activeStats->RegenMana +
-            IFromModifier(ATTRIBUTE_MAGIC) / 10)>>2);
+    mregen = (float)((G_activeStats->RegenMana + IWornManaRegen())>>2);
     mregen *= wratio;
 
     /* regen health 1/2 as fast as mana if rates are same */
-    hregen = (float)(G_activeStats->RegenHealth>>3);
+    hregen = (float)((G_activeStats->RegenHealth + IWornHealthRegen())>>3);
     hregen *= fratio;
 
     *p_health = hregen;

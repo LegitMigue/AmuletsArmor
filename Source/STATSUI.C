@@ -237,6 +237,7 @@ static T_void IConstitution(const T_statsFigures *p_f)
 {
     int total = StatsGetPlayerAttribute(ATTRIBUTE_CONSTITUTION) ;
     int own = StatsGetPlayerConstitution() ;
+    int worn = StatsGetPlayerWorn(ATTRIBUTE_CONSTITUTION) ;
     T_word32 gain = SkillsRaised((own + 10) * 10, SKILL_MAX_HEALTH) ;
 
     IHead("Health per new level") ;
@@ -245,13 +246,14 @@ static T_void IConstitution(const T_statsFigures *p_f)
             IHundredths(SkillsRaised(100, SKILL_MAX_HEALTH))) ;
     IHead("Health a minute") ;
     ILine("  now", INK, "%s", IHundredths(p_f->healthPerMinute)) ;
-    IRegenLine(own, 2, 8, G_activeStats->MaxHealth / 4) ;
+    IRegenLine(worn, 2, 8, G_activeStats->MaxHealth / 4) ;
     ILine("  (at the next level)", INK_LABEL, "%s", "") ;
     IHead("Poison wears off") ;
     ILine("  every 6 seconds", INK, "%d", (total / 4 < 5) ? 5 : total / 4) ;
     IHead("Worn or cast points") ;
     ILine("  each gives health", INK, "+%s",
-            IHundredths(SkillsRaised(STATS_POINTS_PER_MODIFIER,
+            IHundredths(SkillsRaised(
+                    StatsPointsPerModifier(ATTRIBUTE_CONSTITUTION),
                     SKILL_MAX_HEALTH))) ;
     ILine("  you have now", p_f->healthFromWorn ? INK_GOOD : INK_LABEL,
             "+%s", IHundredths(SkillsRaised(p_f->healthFromWorn,
@@ -272,7 +274,7 @@ static T_void IFocusLine(const char *p_label, E_Boolean isBolt)
 static T_void IAccuracy(const T_statsFigures *p_f)
 {
     int total = StatsGetPlayerAttribute(ATTRIBUTE_ACCURACY) ;
-    int own = StatsGetPlayerAccuracy() ;
+    int worn = StatsGetPlayerWorn(ATTRIBUTE_ACCURACY) ;
     T_word32 bolt = StatsProjectileGain(TRUE) ;
 
     IHead("Critical hit chance") ;
@@ -290,8 +292,8 @@ static T_void IAccuracy(const T_statsFigures *p_f)
             (unsigned long)(p_f->criticalDamage / 100),
             (unsigned long)(p_f->criticalDamage % 100)) ;
     IRange(total, STATS_ACCURACY_FOR_CRITICAL, STATS_ACCURACY_FOR_CRITICAL + 450) ;
-    IHead("Aim help (own only)") ;
-    IRange(own, 0, STATS_ACCURACY_FOR_AIM) ;
+    IHead("Aim help") ;
+    IRange(worn, 0, STATS_ACCURACY_FOR_AIM) ;
     IHead("Bolt and arrow damage") ;
     ILine("  now", INK, "+%lu%%", (unsigned long)p_f->boltDamage) ;
     if (total >= 100)
@@ -304,10 +306,10 @@ static T_void IAccuracy(const T_statsFigures *p_f)
 static T_void IStealth(const T_statsFigures *p_f)
 {
     int total = StatsGetPlayerAttribute(ATTRIBUTE_STEALTH) ;
-    int own = StatsGetPlayerStealth() ;
-    int hide = ((own > STATS_STEALTH_FOR_HIDING) ?
-            STATS_STEALTH_FOR_HIDING : own) / 2 ;
-    int pick = own ;
+    int worn = StatsGetPlayerWorn(ATTRIBUTE_STEALTH) ;
+    int hide = ((worn > STATS_STEALTH_FOR_HIDING) ?
+            STATS_STEALTH_FOR_HIDING : worn) / 2 ;
+    int pick = worn ;
     int pickLimit = 100 ;
     int skillHide = (int)SkillsValue(SKILL_HIDE) ;
     int skillPick = (int)SkillsValue(SKILL_LOCKPICK) ;
@@ -324,12 +326,10 @@ static T_void IStealth(const T_statsFigures *p_f)
     IHead("Going unnoticed") ;
     ILine("  chance now", INK, "%d%%",
             (hide / 2 + skillHide > 100) ? 100 : hide / 2 + skillHide) ;
-    IRange(own, 0, STATS_STEALTH_FOR_HIDING) ;
+    IRange(worn, 0, STATS_STEALTH_FOR_HIDING) ;
     IHead("Picking locks, stealing") ;
     ILine("  chance now", INK, "%d%%", pick) ;
-    IRange(own, 0, pickLimit) ;
-    ILine("Only your own count", INK_LABEL, "%s", "") ;
-    ILine("for these two.", INK_LABEL, "%s", "") ;
+    IRange(worn, 0, pickLimit) ;
     IHead("Dodging blows") ;
     ILine("  chance now", INK, "%lu%%", (unsigned long)p_f->dodgeChance) ;
     IRange(total, STATS_STEALTH_FOR_DODGE, STATS_STEALTH_FOR_DODGE + 250) ;
@@ -355,7 +355,8 @@ static T_void IMagicCard(const T_statsFigures *p_f)
             IHundredths(SkillsRaised((own + 10) * 10, SKILL_MAX_MANA))) ;
     IHead("Mana a minute") ;
     ILine("  now", INK, "%s", IHundredths(p_f->manaPerMinute)) ;
-    IRegenLine(own, halves, 4, G_activeStats->MaxMana) ;
+    IRegenLine(StatsGetPlayerWorn(ATTRIBUTE_MAGIC), halves, 4,
+            G_activeStats->MaxMana) ;
     IHead("Spells do not fizzle") ;
     ILine("  magic + 2 x level", INK, "%lu",
             (unsigned long)(total + 2 * level +

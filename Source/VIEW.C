@@ -480,7 +480,7 @@ T_3dObject *ViewGetMiddleTarget(T_void)
 
     p_object = NULL ;
 
-    width = StatsGetPlayerAccuracy() ;
+    width = StatsGetPlayerWorn(ATTRIBUTE_ACCURACY) ;
     if (width > STATS_ACCURACY_FOR_AIM)
         width = STATS_ACCURACY_FOR_AIM ;
     width = width*(View3dGetFocalWidth()-1)/260L ;

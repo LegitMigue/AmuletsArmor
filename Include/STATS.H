@@ -40,8 +40,9 @@
 /* Past the old limits the attributes still do something (Source/STATS.C). */
 #define STATS_SPEED_FOR_BONUS       120     /* faster blows and higher jumps */
 #define STATS_STEALTH_FOR_DODGE     120     /* a chance of dodging */
-#define STATS_POINTS_PER_MODIFIER   200     /* hundredths of health or mana for
-                                               each point worn or cast */
+#define STATS_POINTS_PER_MODIFIER   200     /* the least hundredths of health
+                                               or mana for each point worn or
+                                               cast */
 #define STATS_MAX_BLOW              1000000UL  /* was 65535 */
 #define STATS_ACCURACY_FOR_AIM      100
 #define STATS_STEALTH_FOR_HIDING    150
@@ -387,6 +388,12 @@ T_void   StatsClearPlayerAttributeMod(E_statsAttributeType attribute);
 T_sword16 StatsGetPlayerAttributeMod(E_statsAttributeType attribute);
 T_word16  StatsGetPlayerAttribute(E_statsAttributeType attribute);
 T_word16  StatsGetPlayerAttributeNoMod(E_statsAttributeType attribute);
+/* One's own attribute with what objects and spells add to it, for what the
+   original counted only one's own.  Curses take nothing away from that. */
+T_word16 StatsGetPlayerWorn(E_statsAttributeType attribute);
+/* The hundredths of most health (constitution) or mana (magic) that each
+   point worn or cast gives at the present level. */
+T_word32 StatsPointsPerModifier(E_statsAttributeType attribute);
 T_void StatsToggleGodMode(T_void);
 E_Boolean StatsGodModeIsOn(T_void);
 T_void StatsIncrementRuneCount(T_byte8 which);

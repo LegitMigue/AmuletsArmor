@@ -88,8 +88,16 @@ El juego original no pasaba de 120 en ninguna característica, así que por deba
 | Precisión | 120 | los críticos (60 % de los golpes) pegan más que el doble | x5 con 570 |
 | Sigilo | 120 | probabilidad de esquivar el golpe de un enemigo | 25 % con 370 |
 
-La constitución y la magia **que dan objetos y hechizos** (también los del juego original) suman ahora 2 puntos de
-vida o maná máximo por punto; la magia además recupera maná antes y sigue haciendo que los hechizos fallen menos.
+Lo que **dan objetos y hechizos** a una característica (también los del juego original) cuenta mientras dura como si
+fuera propio:
+
+- **Constitución y magia:** cada punto suma vida o maná máximo (2, o lo que habría dado uno propio desde la creación
+  del personaje si es más: nivel / 10 + 0,4 de vida o + 0,9 de maná) y acelera su regeneración. La magia puesta
+  recupera como mínimo lo que ya recuperaba antes. Al subir de nivel lo que se gana **para siempre** sigue saliendo
+  solo de lo propio.
+- **Precisión y sigilo:** cuentan también para la ayuda al apuntar, pasar inadvertido, las ganzúas y el robo (en el
+  juego original solo contaba lo propio).
+- Las maldiciones no quitan nada de lo anterior.
 
 Un golpe puede hacer hasta 1.000.000 (antes 65.535), que en Torment hace falta.
 
@@ -209,14 +217,11 @@ a otra y un clic dentro vuelve atrás.
 | Característica | Sube |
 |---|---|
 | Fuerza | Daño cuerpo a cuerpo y carga |
-| Constitución | Vida que se gana al subir de nivel, regeneración de vida, cuánto dura el veneno; la de objetos y hechizos, 2 de vida por punto |
+| Constitución | Vida (al subir de nivel y, la de objetos, mientras se lleva), regeneración de vida, cuánto dura el veneno |
 | Precisión | Probabilidad de crítico (hasta 120), daño del crítico (desde 120), ayuda al apuntar (hasta 100), virotes y flechas (desde 100) |
 | Sigilo | Pasar inadvertido (hasta 150), ganzúas y robo, esquivar (desde 120) |
 | Magia | Maná por nivel y su regeneración, que los hechizos no fallen; desde 100, daño, curaciones y mejoras de hechizos |
 | Velocidad | Carrera (hasta 120), velocidad de ataque, salto y caída (desde 120) |
-
-Pasar inadvertido, las ganzúas y la ayuda al apuntar solo cuentan la característica propia, no la de objetos
-(así es el juego original).
 
 ## Repaso del 3 de diciembre: golpes y veneno enormes
 

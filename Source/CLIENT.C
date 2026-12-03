@@ -3311,7 +3311,7 @@ T_void ClientDoSteal(T_void)
     DebugRoutine("ClientDoSteal") ;
 
     /* Stealing/Picking skill for mercenary and magician is half chance. */
-    stealPickSkill = StatsGetPlayerStealth() ;
+    stealPickSkill = StatsGetPlayerWorn(ATTRIBUTE_STEALTH) ;
     if ((StatsGetPlayerClassType() == CLASS_MERCENARY) ||
         (StatsGetPlayerClassType() == CLASS_MAGICIAN))  {
         stealPickSkill >>= 1 ;
