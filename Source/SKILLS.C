@@ -18,7 +18,9 @@
 #include "SKILLDATA.H"
 
 #define NUM_OF(table)       (sizeof(table)/sizeof((table)[0]))
-#define FILE_MAGIC          "AAK1"
+#define FILE_MAGIC          "AAK2"
+#define OLD_FILE_MAGIC      "AAK1"  /* the class's own tree only */
+#define NO_TREE             (-1)
 #define RESPEC_PRICE        100     /* for each point, in copper */
 #define MOST_REDUCTION      75      /* % of a blow */
 
@@ -40,37 +42,79 @@ typedef char skills_fit[((NUM_OF(G_warriorSkills) <= SKILLS_MAX) &&
     { name, G_##family##Branches, G_##family##Skills, \
       (T_word16)NUM_OF(G_##family##Skills) }
 
-static const T_tree G_warriorTree = TREE("Warrior Skills", warrior) ;
-static const T_tree G_explorerTree = TREE("Explorer Skills", explorer) ;
-static const T_tree G_mageTree = TREE("Mage Skills", mage) ;
-static const T_tree G_sacredTree = TREE("Sacred Skills", sacred) ;
+/* A tree's place here is how it is saved: add only at the end. */
+static const T_tree G_trees[SKILL_TREES] = {
+    TREE("Warrior Skills", warrior),
+    TREE("Explorer Skills", explorer),
+    TREE("Mage Skills", mage),
+    TREE("Sacred Skills", sacred),
+} ;
 
-static T_word16 G_ranks[SKILLS_MAX] ;
+static T_word16 G_ranks[SKILL_TREES][SKILLS_MAX] ;
+static T_sword16 G_shown = NO_TREE ;    /* none chosen: the class's own */
 static E_Boolean G_survived = FALSE ;
 static T_word32 G_rations = 0 ;
 
-/* The tree of the active character's class, or none. */
-static const T_tree *ITree(T_void)
+/* The tree of the active character's family, or none. */
+static T_sword16 IOwnTree(T_void)
 {
     switch (StatsGetPlayerClassType()) {
         case CLASS_CITIZEN:
         case CLASS_KNIGHT:
         case CLASS_SAILOR:
         case CLASS_MERCENARY:
-            return &G_warriorTree ;
+            return 0 ;
         case CLASS_ROGUE:
         case CLASS_ARCHER:
-            return &G_explorerTree ;
+            return 1 ;
         case CLASS_MAGE:
         case CLASS_WARLOCK:
         case CLASS_MAGICIAN:
-            return &G_mageTree ;
+            return 2 ;
         case CLASS_PRIEST:
         case CLASS_PALADIN:
-            return &G_sacredTree ;
+            return 3 ;
         default:
-            return NULL ;
+            return NO_TREE ;
     }
+}
+
+static T_sword16 IShown(T_void)
+{
+    T_sword16 own = IOwnTree() ;
+
+    return ((own == NO_TREE) || (G_shown == NO_TREE)) ? own : G_shown ;
+}
+
+static const T_tree *ITree(T_void)
+{
+    return (IShown() == NO_TREE) ? NULL : &G_trees[IShown()] ;
+}
+
+static T_word16 ICost(T_sword16 tree)
+{
+    return (tree == IOwnTree()) ? 1 : SKILL_FOREIGN_COST ;
+}
+
+T_void SkillsShowOwnTree(T_void)
+{
+    G_shown = NO_TREE ;
+}
+
+T_void SkillsShowNextTree(T_sword16 step)
+{
+    if (IShown() != NO_TREE)
+        G_shown = (T_sword16)((IShown() + SKILL_TREES + step) % SKILL_TREES) ;
+}
+
+E_Boolean SkillsTreeIsForeign(T_void)
+{
+    return (IShown() != IOwnTree()) ? TRUE : FALSE ;
+}
+
+T_word16 SkillsRankCost(T_void)
+{
+    return ICost(IShown()) ;
 }
 
 E_Boolean SkillsHaveTree(T_void)
@@ -99,18 +143,30 @@ const T_skill *SkillsGet(T_word16 index)
     return (index < SkillsCount()) ? &ITree()->skills[index] : NULL ;
 }
 
+E_Boolean SkillsReserved(T_word16 index)
+{
+    const T_skill *p_skill = SkillsGet(index) ;
+
+    return (p_skill && SkillsTreeIsForeign() &&
+            (p_skill->tier == SKILL_TIERS - 1)) ? TRUE : FALSE ;
+}
+
 T_word16 SkillsRank(T_word16 index)
 {
-    return (index < SkillsCount()) ? G_ranks[index] : 0 ;
+    return (index < SkillsCount()) ? G_ranks[IShown()][index] : 0 ;
 }
 
 T_word32 SkillsPointsSpent(T_void)
 {
     T_word32 spent = 0 ;
+    T_sword16 tree ;
     T_word16 i ;
 
-    for (i=0; i<SkillsCount(); i++)
-        spent += G_ranks[i] ;
+    if (IOwnTree() == NO_TREE)
+        return 0 ;
+    for (tree=0; tree<SKILL_TREES; tree++)
+        for (i=0; i<G_trees[tree].count; i++)
+            spent += (T_word32)G_ranks[tree][i] * ICost(tree) ;
     return spent ;
 }
 
@@ -129,7 +185,7 @@ T_word32 SkillsPointsInBranch(T_word16 branch)
 
     for (i=0; i<SkillsCount(); i++)
         if (SkillsGet(i)->branch == branch)
-            spent += G_ranks[i] ;
+            spent += SkillsRank(i) ;
     return spent ;
 }
 
@@ -144,11 +200,12 @@ E_Boolean SkillsCanRaise(T_word16 index)
 {
     const T_skill *p_skill = SkillsGet(index) ;
 
-    if ((p_skill == NULL) || (SkillsPointsFree() == 0))
+    if ((p_skill == NULL) || SkillsReserved(index) ||
+            (SkillsPointsFree() < SkillsRankCost()))
         return FALSE ;
-    if ((p_skill->maxRank != 0) && (G_ranks[index] >= p_skill->maxRank))
+    if ((p_skill->maxRank != 0) && (SkillsRank(index) >= p_skill->maxRank))
         return FALSE ;
-    if (G_ranks[index] == 0xFFFF)
+    if (SkillsRank(index) == 0xFFFF)
         return FALSE ;
     return (SkillsPointsInBranch(p_skill->branch) >=
             SkillsTierNeeds(p_skill->tier)) ? TRUE : FALSE ;
@@ -158,7 +215,7 @@ E_Boolean SkillsRaise(T_word16 index)
 {
     if (!SkillsCanRaise(index))
         return FALSE ;
-    G_ranks[index]++ ;
+    G_ranks[IShown()][index]++ ;
     StatsRecalculate() ;
     return TRUE ;
 }
@@ -180,19 +237,45 @@ E_Boolean SkillsRespec(T_void)
     return TRUE ;
 }
 
+/* The most an effect counts for, 0 for no limit.  One tree alone stays
+   under these; several together could pass them. */
+static T_word32 IMost(E_skillEffect effect)
+{
+    switch (effect) {
+        case SKILL_MOVEMENT:        return 35 ; /* faster passes through */
+        case SKILL_ATTACK_SPEED:    return 40 ;
+        case SKILL_CRITICAL_CHANCE: return 25 ;
+        case SKILL_DODGE:           return 30 ;
+        case SKILL_JUMP:            return 40 ;
+        case SKILL_FALL:            return 100 ;
+        case SKILL_RATIONS:         return 75 ;
+        case SKILL_EXPERIENCE:      return 60 ;
+        case SKILL_LIFE_ON_HIT:     return 40 ;
+        default:                    return 0 ;
+    }
+}
+
 T_word32 SkillsValue(E_skillEffect effect)
 {
     T_word32 sum = 0 ;
+    T_sword16 tree ;
     T_word16 i, j ;
+    const T_skill *p_skill ;
 
-    for (i=0; i<SkillsCount(); i++) {
-        if (G_ranks[i] == 0)
-            continue ;
-        for (j=0; j<SKILL_MAX_EFFECTS; j++)
-            if (SkillsGet(i)->effects[j].effect == effect)
-                sum += (T_word32)G_ranks[i] *
-                        SkillsGet(i)->effects[j].perRank ;
-    }
+    if (IOwnTree() == NO_TREE)
+        return 0 ;
+    for (tree=0; tree<SKILL_TREES; tree++)
+        for (i=0; i<G_trees[tree].count; i++) {
+            if (G_ranks[tree][i] == 0)
+                continue ;
+            p_skill = &G_trees[tree].skills[i] ;
+            for (j=0; j<SKILL_MAX_EFFECTS; j++)
+                if (p_skill->effects[j].effect == effect)
+                    sum += (T_word32)G_ranks[tree][i] *
+                            p_skill->effects[j].perRank ;
+        }
+    if (IMost(effect) && (sum > IMost(effect)))
+        sum = IMost(effect) ;
     return sum ;
 }
 
@@ -269,6 +352,7 @@ E_Boolean SkillsSurviveDeath(T_void)
 T_void SkillsReset(T_void)
 {
     memset(G_ranks, 0, sizeof(G_ranks)) ;
+    G_shown = NO_TREE ;
     G_survived = FALSE ;
     G_rations = 0 ;
 }
@@ -278,12 +362,14 @@ static T_void IFileName(char *p_name, size_t size, const T_byte8 *filename)
     snprintf(p_name, size, "%s.K", (const char *)filename) ;
 }
 
-/* magic, class, number of ranks, ranks */
+/* magic, class, number of trees, and for each its number of ranks and ranks.
+   The old files held the class's own tree only, with no number of trees. */
 T_void SkillsFileWrite(const T_byte8 *filename)
 {
     char name[80] ;
     FILE *fp ;
     T_word16 header[2] ;
+    T_word16 tree ;
 
     IFileName(name, sizeof(name), filename) ;
     if (SkillsPointsSpent() == 0) {
@@ -294,11 +380,35 @@ T_void SkillsFileWrite(const T_byte8 *filename)
     if (fp == NULL)
         return ;
     header[0] = (T_word16)StatsGetPlayerClassType() ;
-    header[1] = SkillsCount() ;
+    header[1] = SKILL_TREES ;
     fwrite(FILE_MAGIC, 1, 4, fp) ;
     fwrite(header, sizeof(header[0]), 2, fp) ;
-    fwrite(G_ranks, sizeof(G_ranks[0]), header[1], fp) ;
+    for (tree=0; tree<SKILL_TREES; tree++) {
+        fwrite(&G_trees[tree].count, sizeof(T_word16), 1, fp) ;
+        fwrite(G_ranks[tree], sizeof(T_word16), G_trees[tree].count, fp) ;
+    }
     fclose(fp) ;
+}
+
+/* Reads a number of ranks of a tree, keeping those the tree can hold. */
+static E_Boolean IReadRanks(FILE *fp, T_sword16 tree, T_word16 count)
+{
+    T_word16 ranks[SKILLS_MAX] ;
+    const T_skill *p_skill ;
+    T_word16 i ;
+
+    if ((count > G_trees[tree].count) ||
+            (fread(ranks, sizeof(ranks[0]), count, fp) != count))
+        return FALSE ;
+    for (i=0; i<count; i++) {
+        p_skill = &G_trees[tree].skills[i] ;
+        if ((p_skill->maxRank != 0) && (ranks[i] > p_skill->maxRank))
+            continue ;
+        if ((tree != IOwnTree()) && (p_skill->tier == SKILL_TIERS - 1))
+            continue ;
+        G_ranks[tree][i] = ranks[i] ;
+    }
+    return TRUE ;
 }
 
 T_void SkillsFileRead(const T_byte8 *filename)
@@ -307,28 +417,34 @@ T_void SkillsFileRead(const T_byte8 *filename)
     char magic[4] ;
     FILE *fp ;
     T_word16 header[2] ;
-    T_word16 ranks[SKILLS_MAX] ;
-    T_word16 i ;
+    T_word16 count ;
+    T_sword16 tree ;
+    E_Boolean good = FALSE ;
 
     SkillsReset() ;
+    if (IOwnTree() == NO_TREE)
+        return ;
     IFileName(name, sizeof(name), filename) ;
     fp = fopen(name, "rb") ;
     if (fp == NULL)
         return ;
-    if ((fread(magic, 1, 4, fp) == 4) && (memcmp(magic, FILE_MAGIC, 4) == 0) &&
+    if ((fread(magic, 1, 4, fp) == 4) &&
             (fread(header, sizeof(header[0]), 2, fp) == 2) &&
-            (header[0] == (T_word16)StatsGetPlayerClassType()) &&
-            (header[1] <= SkillsCount()) &&
-            (fread(ranks, sizeof(ranks[0]), header[1], fp) == header[1])) {
-        for (i=0; i<header[1]; i++)
-            if ((SkillsGet(i)->maxRank == 0) ||
-                    (ranks[i] <= SkillsGet(i)->maxRank))
-                G_ranks[i] = ranks[i] ;
-        /* More points than the character has levels for: not its file. */
-        if (SkillsPointsSpent() > StatsGetPlayerLevel())
-            SkillsReset() ;
+            (header[0] == (T_word16)StatsGetPlayerClassType())) {
+        if (memcmp(magic, OLD_FILE_MAGIC, 4) == 0) {
+            good = IReadRanks(fp, IOwnTree(), header[1]) ;
+        } else if ((memcmp(magic, FILE_MAGIC, 4) == 0) &&
+                (header[1] <= SKILL_TREES)) {
+            good = TRUE ;
+            for (tree=0; good && (tree<header[1]); tree++)
+                good = ((fread(&count, sizeof(count), 1, fp) == 1) &&
+                        IReadRanks(fp, tree, count)) ? TRUE : FALSE ;
+        }
     }
     fclose(fp) ;
+    /* A broken file, or more points than the character has levels for. */
+    if (!good || (SkillsPointsSpent() > StatsGetPlayerLevel()))
+        SkillsReset() ;
 }
 
 T_void SkillsFileRemove(const T_byte8 *filename)

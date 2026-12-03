@@ -7,7 +7,32 @@ Habilidades pasivas que se compran con puntos: **1 punto por nivel** (un persona
 - Las habilidades que curan al golpear o al matar solo funcionan contra monstruos.
 - Las habilidades sin límite de rangos sirven para seguir subiendo a nivel alto.
 - **Reset** devuelve todos los puntos por 100 monedas de cobre por punto.
-- Se guardan en `CHDATAnn.K`, junto al personaje; el archivo del personaje no cambia de formato.
+- Se guardan en `CHDATAnn.K`, junto al personaje; el archivo del personaje no cambia de formato. Los archivos de la versión
+  anterior se siguen leyendo.
+
+## Árboles de otras familias
+
+Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del título de la pantalla pasan de uno a otro.
+
+- En el árbol de tu familia cada rango cuesta 1 punto; en los otros tres, **2 puntos**.
+- La habilidad de la última fila de cada rama es **solo para su familia**.
+- Las filas se abren con los mismos rangos en la rama (5, 12 y 20), cuesten lo que cuesten.
+- Los efectos de todos los árboles se suman, con estos límites (un árbol solo nunca los alcanza):
+
+| Efecto | Como mucho |
+|---|---|
+| Velocidad de movimiento | +35 % (más rápido se atraviesan huecos y puertas) |
+| Velocidad de ataque | +40 % |
+| Probabilidad de crítico | +25 % |
+| Esquivar (por habilidades) | +30 % |
+| Salto | +40 % |
+| Aguante a caídas | +100 % |
+| Ahorro de comida y agua | 75 % |
+| Experiencia | +60 % |
+| Vida recuperada por golpe | 4 % |
+| Reducción de daño | 75 % |
+| Ahorro de maná | 50 % |
+| Descuento en la tienda | 50 % |
 
 ## Estado
 

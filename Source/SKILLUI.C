@@ -3,8 +3,8 @@
  *-------------------------------------------------------------------------*/
 /**
  * The screen where skill points are spent: one tab for each branch of the
- * tree, a row for each tier.  It takes the place of the left panel of the
- * town screens.
+ * tree, a row for each tier, and arrows in the title to turn to the other
+ * families' trees.  It takes the place of the left panel of the town screens.
  *
  * @addtogroup SKILLUI
  * @brief Skill tree screen
@@ -43,6 +43,9 @@
 #define BOX_WIDTH           64
 #define INFO_TOP            113
 #define INFO_BOTTOM         136
+
+#define ARROW_WIDTH         13      /* at each end of the title */
+#define TITLE_RIGHT         193
 
 #define CLOSE_LEFT          196     /* the button HARDFORM puts there */
 #define CLOSE_RIGHT         206
@@ -170,8 +173,9 @@ static T_void IDrawSkill(T_word16 index)
     T_color fill, edge, ink ;
 
     IBoxPlace(p_skill, &x, &y) ;
-    open = (SkillsPointsInBranch(p_skill->branch) >=
-            SkillsTierNeeds(p_skill->tier)) ? TRUE : FALSE ;
+    open = (!SkillsReserved(index) &&
+            (SkillsPointsInBranch(p_skill->branch) >=
+                    SkillsTierNeeds(p_skill->tier))) ? TRUE : FALSE ;
     fill = rank ? SHADE_BOX_TAKEN : (open ? SHADE_BOX_OPEN : SHADE_BOX) ;
     edge = ((T_sword32)index == G_pointed) ? INK :
             (SkillsCanRaise(index) ? SHADE_EDGE_LIT : SHADE_EDGE) ;
@@ -218,9 +222,12 @@ static T_void IDrawInfo(T_void)
     sprintf(line, "%s%s", p_skill->description,
             (p_skill->maxRank != 1) ? " per rank" : "") ;
     ITextCentred(TAB_LEFT, RESET_RIGHT, INFO_TOP + 9, line, INK) ;
-    if (SkillsPointsInBranch(p_skill->branch) <
+    if (SkillsReserved((T_word16)G_pointed)) {
+        ITextCentred(TAB_LEFT, RESET_RIGHT, INFO_TOP + 16,
+                "Only its own family can learn this.", INK_BAD) ;
+    } else if (SkillsPointsInBranch(p_skill->branch) <
             SkillsTierNeeds(p_skill->tier)) {
-        sprintf(line, "Needs %u points in %s", SkillsTierNeeds(p_skill->tier),
+        sprintf(line, "Needs %u ranks in %s", SkillsTierNeeds(p_skill->tier),
                 SkillsBranchName(p_skill->branch)) ;
         ITextCentred(TAB_LEFT, RESET_RIGHT, INFO_TOP + 16, line, INK_BAD) ;
     }
@@ -243,8 +250,25 @@ static T_void IDraw(T_void)
             SHADE_PANEL) ;
     GrDrawFrame(PANEL_LEFT, PANEL_TOP, PANEL_RIGHT, PANEL_BOTTOM,
             SHADE_EDGE) ;
-    IBox(TAB_LEFT, TITLE_TOP, 193, TITLE_BOTTOM, SHADE_BOX_OPEN, SHADE_EDGE) ;
-    ITextCentred(TAB_LEFT, 193, TITLE_TOP + 3, SkillsTreeName(), INK_TITLE) ;
+    IBox(TAB_LEFT, TITLE_TOP, TITLE_RIGHT, TITLE_BOTTOM, SHADE_BOX_OPEN,
+            SHADE_EDGE) ;
+    if (SkillsTreeIsForeign())
+        sprintf(line, "%s (%u points a rank)", SkillsTreeName(),
+                SkillsRankCost()) ;
+    else
+        sprintf(line, "%s (your own)", SkillsTreeName()) ;
+    ITextCentred(TAB_LEFT, TITLE_RIGHT, TITLE_TOP + 3,
+            SkillsHaveTree() ? line : SkillsTreeName(), INK_TITLE) ;
+    if (SkillsHaveTree()) {
+        IBox(TAB_LEFT, TITLE_TOP, TAB_LEFT + ARROW_WIDTH, TITLE_BOTTOM,
+                SHADE_BOX, SHADE_EDGE_LIT) ;
+        ITextCentred(TAB_LEFT, TAB_LEFT + ARROW_WIDTH + 1, TITLE_TOP + 3,
+                "<", INK_TITLE) ;
+        IBox(TITLE_RIGHT - ARROW_WIDTH, TITLE_TOP, TITLE_RIGHT, TITLE_BOTTOM,
+                SHADE_BOX, SHADE_EDGE_LIT) ;
+        ITextCentred(TITLE_RIGHT - ARROW_WIDTH, TITLE_RIGHT + 1,
+                TITLE_TOP + 3, ">", INK_TITLE) ;
+    }
 
     if (!SkillsHaveTree()) {
         ITextCentred(PANEL_LEFT, PANEL_RIGHT, 75,
@@ -283,6 +307,7 @@ static T_void IDraw(T_void)
 T_void SkillUIStart(T_word32 formNum)
 {
     IOpenFont() ;
+    SkillsShowOwnTree() ;
     G_pointed = -1 ;
     G_notice = NULL ;
     G_changed = TRUE ;
@@ -292,6 +317,7 @@ T_void SkillUIEnd(T_void)
 {
     /* What was bought is kept. */
     StatsSaveCharacter(StatsGetActive()) ;
+    SkillsShowOwnTree() ;
     ICloseFont() ;
 }
 
@@ -332,8 +358,18 @@ T_void SkillUIHandleMouse(
     at = ISkillAt(x, y) ;
     if (at >= 0) {
         G_pointed = at ;
-        if (!SkillsRaise((T_word16)at) && (SkillsPointsFree() == 0))
-            G_notice = "You have no points to spend." ;
+        if (!SkillsRaise((T_word16)at) && !SkillsReserved((T_word16)at) &&
+                (SkillsPointsFree() < SkillsRankCost()))
+            G_notice = SkillsPointsFree() ?
+                    "A rank here costs 2 points." :
+                    "You have no points to spend." ;
+    } else if ((y >= TITLE_TOP) && (y <= TITLE_BOTTOM) && (x >= TAB_LEFT) &&
+            (x <= TITLE_RIGHT)) {
+        if (x <= TAB_LEFT + ARROW_WIDTH)
+            SkillsShowNextTree(-1) ;
+        else if (x >= TITLE_RIGHT - ARROW_WIDTH)
+            SkillsShowNextTree(1) ;
+        G_pointed = -1 ;
     } else if ((y >= TAB_TOP) && (y <= TAB_BOTTOM) && (x >= TAB_LEFT)) {
         branch = (T_word16)((x - TAB_LEFT) / TAB_STEP) ;
         if (branch < SKILL_BRANCHES)

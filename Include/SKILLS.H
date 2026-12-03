@@ -2,8 +2,9 @@
 /*    FILE:  SKILLS.H                                                       */
 /****************************************************************************/
 /* Passive skills bought with points, one for each level, in trees by family
-   of classes.  They are kept in a file of their own beside each character
-   (CHDATAnn.K). */
+   of classes.  A character may buy in the other families' trees too, at twice
+   the price and without their last row.  The ranks are kept in a file of their
+   own beside each character (CHDATAnn.K). */
 #ifndef _SKILLS_H_
 #define _SKILLS_H_
 
@@ -14,6 +15,8 @@
 #define SKILL_COLUMNS           3
 #define SKILL_MAX_EFFECTS       3
 #define SKILLS_MAX              48      /* in one tree */
+#define SKILL_TREES             4       /* one for each family */
+#define SKILL_FOREIGN_COST      2       /* points a rank in another's tree */
 
 typedef enum {
     SKILL_EFFECT_NONE,
@@ -72,8 +75,16 @@ typedef struct {
     T_skillEffect effects[SKILL_MAX_EFFECTS] ;
 } T_skill ;
 
-/* The tree of the active character's class: one for each family. */
+/* The tree on show, which the functions that take an index or a branch speak
+   of: the class's own until another is turned to. */
 E_Boolean SkillsHaveTree(T_void) ;
+T_void SkillsShowOwnTree(T_void) ;
+T_void SkillsShowNextTree(T_sword16 step) ;
+E_Boolean SkillsTreeIsForeign(T_void) ;
+/* Points a rank costs in the tree on show. */
+T_word16 SkillsRankCost(T_void) ;
+/* TRUE for a skill that only the tree's own family can have. */
+E_Boolean SkillsReserved(T_word16 index) ;
 const char *SkillsTreeName(T_void) ;
 const char *SkillsBranchName(T_word16 branch) ;
 T_word16 SkillsCount(T_void) ;
@@ -92,7 +103,7 @@ E_Boolean SkillsRaise(T_word16 index) ;
 T_word32 SkillsRespecCost(T_void) ;
 E_Boolean SkillsRespec(T_void) ;
 
-/* What the skills give of an effect, in all. */
+/* What the skills of all the trees give of an effect, within its limit. */
 T_word32 SkillsValue(E_skillEffect effect) ;
 /* A figure raised by that many hundredths. */
 T_word32 SkillsRaised(T_word32 figure, E_skillEffect effect) ;
