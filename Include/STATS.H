@@ -4,6 +4,7 @@
 #ifndef _STATS_H_
 #define _STATS_H_
 
+#include "SPELTYPE.H"
 #include "EQUIP.H"
 #include "FORM.H"
 #include "GENERAL.H"
@@ -390,6 +391,9 @@ T_void StatsToggleGodMode(T_void);
 E_Boolean StatsGodModeIsOn(T_void);
 T_void StatsIncrementRuneCount(T_byte8 which);
 T_void StatsDecrementRuneCount(T_byte8 which);
+T_void StatsClearRunes(T_void);
+T_void StatsSetPlayerSpellSystem(E_spellsSpellSystemType book);
+T_void StatsLearnNotePage(T_word16 whichpage);
 E_Boolean StatsRuneIsAvailable(T_byte8 which);
 
 T_word32 StatsGetJumpPower(void);

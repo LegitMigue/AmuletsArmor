@@ -37,6 +37,28 @@ static T_word16  G_facing=0;
 static E_Boolean G_clearSpells=FALSE;
 static E_Boolean G_isInit = FALSE ;
 
+/* Whether a spell is written in a book. */
+static E_Boolean ISpellInBook(T_byte8 system, E_spellsSpellSystemType book)
+{
+    if (system == SPELL_SYSTEM_ANY || system == book)
+        return TRUE;
+    switch (book)
+    {
+        case SPELL_SYSTEM_MAGE:
+            return (system == SPELL_SYSTEM_MAGE_AND_CLERIC ||
+                    system == SPELL_SYSTEM_MAGE_AND_ARCANE) ? TRUE : FALSE;
+        case SPELL_SYSTEM_CLERIC:
+            return (system == SPELL_SYSTEM_MAGE_AND_CLERIC ||
+                    system == SPELL_SYSTEM_CLERIC_AND_ARCANE) ? TRUE : FALSE;
+        case SPELL_SYSTEM_ARCANE:
+            return (system == SPELL_SYSTEM_MAGE_AND_ARCANE ||
+                    system == SPELL_SYSTEM_CLERIC_AND_ARCANE) ? TRUE : FALSE;
+        default:
+            return FALSE;
+    }
+}
+
+
 /*-------------------------------------------------------------------------*
  * Routine:  SpellsInitSpells
  *-------------------------------------------------------------------------*/
@@ -52,7 +74,6 @@ T_void SpellsInitSpells (T_void)
     T_word16 i;
     T_resource res;
     T_spellStruct *p_spell;
-    E_spellsSpellSystemType system;
     E_Boolean unload=FALSE;
 
 	DebugRoutine ("SpellsInitSpells");
@@ -63,9 +84,6 @@ T_void SpellsInitSpells (T_void)
     /* now, create new linked list for storage of spells */
     G_spellsList=DoubleLinkListCreate();
     DebugCheck (G_spellsList!=DOUBLE_LINK_LIST_BAD);
-
-    /* get current character spell system */
-    system = StatsGetPlayerSpellSystem();
 
     /* scan through resource files and lock in all available spells */
     /* for current class type */
@@ -114,36 +132,13 @@ T_void SpellsInitSpells (T_void)
         printf ("\n\n\n");
         fflush (stdout);
 */
-        /* determine if the character can cast this spell */
+        /* Every school's spells are loaded, as a character may learn to
+           use more than one book; casting picks those of the book in use. */
 #ifndef COMPILE_OPTION_LOAD_ALL_SPELLS
-        unload = TRUE;
-        switch (system)
-        {
-            case SPELL_SYSTEM_MAGE:
-            if (p_spell->system == SPELL_SYSTEM_MAGE ||
-                p_spell->system == SPELL_SYSTEM_MAGE_AND_CLERIC ||
-                p_spell->system == SPELL_SYSTEM_MAGE_AND_ARCANE ||
-                p_spell->system == SPELL_SYSTEM_ANY) unload=FALSE;
-            break;
-
-            case SPELL_SYSTEM_CLERIC:
-            if (p_spell->system == SPELL_SYSTEM_CLERIC ||
-                p_spell->system == SPELL_SYSTEM_MAGE_AND_CLERIC ||
-                p_spell->system == SPELL_SYSTEM_CLERIC_AND_ARCANE ||
-                p_spell->system == SPELL_SYSTEM_ANY) unload=FALSE;
-            break;
-
-            case SPELL_SYSTEM_ARCANE:
-            if (p_spell->system == SPELL_SYSTEM_ARCANE ||
-                p_spell->system == SPELL_SYSTEM_MAGE_AND_ARCANE ||
-                p_spell->system == SPELL_SYSTEM_CLERIC_AND_ARCANE ||
-                p_spell->system == SPELL_SYSTEM_ANY) unload=FALSE;
-            break;
-
-            default:
-            /* fail! improper spell system returned */
-            DebugCheck (-1);
-        }
+        unload = (ISpellInBook(p_spell->system, SPELL_SYSTEM_MAGE) ||
+                ISpellInBook(p_spell->system, SPELL_SYSTEM_CLERIC) ||
+                ISpellInBook(p_spell->system, SPELL_SYSTEM_ARCANE)) ?
+                FALSE : TRUE;
 #endif
 
         if (unload == TRUE)
@@ -571,8 +566,8 @@ T_void SpellsCastSpell (T_buttonID buttonID)
             DebugCheck (p_spell != NULL);
 
             /* check to see if code matches */
-            success=TRUE;
-            for (i=0;i<4;i++)
+            success=ISpellInBook(p_spell->system, StatsGetPlayerSpellSystem());
+            for (i=0;success && i<4;i++)
             {
                 if (p_spell->code[i]!=RuneIDToKey(G_curspell[i]))
                 {
@@ -797,6 +792,81 @@ T_void SpellsClearRune (E_spellsRuneType type)
             StatsDecrementRuneCount (type - RUNE_ARCANE_5 + 4);
         }
     }
+
+    DebugEnd();
+}
+
+/* Changes the book in use.  The runes that count are those of the new one,
+   among all that the character carries. */
+T_void SpellsSetBook (E_spellsSpellSystemType book)
+{
+    T_word16 i;
+
+    DebugRoutine ("SpellsSetBook");
+
+    StatsClearRunes();
+    StatsSetPlayerSpellSystem(book);
+    InventoryAddCarriedRunes();
+    if (EffectPlayerEffectIsActive(PLAYER_EFFECT_GOD_MODE)==TRUE)
+        for (i=0;i<9;i++) StatsIncrementRuneCount ((T_byte8)i);
+
+    if (BannerButtonsOk())
+        SpellsClearRunes(NULL);
+    else
+        for (i=0;i<4;i++) G_curspell[i]=0;
+
+    DebugEnd();
+}
+
+
+T_void SpellsNextBook (T_void)
+{
+    E_spellsSpellSystemType book;
+
+    DebugRoutine ("SpellsNextBook");
+
+    book = SkillsNextBook(StatsGetPlayerSpellSystem());
+    if (book == StatsGetPlayerSpellSystem())
+    {
+        MessageAdd ("You know no other spell book.");
+    }
+    else
+    {
+        SpellsSetBook(book);
+        MessagePrintf("%s spell book.", SkillsBookName(book));
+    }
+
+    DebugEnd();
+}
+
+
+/* A book that is no longer known is put down for the class's own. */
+T_void SpellsCheckBook (T_void)
+{
+    DebugRoutine ("SpellsCheckBook");
+
+    if (SkillsHaveTree() && !SkillsKnowsBook(StatsGetPlayerSpellSystem()))
+        SpellsSetBook(SkillsOwnBook());
+
+    DebugEnd();
+}
+
+
+/* The journal pages a character starts with when the book is its own. */
+T_void SpellsAddBookPages (E_spellsSpellSystemType book)
+{
+    static const T_word16 mage[] = { 100, 101, 102, 104, 105, 106, 109, 110, 111 };
+    static const T_word16 cleric[] = { 300, 305, 306, 307, 308, 309 };
+    T_word16 i;
+
+    DebugRoutine ("SpellsAddBookPages");
+
+    if (book == SPELL_SYSTEM_MAGE)
+        for (i=0;i<sizeof(mage)/sizeof(mage[0]);i++)
+            StatsLearnNotePage(mage[i]);
+    else if (book == SPELL_SYSTEM_CLERIC)
+        for (i=0;i<sizeof(cleric)/sizeof(cleric[0]);i++)
+            StatsLearnNotePage(cleric[i]);
 
     DebugEnd();
 }

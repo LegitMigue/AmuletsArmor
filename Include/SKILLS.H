@@ -9,6 +9,7 @@
 #define _SKILLS_H_
 
 #include "GENERAL.H"
+#include "SPELTYPE.H"
 
 #define SKILL_BRANCHES          3
 #define SKILL_TIERS             5
@@ -169,6 +170,8 @@ typedef enum {
     PROFICIENCY_CROSSBOWS,
     PROFICIENCY_CHAIN,
     PROFICIENCY_PLATE,          /* chain as well */
+    PROFICIENCY_MAGE_BOOK,
+    PROFICIENCY_CLERIC_BOOK,
     PROFICIENCY_UNKNOWN
 } E_proficiency ;
 
@@ -181,6 +184,14 @@ E_Boolean SkillsProficiencyOfClass(E_proficiency which) ;
 E_Boolean SkillsProficiencyBought(E_proficiency which) ;
 E_Boolean SkillsCanLearn(E_proficiency which) ;
 E_Boolean SkillsLearn(E_proficiency which) ;
+
+/* The spell books: the class's own, and those bought.  One is in use at a
+   time (SPELLS.C changes it). */
+E_spellsSpellSystemType SkillsOwnBook(T_void) ;
+E_Boolean SkillsKnowsBook(E_spellsSpellSystemType book) ;
+/* The known book that follows this one; this one when there is no other. */
+E_spellsSpellSystemType SkillsNextBook(E_spellsSpellSystemType book) ;
+const char *SkillsBookName(E_spellsSpellSystemType book) ;
 
 T_void SkillsReset(T_void) ;
 T_void SkillsFileWrite(const T_byte8 *filename) ;

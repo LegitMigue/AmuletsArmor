@@ -20,6 +20,7 @@
 #include "RESOURCE.H"
 #include "SKILLS.H"
 #include "SKILLUI.H"
+#include "SPELLS.H"
 #include "STATS.H"
 #include "STORE.H"
 
@@ -371,6 +372,17 @@ static T_void IDraw(T_void)
         ITextCentred(RESET_LEFT, RESET_RIGHT, POINTS_TOP + 2, line,
                 SkillsPointsSpent() ? INK : INK_DIM) ;
 
+        if (G_page == PAGE_PROFICIENCIES) {
+            E_spellsSpellSystemType book = StatsGetPlayerSpellSystem() ;
+            E_Boolean more = (SkillsNextBook(book) != book) ? TRUE : FALSE ;
+
+            IBox(TAB_LEFT, TAB_TOP, RESET_RIGHT, TAB_BOTTOM,
+                    SHADE_BOX, more ? SHADE_EDGE_LIT : SHADE_EDGE) ;
+            sprintf(line, "Spell book: %s%s", SkillsBookName(book),
+                    more ? "  (click, or B in a mission)" : "") ;
+            ITextCentred(TAB_LEFT, RESET_RIGHT, TAB_TOP + 2, line,
+                    more ? INK_TITLE : INK_DIM) ;
+        }
         for (i=0; (G_page != PAGE_PROFICIENCIES) && (i<SKILL_BRANCHES); i++) {
             x = (T_word16)(TAB_LEFT + i * TAB_STEP) ;
             IBox(x, TAB_TOP, (T_word16)(x + TAB_WIDTH - 1), TAB_BOTTOM,
@@ -470,6 +482,11 @@ T_void SkillUIHandleMouse(
         else if (x >= TITLE_RIGHT - ARROW_WIDTH)
             ITurnPage(1) ;
         G_pointed = -1 ;
+    } else if ((G_page == PAGE_PROFICIENCIES) && (y >= TAB_TOP) &&
+            (y <= TAB_BOTTOM) && (x >= TAB_LEFT) && (x <= RESET_RIGHT)) {
+        if (SkillsNextBook(StatsGetPlayerSpellSystem()) !=
+                StatsGetPlayerSpellSystem())
+            SpellsNextBook() ;
     } else if ((G_page != PAGE_PROFICIENCIES) && (y >= TAB_TOP) &&
             (y <= TAB_BOTTOM) && (x >= TAB_LEFT)) {
         branch = (T_word16)((x - TAB_LEFT) / TAB_STEP) ;

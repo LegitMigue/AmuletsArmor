@@ -3107,6 +3107,42 @@ T_void StatsDecrementRuneCount (T_byte8 which)
     DebugEnd();
 }
 
+/* Forgets all the runes, and takes their buttons away. */
+T_void StatsClearRunes (T_void)
+{
+    T_word16 i;
+
+    DebugRoutine ("StatsClearRunes");
+
+    for (i=0;i<9;i++)
+    {
+        G_activeStats->ActiveRunes[i]=0;
+        BannerRemoveSpellButton((T_byte8)i);
+    }
+
+    DebugEnd();
+}
+
+T_void StatsSetPlayerSpellSystem (E_spellsSpellSystemType book)
+{
+    G_activeStats->SpellSystem=(T_byte8)book;
+}
+
+/* Writes a page into the journal without opening it. */
+T_void StatsLearnNotePage (T_word16 whichpage)
+{
+    DebugRoutine ("StatsLearnNotePage");
+    DebugCheck (whichpage < MAX_NOTES);
+
+    if (!StatsPlayerHasNotePage(whichpage))
+    {
+        G_activeStats->HasNotes[whichpage>>3] |= (T_byte8)(1 << (whichpage & 7));
+        G_activeStats->NumNotes++;
+    }
+
+    DebugEnd();
+}
+
 /* returns true if G_activeStats->ActiveRunes[which]>0 */
 /* i.e. if there is a rune in the keypad slot designated by which */
 
@@ -4149,6 +4185,7 @@ E_Boolean StatsLoadCharacter (T_byte8 selected)
             InventoryRestoreEquippedEffects();
             /* A skills file that was lost takes the proficiencies along. */
             InventoryPutAwayUnusable();
+            SpellsCheckBook();
 
             if (SkillsPointsSpent() != 0)
                 StatsRecalculate();

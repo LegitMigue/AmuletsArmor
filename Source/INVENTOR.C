@@ -227,6 +227,8 @@ static E_Boolean InventoryFindOverlap (T_doubleLinkListElement element);
 static T_void InventorySetPlayerColor (E_equipLocations location);
 static E_Boolean InventoryDoItemEffect (T_inventoryItemStruct *p_inv, E_effectTriggerType trigger);
 static E_proficiency IInventoryProficiency (T_word16 type, T_word16 subtype);
+static E_Boolean IInventoryRuneFits (E_spellsSpellSystemType book,
+                                     T_word16 type);
 
 static T_void InventorySortByType(E_inventoryType which);
 static T_void InventoryGroupItems (E_inventoryType whichInv);
@@ -1149,7 +1151,6 @@ T_inventoryItemStruct* InventoryTakeObject (E_inventoryType which, T_3dObject *i
     T_byte8 *desc1;
     T_resource res;
     E_Boolean destroyme=FALSE;
-    E_spellsSpellSystemType spellsys;
     T_word32 size;
     E_statsClassType ourclass;
     T_inventoryItemStruct *p_inv=NULL;
@@ -1228,7 +1229,6 @@ T_inventoryItemStruct* InventoryTakeObject (E_inventoryType which, T_3dObject *i
             {
                 /* check to see if the player can use this item, else */
                 /* don't add it to the store */
-                spellsys=StatsGetPlayerSpellSystem();
                 destroyme=FALSE;
                 ourclass=StatsGetPlayerClassType();
                 if (InventoryIsUseableByClass(p_inv)==FALSE) destroyme=TRUE;
@@ -1249,20 +1249,17 @@ T_inventoryItemStruct* InventoryTakeObject (E_inventoryType which, T_3dObject *i
                 else if (p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_THING &&
                          p_inv->itemdesc.subtype==THING_TYPE_RUNE)
                 {
-                    if (spellsys==SPELL_SYSTEM_CLERIC)
-                    {
-                        if (ObjectGetType(p_inv->object)<309) destroyme=TRUE;
-                    }
-                    else if (spellsys==SPELL_SYSTEM_MAGE)
-                    {
-                        if (ObjectGetType(p_inv->object)>308) destroyme=TRUE;
-                    }
-                    else
-                    {
-                        if (ObjectGetType(p_inv->object)>303 &&
-                            ObjectGetType(p_inv->object)<309) destroyme=TRUE;
-                        if (ObjectGetType(p_inv->object)>313) destroyme=TRUE;
-                    }
+                    /* sold if any of the known books can use it */
+                    if (!(SkillsKnowsBook(SPELL_SYSTEM_CLERIC) &&
+                              IInventoryRuneFits(SPELL_SYSTEM_CLERIC,
+                                      ObjectGetType(p_inv->object))) &&
+                        !(SkillsKnowsBook(SPELL_SYSTEM_MAGE) &&
+                              IInventoryRuneFits(SPELL_SYSTEM_MAGE,
+                                      ObjectGetType(p_inv->object))) &&
+                        !(SkillsKnowsBook(SPELL_SYSTEM_ARCANE) &&
+                              IInventoryRuneFits(SPELL_SYSTEM_ARCANE,
+                                      ObjectGetType(p_inv->object))))
+                        destroyme=TRUE;
                 }
                 else if (p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_BOLT ||
                          p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_QUIVER)
@@ -5370,6 +5367,44 @@ T_void InventoryGoThroughAll(T_inventoryGoThroughAllCallback callback)
     DebugEnd();
 }
 
+
+
+/* Counts again the runes of everything carried, for the book in use. */
+T_void InventoryAddCarriedRunes (T_void)
+{
+    T_doubleLinkListElement element;
+    T_inventoryItemStruct *p_inv;
+    T_word16 i, n;
+
+    DebugRoutine ("InventoryAddCarriedRunes");
+
+    element=DoubleLinkListGetFirst(G_inventories[INVENTORY_PLAYER].itemslist);
+    while (element != DOUBLE_LINK_LIST_ELEMENT_BAD)
+    {
+        p_inv=(T_inventoryItemStruct *)DoubleLinkListElementGetData(element);
+        for (i=0;i<MAX_ITEM_EFFECTS;i++)
+            if (p_inv->itemdesc.effectTriggerOn[i]==EFFECT_TRIGGER_GET &&
+                p_inv->itemdesc.effectType[i]==EFFECT_ADD_RUNE)
+                for (n=0;n<p_inv->numitems;n++)
+                    SpellsSetRune(
+                        (E_spellsRuneType)p_inv->itemdesc.effectData[i][0]);
+        element=DoubleLinkListElementGetNext(element);
+    }
+
+    DebugEnd();
+}
+
+
+/* Whether the store has a rune for the users of a book. */
+static E_Boolean IInventoryRuneFits (E_spellsSpellSystemType book,
+                                     T_word16 type)
+{
+    if (book == SPELL_SYSTEM_CLERIC)
+        return (type >= 309) ? TRUE : FALSE;
+    if (book == SPELL_SYSTEM_MAGE)
+        return (type <= 308) ? TRUE : FALSE;
+    return ((type <= 303) || (type >= 309 && type <= 313)) ? TRUE : FALSE;
+}
 
 
 /* The proficiency that covers a weapon or a piece of armor, if any. */

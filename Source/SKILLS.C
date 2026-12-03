@@ -14,6 +14,7 @@
 #include "DIFFIC.H"
 #include "INVENTOR.H"
 #include "SKILLS.H"
+#include "SPELLS.H"
 #include "STATS.H"
 #include "SYNCTIME.H"
 
@@ -55,6 +56,7 @@ static const T_tree G_trees[SKILL_TREES] = {
 } ;
 
 #define CLASS_BIT(name)     (1 << CLASS_##name)
+#define ALL_CLASSES         ((1 << CLASS_UNKNOWN) - 1)
 
 typedef struct {
     const char *name ;
@@ -83,6 +85,11 @@ static const T_proficiency G_proficiencies[PROFICIENCY_UNKNOWN] = {
             CLASS_BIT(WARLOCK) | CLASS_BIT(PRIEST) | CLASS_BIT(ARCHER) |
             CLASS_BIT(SAILOR) | CLASS_BIT(MAGE) | CLASS_BIT(ROGUE) |
             CLASS_BIT(MAGICIAN) },
+    { "Mage Book", "Cast mage spells, with mage runes", 10,
+            ALL_CLASSES & ~(CLASS_BIT(MAGE) | CLASS_BIT(WARLOCK) |
+                    CLASS_BIT(MAGICIAN)) },
+    { "Cleric Book", "Cast cleric spells, with cleric runes", 10,
+            ALL_CLASSES & ~(CLASS_BIT(PRIEST) | CLASS_BIT(PALADIN)) },
 } ;
 
 static T_word16 G_ranks[SKILL_TREES][SKILLS_MAX] ;
@@ -276,6 +283,7 @@ E_Boolean SkillsRespec(T_void)
     memset(G_ranks, 0, sizeof(G_ranks)) ;
     G_learned = 0 ;
     InventoryPutAwayUnusable() ;
+    SpellsCheckBook() ;
     StatsRecalculate() ;
     return TRUE ;
 }
@@ -331,11 +339,66 @@ E_Boolean SkillsLearn(E_proficiency which)
     if (!SkillsCanLearn(which))
         return FALSE ;
     G_learned |= (T_word16)(1 << which) ;
+    if (which == PROFICIENCY_MAGE_BOOK)
+        SpellsAddBookPages(SPELL_SYSTEM_MAGE) ;
+    if (which == PROFICIENCY_CLERIC_BOOK)
+        SpellsAddBookPages(SPELL_SYSTEM_CLERIC) ;
     /* Plate gives chain too: what chain cost comes back. */
     if (which == PROFICIENCY_PLATE)
         G_learned &= (T_word16)~(1 << PROFICIENCY_CHAIN) ;
     StatsRecalculate() ;
     return TRUE ;
+}
+
+E_spellsSpellSystemType SkillsOwnBook(T_void)
+{
+    switch (StatsGetPlayerClassType()) {
+        case CLASS_MAGE:
+        case CLASS_WARLOCK:
+        case CLASS_MAGICIAN:
+            return SPELL_SYSTEM_MAGE ;
+        case CLASS_PRIEST:
+        case CLASS_PALADIN:
+            return SPELL_SYSTEM_CLERIC ;
+        default:
+            return SPELL_SYSTEM_ARCANE ;
+    }
+}
+
+E_Boolean SkillsKnowsBook(E_spellsSpellSystemType book)
+{
+    if (book == SkillsOwnBook())
+        return TRUE ;
+    if (book == SPELL_SYSTEM_MAGE)
+        return SkillsProficiencyBought(PROFICIENCY_MAGE_BOOK) ;
+    if (book == SPELL_SYSTEM_CLERIC)
+        return SkillsProficiencyBought(PROFICIENCY_CLERIC_BOOK) ;
+    return FALSE ;
+}
+
+E_spellsSpellSystemType SkillsNextBook(E_spellsSpellSystemType book)
+{
+    static const E_spellsSpellSystemType order[] = {
+        SPELL_SYSTEM_ARCANE, SPELL_SYSTEM_MAGE, SPELL_SYSTEM_CLERIC
+    } ;
+    T_word16 at, step ;
+
+    for (at=0; at<NUM_OF(order) - 1; at++)
+        if (order[at] == book)
+            break ;
+    for (step=1; step<=NUM_OF(order); step++)
+        if (SkillsKnowsBook(order[(at + step) % NUM_OF(order)]))
+            return order[(at + step) % NUM_OF(order)] ;
+    return book ;
+}
+
+const char *SkillsBookName(E_spellsSpellSystemType book)
+{
+    switch (book) {
+        case SPELL_SYSTEM_MAGE:     return "Mage" ;
+        case SPELL_SYSTEM_CLERIC:   return "Cleric" ;
+        default:                    return "Arcane" ;
+    }
 }
 
 /* The most an effect counts for, 0 for no limit.  One tree alone stays

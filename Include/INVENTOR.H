@@ -162,6 +162,8 @@ T_word16 InventoryDestroyRandomEquippedItem(T_void);
 E_Boolean InventoryIsUseableByClass(T_inventoryItemStruct *p_inv);
 /* Takes off what the character may no longer use. */
 T_void InventoryPutAwayUnusable(T_void);
+/* Sets the rune counts from what is carried, after StatsClearRunes. */
+T_void InventoryAddCarriedRunes(T_void);
 
 T_void InventoryPlayWeaponAttackSound(T_void);
 T_void InventoryPlayWeaponHitSound(T_void);

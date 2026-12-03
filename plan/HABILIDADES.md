@@ -46,6 +46,31 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | Ahorro de maná | 50 % |
 | Descuento en la tienda | 50 % |
 
+## Competencias (usar lo que tu clase no puede)
+
+Página **Proficiencies** de la pantalla de habilidades (con `<` `>`). Un solo rango, sin requisitos de fila, mismo precio
+para todas las clases; lo que tu clase ya tiene sale como *your class*.
+
+| Competencia | Puntos | Quién tiene que comprarla |
+|---|---|---|
+| Daggers | 3 | Priest |
+| Swords (cortas y largas) | 3 | Mage, Priest, Rogue, Magician |
+| Axes | 3 | Mage, Priest, Rogue, Magician |
+| Maces | 3 | Mage, Mercenary, Magician |
+| Crossbows (y virotes en la tienda) | 3 | Mage, Warlock, Priest, Paladin, Magician |
+| Chain Armor | 3 | Mage, Rogue, Magician |
+| Plate Armor (incluye cota) | 5 | Mage, Warlock, Priest, Rogue, Archer, Sailor, Magician |
+| Mage Book | 10 | todos menos Mage, Warlock, Magician |
+| Cleric Book | 10 | todos menos Priest, Paladin |
+
+- Con *Plate* comprada después de *Chain*, los puntos de la cota se devuelven.
+- Los bastones limitados y las herramientas de ladrón siguen siendo de su clase.
+- **Libros de magia:** se usa uno a la vez. Se cambia con la tecla **B** en misión o pulsando la línea *Spell book* de la
+  página. Hacen falta las runas de ese libro (encontradas o compradas); al cambiar cuentan las que lleves. Al aprender un
+  libro se añaden al diario sus páginas iniciales.
+- **Reset** devuelve los puntos: lo que ya no puedas llevar va a la mochila y vuelve tu libro.
+- Se guardan al final de `CHDATAnn.K`; los archivos anteriores se leen igual. El libro en uso va en el personaje.
+
 ## Estado
 
 | Familia | Clases | Estado |

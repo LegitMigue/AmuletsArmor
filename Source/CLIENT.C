@@ -1813,6 +1813,14 @@ T_void ClientHandleKeyboard(E_keyboardEvent event, T_word16 scankey)
 #endif
                 if (scankey == KeyMap(KEYMAP_PAUSE_GAME))
                     ClientSyncSendActionPauseGameToggle();
+                /* B changes to the next spell book known, unless writing */
+                if ((scankey == KEY_SCAN_CODE_B) && (G_msgOn == FALSE) &&
+                        (!ClientIsDead()) && (!ClientIsPaused()) &&
+                        (!KeyboardGetScanCode(KEY_SCAN_CODE_ALT)) &&
+                        (!BannerFormIsOpen(BANNER_FORM_NOTES)) &&
+                        (!BannerFormIsOpen(BANNER_FORM_JOURNAL)) &&
+                        (!BannerFormIsOpen(BANNER_FORM_COMMUNICATE)))
+                    SpellsNextBook();
                 if (/*(KeyMapGetScan(KEYMAP_ABORT_LEVEL)==TRUE)*/ (scankey == KEY_SCAN_CODE_ESC)
                         && (!BannerIsOpen())) {
 #if 0

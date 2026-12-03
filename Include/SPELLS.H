@@ -40,6 +40,11 @@ T_void SpellsDrawInEffectIcons (T_word16 left,
 T_void SpellsFinish(T_void) ; /* LES */
 T_void SpellsSetRune (E_spellsRuneType type);
 T_void SpellsClearRune (E_spellsRuneType type);
+/* Spell books (SKILLS.H says which are known). */
+T_void SpellsSetBook (E_spellsSpellSystemType book);
+T_void SpellsNextBook (T_void);
+T_void SpellsCheckBook (T_void);
+T_void SpellsAddBookPages (E_spellsSpellSystemType book);
 T_void SpellsFinishSpell (T_void);
 T_void SpellsMakeNextSound (T_void* p_data);
 #endif
