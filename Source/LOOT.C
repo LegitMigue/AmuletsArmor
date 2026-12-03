@@ -19,9 +19,9 @@
 #include "EFFECT.H"
 #include "LOOT.H"
 #include "OBJECT.H"
-#include "RANDOM.H"
 #include "SKILLS.H"
 #include "SERVER.H"
+#include "STATS.H"
 #include "STORE.H"
 
 #define NUM_BONUSES         3
@@ -387,23 +387,66 @@ T_word32 LootDropChance(T_void)
     return SkillsRaised(IChance(IPlayed()), SKILL_LOOT) ;
 }
 
+/* Dice that come out the same from the same start. */
+static T_word32 IThrow(T_word32 *p_state)
+{
+    T_word32 x = *p_state ;
+
+    x ^= x << 13 ;
+    x ^= x >> 17 ;
+    x ^= x << 5 ;
+    *p_state = x ;
+    return x >> 8 ;
+}
+
+/* The drops have dice of their own: the game's are reset on entering every
+   level, which gave every level the same items.  They start from the
+   character, the level and the experience, which a level played changes. */
+static T_word32 G_dice = 1 ;
+/* How often each item has come out since the game was started. */
+static T_word16 G_dropped[NUM_ITEMS] ;
+
+static T_void ISeedDice(T_word32 mapNumber)
+{
+    T_word16 i ;
+
+    G_dice = DifficultyShopSeed() ^ (mapNumber * 2654435761UL) ^
+            ((T_word32)StatsGetPlayerExperience() * 2246822519UL) ;
+    if (G_dice == 0)
+        G_dice = 1 ;
+    for (i=0; i<8; i++)
+        IThrow(&G_dice) ;
+}
+
+static T_word32 IDice(T_void)
+{
+    return IThrow(&G_dice) ;
+}
+
 /* One of the items open up to a level, half the time one of the level
-   itself. */
+   itself.  None comes out again until the others of its level have. */
 static T_word16 IPick(T_word16 level)
 {
-    T_word16 wanted, i, count = 0, chosen ;
+    T_word16 wanted, i, fewest = 0xFFFF, count = 0, chosen ;
 
-    wanted = (RandomValue() & 1) ? level :
-            (T_word16)(1 + RandomValue() % level) ;
-    for (i=0; i<NUM_ITEMS; i++)
-        if (ILevelOf(i) == wanted)
-            count++ ;
+    wanted = (IDice() & 1) ? level : (T_word16)(1 + IDice() % level) ;
+    for (i=0; i<NUM_ITEMS; i++)  {
+        if ((ILevelOf(i) != wanted) || (G_dropped[i] > fewest))
+            continue ;
+        if (G_dropped[i] < fewest)  {
+            fewest = G_dropped[i] ;
+            count = 0 ;
+        }
+        count++ ;
+    }
     if (count == 0)
         return ITEM_TYPE(0) ;
-    chosen = (T_word16)(RandomValue() % count) ;
+    chosen = (T_word16)(IDice() % count) ;
     for (i=0; i<NUM_ITEMS; i++)
-        if ((ILevelOf(i) == wanted) && (chosen-- == 0))
+        if ((ILevelOf(i) == wanted) && (G_dropped[i] == fewest) &&
+                (chosen-- == 0))
             break ;
+    G_dropped[i]++ ;
     return ITEM_TYPE(i) ;
 }
 
@@ -422,16 +465,17 @@ T_void LootMonsterDied(
     if (hitPoints >= BIG_MONSTER)
         chance *= 3 ;
     chance = SkillsRaised(chance, SKILL_LOOT) ;
-    if ((RandomValue() % 1000) < chance)
+    if ((IDice() % 1000) < chance)
         ServerCreateObjectGlobal(IPick(level), x, y, z) ;
 }
 
-T_void LootScatter(T_void)
+T_void LootScatter(T_word32 mapNumber)
 {
     T_word16 level = IPlayed() ;
     T_word16 count = 0, wanted, i, chosen ;
     T_3dObject *p_obj ;
 
+    ISeedDice(mapNumber) ;
     if (level == DIFFICULTY_NORMAL)
         return ;
     for (p_obj = ObjectsGetFirst(); p_obj; p_obj = ObjectGetNext(p_obj))
@@ -445,7 +489,7 @@ T_void LootScatter(T_void)
             ((level == DIFFICULTY_BRUTAL) ? 2 : 1) :
             2 + (level - DIFFICULTY_TORMENT_1 + 1) / 3) ;
     for (i=0; i<wanted; i++) {
-        chosen = (T_word16)(RandomValue() % count) ;
+        chosen = (T_word16)(IDice() % count) ;
         for (p_obj = ObjectsGetFirst(); p_obj; p_obj = ObjectGetNext(p_obj))
             if (CreatureTypeIsMonster(ObjectGetType(p_obj)) &&
                     (chosen-- == 0))
@@ -454,19 +498,6 @@ T_void LootScatter(T_void)
             ServerCreateObjectGlobal(IPick(level), ObjectGetX16(p_obj),
                     ObjectGetY16(p_obj), ObjectGetZ16(p_obj)) ;
     }
-}
-
-/* The store's own throws of the dice, which come out the same until the
-   next mission is finished. */
-static T_word32 IThrow(T_word32 *p_state)
-{
-    T_word32 x = *p_state ;
-
-    x ^= x << 13 ;
-    x ^= x >> 17 ;
-    x ^= x << 5 ;
-    *p_state = x ;
-    return x >> 8 ;
 }
 
 T_void LootStockStore(T_void)

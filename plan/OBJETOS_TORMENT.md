@@ -13,6 +13,9 @@
   (Torment I) a 7,5 % (Torment X); el triple los grandes. La mitad de las veces sale uno de la dificultad que juegas.
 - **En el mundo:** al entrar en un nivel aparecen junto a monstruos: 1 en Difícil y Experto, 2 en Brutal y de 2 a 5
   en Torment.
+- **Sin repetir:** ningún objeto vuelve a salir hasta que hayan salido los demás de su dificultad (en Difícil son 15;
+  la cuenta se olvida al cerrar el juego). Los dados del botín son propios y salen del personaje, el nivel y la
+  experiencia: los del juego se reinician al entrar en cada nivel y daban siempre los mismos objetos.
 - **Tienda:** seis ofertas, de dificultades por debajo de la más alta superada (la mitad, de la inmediatamente
   inferior): desde que superas Brutal vende objetos de Difícil y Experto. Solo cambian al completar una misión; se
   venden por una décima parte. Ver `plan/JUGABILIDAD.md`.
