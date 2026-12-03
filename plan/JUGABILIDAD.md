@@ -155,3 +155,22 @@ personaje nuevo, pero lo verá recortado (nivel 255, características 100, vida 
 - Corregido: al subir de nivel el juego olvidaba la regeneración de los objetos puestos y, al quitártelos, quedaba
   negativa.
 - Los escudos no se pueden equipar (ver `plan/EQUILIBRIO.md`).
+
+## Hoja de estadísticas con detalle
+
+El panel **STS** tiene ahora ocho páginas. Las flechas `<` `>` de la barra de título las pasan, y también un
+clic dentro del panel. La primera es la hoja original; las demás suman todo:
+
+1. Hoja original.
+2. Atributos: total, propio y lo que dan objetos y hechizos.
+3. Ataque: daño por golpe, críticos, velocidad, habilidades y tipos de daño del arma.
+4. Defensa: vida y regeneración, armadura, esquiva, reducciones y resistencias.
+5. Magia: maná y regeneración, mejoras a hechizos y curaciones, lo que viene de objetos.
+6. Cuerpo: velocidad, salto, caída, carga, comida y agua.
+7. Campaña: dificultad, experiencia, objetos Torment, descuento y puntos de habilidad.
+8. Efectos activos.
+
+El daño es antes de lo que reste el enemigo. En «Cuerpo» y en la velocidad de ataque, 100 % es una referencia
+del juego original (carrera, salto y caída de un personaje corriente al máximo; el golpe más rápido sin
+bonificaciones nuevas). La regeneración cuenta la comida y el agua que tengas en ese momento.
+Código en `Source/STATSUI.C`; las fórmulas siguen en `STATS.C` (`StatsGetFigures`).

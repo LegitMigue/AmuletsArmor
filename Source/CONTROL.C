@@ -13,6 +13,7 @@
  * the mouse actions do.
  *<!-----------------------------------------------------------------------*/
 #include "LOOT.H"
+#include "STATSUI.H"
 #include "BANNER.H"
 #include "BUTTON.H"
 #include "CLI_SEND.H"
@@ -293,6 +294,8 @@ static T_void ControlMouseControlForGame(
                         InventoryTransferToFinances();
                     } else if (BannerAmmoWindowIsAt(x, y)) {
                         InventoryTransferToAmmo();
+                    } else if (StatsUIIsAt(x, y)) {
+                        StatsUIClick(x, y);
                     }
 
                     /* update mouse pointer */

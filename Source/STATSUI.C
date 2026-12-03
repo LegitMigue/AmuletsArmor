@@ -1,0 +1,507 @@
+/*-------------------------------------------------------------------------*
+ * File:  STATSUI.C
+ *-------------------------------------------------------------------------*/
+/**
+ * The statistics panel has the character sheet of the original and, behind
+ * it, pages that add everything up: attributes, blows, defence, magic, the
+ * body, the campaign and the effects in force.  The arrows in the title bar
+ * turn the pages, and so does a click on the panel.
+ *
+ * @addtogroup STATSUI
+ * @brief Statistics detail pages
+ * @{
+ *
+ *<!-----------------------------------------------------------------------*/
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "BANNER.H"
+#include "DIFFIC.H"
+#include "EFFECT.H"
+#include "GRAPHICS.H"
+#include "MOUSEMOD.H"
+#include "RESOURCE.H"
+#include "SKILLS.H"
+#include "SPELTYPE.H"
+#include "STATS.H"
+#include "STATSUI.H"
+
+/* In the 320x200 of the interface. */
+#define PANEL_LEFT      214
+#define PANEL_RIGHT     315
+#define BODY_TOP        15
+#define BODY_BOTTOM     147
+#define TITLE_TOP       4
+#define TITLE_BOTTOM    12
+#define BACK_LEFT       213
+#define BACK_RIGHT      220
+#define NEXT_LEFT       294
+#define NEXT_RIGHT      301
+#define CLOSE_LEFT      303
+#define HEADING_Y       17
+#define FIRST_LINE_Y    27
+#define LINE_STEP       8
+#define MAX_LINES       15
+
+/* Colours of the game's palette. */
+#define SHADE_BODY      69
+#define SHADE_HEADING   66
+#define SHADE_EDGE      74
+#define INK             31
+#define INK_LABEL       24
+#define INK_TITLE       32
+#define INK_GOOD        129
+#define INK_BAD         41
+#define INK_SHADOW      0
+
+typedef enum {
+    PAGE_SHEET,             /* the original's */
+    PAGE_ATTRIBUTES,
+    PAGE_ATTACK,
+    PAGE_DEFENCE,
+    PAGE_MAGIC,
+    PAGE_BODY,
+    PAGE_CAMPAIGN,
+    PAGE_EFFECTS,
+    PAGE_COUNT
+} E_page ;
+
+typedef struct {
+    char label[24] ;
+    char value[24] ;
+    T_color color ;
+} T_line ;
+
+static E_page G_page = PAGE_SHEET ;
+static T_line G_lines[MAX_LINES] ;
+static T_word16 G_numLines ;
+static T_resourceFile G_fontFile ;
+static T_resource G_fontResource ;
+static T_bitfont *G_p_font = NULL ;
+
+static T_void ILine(const char *p_label, T_color color, const char *p_format, ...)
+{
+    va_list args ;
+    T_line *p_line ;
+
+    if (G_numLines >= MAX_LINES)
+        return ;
+    p_line = G_lines + G_numLines++ ;
+    snprintf(p_line->label, sizeof(p_line->label), "%s", p_label) ;
+    va_start(args, p_format) ;
+    vsnprintf(p_line->value, sizeof(p_line->value), p_format, args) ;
+    va_end(args) ;
+    p_line->color = color ;
+}
+
+/* Health, mana and damage are kept in hundredths. */
+static const char *IHundredths(T_word32 amount)
+{
+    static char text[4][16] ;
+    static int next = 0 ;
+    char *p_text = text[next = (next + 1) % 4] ;
+
+    if (amount >= 100000)
+        snprintf(p_text, 16, "%lu", (unsigned long)(amount / 100)) ;
+    else
+        snprintf(p_text, 16, "%lu.%lu", (unsigned long)(amount / 100),
+                (unsigned long)((amount / 10) % 10)) ;
+    return p_text ;
+}
+
+static T_void IBonus(const char *p_label, T_word32 percent)
+{
+    /* Magic can make a spell worth thousands of the original's. */
+    if (percent >= 1000)
+        ILine(p_label, INK_GOOD, "x%lu", (unsigned long)(percent / 100 + 1)) ;
+    else
+        ILine(p_label, percent ? INK_GOOD : INK_LABEL, "+%lu%%",
+                (unsigned long)percent) ;
+}
+
+static T_void IAttributes(T_void)
+{
+    static const struct {
+        E_statsAttributeType attribute ;
+        const char *name ;
+    } list[] = {
+        { ATTRIBUTE_STRENGTH, "Strength" },
+        { ATTRIBUTE_CONSTITUTION, "Constitution" },
+        { ATTRIBUTE_ACCURACY, "Accuracy" },
+        { ATTRIBUTE_STEALTH, "Stealth" },
+        { ATTRIBUTE_MAGIC, "Magic" },
+        { ATTRIBUTE_SPEED, "Speed" },
+    } ;
+    char detail[24] ;
+    T_word16 i ;
+
+    for (i=0; i<sizeof(list)/sizeof(list[0]); i++) {
+        int total = StatsGetPlayerAttribute(list[i].attribute) ;
+        int mod = StatsGetPlayerAttributeMod(list[i].attribute) ;
+
+        ILine(list[i].name, (mod > 0) ? INK_GOOD : ((mod < 0) ? INK_BAD : INK),
+                "%d", total) ;
+        snprintf(detail, sizeof(detail), "  own %d", total - mod) ;
+        ILine(detail, INK_LABEL, "worn %+d", mod) ;
+    }
+    ILine("Level", INK, "%d", (int)StatsGetPlayerLevel()) ;
+}
+
+static T_void IAttack(const T_statsFigures *p_f)
+{
+    static const struct {
+        E_playerEffectType effect ;
+        const char *name ;
+    } elements[] = {
+        { PLAYER_EFFECT_FIRE_ATTACK, "fire " },
+        { PLAYER_EFFECT_ACID_ATTACK, "acid " },
+        { PLAYER_EFFECT_POISON_ATTACK, "poison " },
+        { PLAYER_EFFECT_ELECTRICITY_ATTACK, "shock " },
+        { PLAYER_EFFECT_PIERCING_ATTACK, "pierce " },
+        { PLAYER_EFFECT_MANA_DRAIN_ATTACK, "drain " },
+    } ;
+    char found[64] = "" ;
+    T_word16 i ;
+
+    ILine("Blow", INK, "%s - %s", IHundredths(p_f->blowLeast),
+            IHundredths(p_f->blowMost)) ;
+    ILine("Critical chance", INK, "%lu%%", (unsigned long)p_f->criticalChance) ;
+    ILine("Critical hit", INK, "x%lu.%02lu",
+            (unsigned long)(p_f->criticalDamage / 100),
+            (unsigned long)(p_f->criticalDamage % 100)) ;
+    /* Next to the quickest the original allows. */
+    ILine("Attack speed", INK, "%lu%%",
+            (unsigned long)(StatsGetPlayerAttackSpeed() / 1500)) ;
+    IBonus("vs unhurt foes", SkillsValue(SKILL_OPENING_DAMAGE)) ;
+    IBonus("vs dying foes", SkillsValue(SKILL_FINISHING_DAMAGE)) ;
+    ILine("Heals per blow", INK, "%lu.%lu%%",
+            (unsigned long)(SkillsValue(SKILL_LIFE_ON_HIT) / 10),
+            (unsigned long)(SkillsValue(SKILL_LIFE_ON_HIT) % 10)) ;
+    ILine("Heals per critical", INK, "%lu.%lu%%",
+            (unsigned long)(SkillsValue(SKILL_LIFE_ON_CRITICAL) / 10),
+            (unsigned long)(SkillsValue(SKILL_LIFE_ON_CRITICAL) % 10)) ;
+    ILine("Heals per kill", INK, "%lu.%lu%%",
+            (unsigned long)(SkillsValue(SKILL_LIFE_ON_KILL) / 10),
+            (unsigned long)(SkillsValue(SKILL_LIFE_ON_KILL) % 10)) ;
+    IBonus("Bolt damage", p_f->boltDamage) ;
+    for (i=0; i<sizeof(elements)/sizeof(elements[0]); i++)
+        if (EffectPlayerEffectIsActive(elements[i].effect))
+            strcat(found, elements[i].name) ;
+    ILine("Weapon also does:", INK_LABEL, "%s", "") ;
+    ILine("", found[0] ? INK_GOOD : INK_LABEL, "%.23s",
+            found[0] ? found : "nothing extra") ;
+}
+
+static T_void IResist(const char *p_label, E_playerEffectType effect)
+{
+    E_Boolean has = EffectPlayerEffectIsActive(effect) ;
+
+    ILine(p_label, has ? INK_GOOD : INK_LABEL, "%s", has ? "yes" : "no") ;
+}
+
+static T_void IDefence(const T_statsFigures *p_f)
+{
+    T_word32 less = SkillsValue(SKILL_DAMAGE_REDUCTION) ;
+
+    ILine("Health", INK, "%lu/%lu",
+            (unsigned long)(StatsGetPlayerHealth() / 100),
+            (unsigned long)(StatsGetPlayerMaxHealth() / 100)) ;
+    ILine("Health a minute", INK, "%s", IHundredths(p_f->healthPerMinute)) ;
+    ILine("Armour", INK, "%d", (int)StatsGetPlayerArmorValue()) ;
+    ILine("Armour stops", INK, "%d%%", (int)(StatsGetPlayerArmorValue() / 2)) ;
+    ILine("Dodge", INK, "%lu%%", (unsigned long)p_f->dodgeChance) ;
+    ILine("Skills stop", INK, "%lu%%", (unsigned long)less) ;
+    IBonus("  more vs elements", SkillsValue(SKILL_ELEMENT_REDUCTION)) ;
+    IBonus("  more when dying", SkillsValue(SKILL_WOUNDED_REDUCTION)) ;
+    IResist("Resists fire", PLAYER_EFFECT_RESIST_FIRE) ;
+    IResist("Resists acid", PLAYER_EFFECT_RESIST_ACID) ;
+    IResist("Resists poison", PLAYER_EFFECT_RESIST_POISON) ;
+    IResist("Resists shock", PLAYER_EFFECT_RESIST_ELECTRICITY) ;
+    IResist("Resists drain", PLAYER_EFFECT_RESIST_MANA_DRAIN) ;
+    IResist("Resists piercing", PLAYER_EFFECT_RESIST_PIERCING) ;
+    ILine("Poison in blood", StatsGetPlayerPoisonLevel() ? INK_BAD : INK_LABEL,
+            "%d", (int)StatsGetPlayerPoisonLevel()) ;
+}
+
+static T_void IMagic(const T_statsFigures *p_f)
+{
+    const char *p_book ;
+
+    switch (StatsGetPlayerSpellSystem()) {
+        case SPELL_SYSTEM_MAGE:     p_book = "Mage" ;      break ;
+        case SPELL_SYSTEM_CLERIC:   p_book = "Cleric" ;    break ;
+        default:                    p_book = "Arcane" ;    break ;
+    }
+    ILine("Mana", INK, "%lu/%lu",
+            (unsigned long)(StatsGetPlayerMana() / 100),
+            (unsigned long)(StatsGetPlayerMaxMana() / 100)) ;
+    ILine("Mana a minute", INK, "%s", IHundredths(p_f->manaPerMinute)) ;
+    ILine("Spell book", INK, "%s", p_book) ;
+    IBonus("Spell damage", p_f->spellDamage) ;
+    IBonus("Healing spells", p_f->healing) ;
+    IBonus("Spell bonuses", p_f->buffs) ;
+    ILine("From worn magic:", INK_LABEL, "%s", "") ;
+    ILine("  mana", p_f->manaFromWorn ? INK_GOOD : INK_LABEL, "+%ld",
+            (long)(p_f->manaFromWorn / 100)) ;
+    ILine("From worn constitution:", INK_LABEL, "%s", "") ;
+    ILine("  health", p_f->healthFromWorn ? INK_GOOD : INK_LABEL, "+%ld",
+            (long)(p_f->healthFromWorn / 100)) ;
+}
+
+static T_void IBody(T_void)
+{
+    /* Next to the best the original allows an ordinary character: running
+       at 51, jumping at 75<<8 and falling at 31000. */
+    ILine("Running speed", INK, "%d%%",
+            (int)(StatsGetMaxVRunning() * 100 / 51)) ;
+    ILine("Jump", INK, "%lu%%",
+            (unsigned long)(StatsGetJumpPower() * 100 / (75 << 8))) ;
+    ILine("Safe fall", INK, "%ld%%", (long)(StatsGetMaxFallV() * 100 / 31000)) ;
+    ILine("Load", INK, "%d.%d kg",
+            StatsGetPlayerLoad() / 10, StatsGetPlayerLoad() % 10) ;
+    ILine("Most load", INK, "%d.%d kg",
+            StatsGetPlayerMaxLoad() / 10, StatsGetPlayerMaxLoad() % 10) ;
+    ILine("Food", INK, "%d%%",
+            (int)(StatsGetPlayerFood() * 100 / StatsGetPlayerMaxFood())) ;
+    ILine("Water", INK, "%d%%",
+            (int)(StatsGetPlayerWater() * 100 / StatsGetPlayerMaxWater())) ;
+    IBonus("Rations saved", SkillsValue(SKILL_RATIONS)) ;
+}
+
+static T_void ICampaign(T_void)
+{
+    T_word16 level = (T_word16)DifficultyGet() ;
+    T_word32 experience ;
+
+    ILine("Difficulty", INK_TITLE, "%s", DifficultyName(level)) ;
+    experience = (T_word32)DifficultyExperience(100) ;
+    experience = SkillsRaised(experience, SKILL_EXPERIENCE) ;
+    ILine("Experience", INK, "x%lu.%02lu", (unsigned long)(experience / 100),
+            (unsigned long)(experience % 100)) ;
+    ILine("Experience so far:", INK_LABEL, "%s", "") ;
+    ILine("", INK, "%llu", StatsGetPlayerExperience()) ;
+    ILine("Next level at:", INK_LABEL, "%s", "") ;
+    ILine("", INK, "%llu", StatsGetPlayerExpNeeded()) ;
+    if (level >= DIFFICULTY_TORMENT_1) {
+        /* As in LootMonsterDied, in tenths of a %. */
+        T_word32 chance = SkillsRaised(
+                25 + 5 * (level - DIFFICULTY_TORMENT_1 + 1), SKILL_LOOT) ;
+
+        ILine("Torment drops", INK_GOOD, "%lu.%lu%%",
+                (unsigned long)(chance / 10), (unsigned long)(chance % 10)) ;
+    } else {
+        ILine("Torment drops", INK_LABEL, "%s", "none") ;
+    }
+    ILine("Store discount", INK, "%lu%%",
+            (unsigned long)(100 - SkillsPrice(100))) ;
+    ILine("Skill points spent", INK, "%lu", (unsigned long)SkillsPointsSpent()) ;
+    ILine("Skill points free",
+            (SkillsHaveTree() && SkillsPointsFree()) ? INK_GOOD : INK, "%lu",
+            (unsigned long)(SkillsHaveTree() ? SkillsPointsFree() : 0)) ;
+}
+
+static T_void IEffects(T_void)
+{
+    static const struct {
+        E_playerEffectType effect ;
+        const char *name ;
+        E_Boolean figure ;
+    } list[] = {
+        { PLAYER_EFFECT_INVULNERABLE, "Invulnerable", FALSE },
+        { PLAYER_EFFECT_GOD_MODE, "God mode", FALSE },
+        { PLAYER_EFFECT_SHIELD, "Shield", TRUE },
+        { PLAYER_EFFECT_STRENGTH_MOD, "Strength", TRUE },
+        { PLAYER_EFFECT_CONSTITUTION_MOD, "Constitution", TRUE },
+        { PLAYER_EFFECT_ACCURACY_MOD, "Accuracy", TRUE },
+        { PLAYER_EFFECT_STEALTH_MOD, "Stealth", TRUE },
+        { PLAYER_EFFECT_MAGIC_MOD, "Magic", TRUE },
+        { PLAYER_EFFECT_SPEED_MOD, "Speed", TRUE },
+        { PLAYER_EFFECT_HEALTH_REGEN_MOD, "Health regen", TRUE },
+        { PLAYER_EFFECT_MANA_REGEN_MOD, "Mana regen", TRUE },
+        { PLAYER_EFFECT_MOD_JUMP_POWER, "Jump", FALSE },
+        { PLAYER_EFFECT_FLY, "Flying", FALSE },
+        { PLAYER_EFFECT_LAVA_WALK, "Lava walking", FALSE },
+        { PLAYER_EFFECT_WATER_WALK, "Water walking", FALSE },
+        { PLAYER_EFFECT_WATER_BREATHING, "Water breathing", FALSE },
+        { PLAYER_EFFECT_NIGHT_VISION, "Night vision", FALSE },
+        { PLAYER_EFFECT_ETERNAL_NOURISHMENT, "Eternal nourishment", FALSE },
+        { PLAYER_EFFECT_FOOD_CONSERVATION, "Saves food", FALSE },
+        { PLAYER_EFFECT_WATER_CONSERVATION, "Saves water", FALSE },
+        { PLAYER_EFFECT_DEATH_WARD, "Death ward", FALSE },
+    } ;
+    T_word16 i, more = 0 ;
+
+    for (i=0; i<sizeof(list)/sizeof(list[0]); i++) {
+        if (!EffectPlayerEffectIsActive(list[i].effect))
+            continue ;
+        if (G_numLines >= MAX_LINES - 1) {
+            more++ ;
+            continue ;
+        }
+        if (list[i].figure) {
+            long sum = (long)EffectSumPlayerEffect(list[i].effect) ;
+
+            /* An eighth of it in health, or a quarter in mana, comes every
+               six seconds: shown as what that makes in a minute. */
+            if ((list[i].effect == PLAYER_EFFECT_HEALTH_REGEN_MOD) ||
+                    (list[i].effect == PLAYER_EFFECT_MANA_REGEN_MOD)) {
+                long minute = sum * 10 /
+                        ((list[i].effect == PLAYER_EFFECT_MANA_REGEN_MOD) ?
+                                4 : 8) ;
+
+                ILine(list[i].name, (sum < 0) ? INK_BAD : INK_GOOD,
+                        "%c%s a min", (sum < 0) ? '-' : '+',
+                        IHundredths((T_word32)labs(minute))) ;
+            } else {
+                ILine(list[i].name, (sum < 0) ? INK_BAD : INK_GOOD, "%+ld",
+                        sum) ;
+            }
+        } else {
+            ILine(list[i].name, INK_GOOD, "%s", "on") ;
+        }
+    }
+    if (more)
+        ILine("and more", INK_LABEL, "%d", (int)more) ;
+    if (G_numLines == 0)
+        ILine("Nothing in force.", INK_LABEL, "%s", "") ;
+}
+
+static const char *IBuild(T_void)
+{
+    T_statsFigures figures ;
+
+    G_numLines = 0 ;
+    StatsGetFigures(&figures) ;
+    switch (G_page) {
+        case PAGE_ATTRIBUTES:   IAttributes() ;         return "Attributes" ;
+        case PAGE_ATTACK:       IAttack(&figures) ;     return "Attack" ;
+        case PAGE_DEFENCE:      IDefence(&figures) ;    return "Defence" ;
+        case PAGE_MAGIC:        IMagic(&figures) ;      return "Magic" ;
+        case PAGE_BODY:         IBody() ;               return "Body" ;
+        case PAGE_CAMPAIGN:     ICampaign() ;           return "Campaign" ;
+        case PAGE_EFFECTS:      IEffects() ;            return "Effects" ;
+        default:                                        return "" ;
+    }
+}
+
+static T_word16 IWidth(const char *p_text)
+{
+    T_word16 width = 0 ;
+
+    for (; *p_text; p_text++)
+        width = (T_word16)(width + G_p_font->widths[(T_byte8)*p_text]) ;
+    return width ;
+}
+
+static T_void IText(T_word16 x, T_word16 y, const char *p_text, T_color color)
+{
+    GrSetBitFont(G_p_font) ;
+    GrSetCursorPosition(x, y) ;
+    GrDrawShadowedText((T_byte8 *)p_text, color, INK_SHADOW) ;
+}
+
+static T_void IArrow(T_word16 left, T_word16 right, const char *p_text)
+{
+    GrDrawRectangle(left, TITLE_TOP, right, TITLE_BOTTOM, SHADE_HEADING) ;
+    GrDrawFrame(left, TITLE_TOP, right, TITLE_BOTTOM, SHADE_EDGE) ;
+    IText((T_word16)(left + (right - left - IWidth(p_text) + 1) / 2),
+            TITLE_TOP + 1, p_text, INK_TITLE) ;
+}
+
+E_Boolean StatsUIShowsDetails(T_void)
+{
+    return (G_page != PAGE_SHEET) ? TRUE : FALSE ;
+}
+
+T_void StatsUIDraw(T_void)
+{
+    char heading[32] ;
+    const char *p_name ;
+    T_word16 i, y ;
+    T_screen was ;
+
+    if (!BannerFormIsOpen(BANNER_FORM_STATISTICS))
+        return ;
+    if (G_p_font == NULL) {
+        G_fontFile = ResourceOpen("sample.res") ;
+        G_fontResource = ResourceFind(G_fontFile, "FontTiny") ;
+        G_p_font = ResourceLock(G_fontResource) ;
+    }
+
+    was = GrScreenGet() ;
+    GrScreenSet(GRAPHICS_ACTUAL_SCREEN) ;
+    MouseHide() ;
+    IArrow(BACK_LEFT, BACK_RIGHT, "<") ;
+    IArrow(NEXT_LEFT, NEXT_RIGHT, ">") ;
+    if (G_page != PAGE_SHEET) {
+        p_name = IBuild() ;
+        GrDrawRectangle(PANEL_LEFT, BODY_TOP, PANEL_RIGHT, BODY_BOTTOM,
+                SHADE_BODY) ;
+        GrDrawFrame(PANEL_LEFT, BODY_TOP, PANEL_RIGHT, BODY_BOTTOM,
+                SHADE_EDGE) ;
+        GrDrawRectangle(PANEL_LEFT + 1, BODY_TOP + 1, PANEL_RIGHT - 1,
+                FIRST_LINE_Y - 2, SHADE_HEADING) ;
+        snprintf(heading, sizeof(heading), "%s  %d/%d", p_name,
+                (int)G_page + 1, (int)PAGE_COUNT) ;
+        IText((T_word16)(PANEL_LEFT +
+                (PANEL_RIGHT - PANEL_LEFT - IWidth(heading)) / 2),
+                HEADING_Y, heading, INK_TITLE) ;
+        for (i=0; i<G_numLines; i++) {
+            y = (T_word16)(FIRST_LINE_Y + i * LINE_STEP) ;
+            IText(PANEL_LEFT + 3, y, G_lines[i].label,
+                    G_lines[i].value[0] ? INK_LABEL : INK) ;
+            if (G_lines[i].value[0])
+                IText((T_word16)(PANEL_RIGHT - 3 - IWidth(G_lines[i].value)),
+                        y, G_lines[i].value, G_lines[i].color) ;
+        }
+    }
+    MouseShow() ;
+    GrScreenSet(was) ;
+}
+
+T_void StatsUIUpdate(T_void)
+{
+    StatsUIDraw() ;
+}
+
+E_Boolean StatsUIIsAt(T_word16 x, T_word16 y)
+{
+    if (!BannerFormIsOpen(BANNER_FORM_STATISTICS))
+        return FALSE ;
+    if ((x < BACK_LEFT) || (x > PANEL_RIGHT) || (y > BODY_BOTTOM))
+        return FALSE ;
+    /* The close button keeps its corner. */
+    return ((y > TITLE_BOTTOM + 1) || (x < CLOSE_LEFT)) ? TRUE : FALSE ;
+}
+
+T_void StatsUIClick(T_word16 x, T_word16 y)
+{
+    E_Boolean back ;
+
+    if (!StatsUIIsAt(x, y))
+        return ;
+    back = ((y <= TITLE_BOTTOM) && (x <= BACK_RIGHT)) ? TRUE : FALSE ;
+    if ((y <= TITLE_BOTTOM) && !back && (x < NEXT_LEFT))
+        return ;                            /* the title itself */
+    G_page = (E_page)((G_page + (back ? PAGE_COUNT - 1 : 1)) % PAGE_COUNT) ;
+    /* The sheet is the original's panel, drawn afresh. */
+    if (G_page == PAGE_SHEET)
+        BannerOpenForm(BANNER_FORM_STATISTICS) ;
+    StatsUIDraw() ;
+}
+
+T_void StatsUIFinish(T_void)
+{
+    if (G_p_font != NULL) {
+        ResourceUnlock(G_fontResource) ;
+        ResourceUnfind(G_fontResource) ;
+        ResourceClose(G_fontFile) ;
+        G_p_font = NULL ;
+    }
+}
+
+/** @} */
+/*-------------------------------------------------------------------------*
+ * End of File:  STATSUI.C
+ *-------------------------------------------------------------------------*/

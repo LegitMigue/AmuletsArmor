@@ -331,6 +331,24 @@ T_void StatsLoadCharacterControl(E_formObjectType objtype,
 T_void StatsLoadCharacterUIInit(T_void);
 
 T_void StatsDisplayStatisticsPage(T_void);
+
+/* What the formulas make of the active character, for the detail pages. */
+typedef struct {
+    T_word32 blowLeast, blowMost ;      /* an ordinary blow, before foes */
+    T_word32 criticalChance ;           /* % */
+    T_word32 criticalDamage ;           /* % of an ordinary blow */
+    T_word32 dodgeChance ;              /* % */
+    T_word32 healthPerMinute ;          /* hundredths */
+    T_word32 manaPerMinute ;            /* hundredths */
+    T_word32 spellDamage ;              /* % more than the original's */
+    T_word32 boltDamage ;               /* % more */
+    T_word32 healing ;                  /* % more */
+    T_word32 buffs ;                    /* % more */
+    T_sword32 healthFromWorn ;          /* hundredths of the most health */
+    T_sword32 manaFromWorn ;
+} T_statsFigures ;
+
+T_void StatsGetFigures(T_statsFigures *p_figures) ;
 E_Boolean StatsAddCoin(E_equipCoinTypes type, T_sword16 num);
 E_Boolean StatsAddBolt(E_equipBoltTypes type, T_sword16 num);
 T_void StatsSetArmorValue(E_equipLocations location, T_byte8 value);

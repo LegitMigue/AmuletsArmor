@@ -35,6 +35,7 @@
 #include "SOUND.H"
 #include "SPELLS.H"
 #include "STATS.H"
+#include "STATSUI.H"
 #include "TICKER.H"
 
 #define MAX_POTION_PICS 8
@@ -216,6 +217,7 @@ T_void BannerUpdate(T_void)
     if (delta > 8) {
         PotionUpdate();
         BannerUpdateManaDisplay();
+        StatsUIUpdate();
         lastupdate = TickerGet();
     }
 
@@ -243,6 +245,7 @@ T_void BannerFinish(T_void)
     }
 
     BannerCloseForm();
+    StatsUIFinish();
 
     /* get rid of bottom buttons */
     BannerDestroyBottomButtons();
@@ -479,13 +482,16 @@ T_void BannerOpenForm(E_bannerFormType formtype)
             /* display the character graphic */
             sprintf(stmp, "UI/3DUI/SMPORT%02d", StatsGetPlayerClassType());
 
-            if (PictureExist(stmp)) {
+            if (!StatsUIShowsDetails() && PictureExist(stmp)) {
                 res = PictureFind(stmp);
                 p_data = PictureLockQuick(res);
                 DebugCheck(p_data != NULL);
                 GrDrawBitmap(PictureToBitmap(p_data), 215, 27);
                 PictureUnlockAndUnfind(res);
             }
+            /* the arrows to the pages of detail */
+            GraphicUpdateAllGraphics();
+            StatsUIDraw();
             break;
 
         case BANNER_FORM_COMMUNICATE:

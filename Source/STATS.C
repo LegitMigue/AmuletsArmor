@@ -33,6 +33,7 @@
 #include "SPELTYPE.H"
 #include "STATS.H"
 #include "STATSAVE.H"
+#include "STATSUI.H"
 #include "TICKER.H"
 #include "VIEW.H"
 #include <direct.h>
@@ -892,13 +893,20 @@ T_void StatsChangePlayerHealth (T_sword16 amt)
 
 /* Stealth past the dodge point may avoid a foe's blow altogether: one in a
    hundred for each ten points, 25 at most.  Falls and the like always land. */
-static E_Boolean IDodges(T_void)
+static T_word32 IDodgeChance(T_void)
 {
     T_word32 chance = IPast(ATTRIBUTE_STEALTH, STATS_STEALTH_FOR_DODGE) / 10;
 
     if (chance > 25)
         chance = 25;
-    chance += SkillsValue(SKILL_DODGE);
+    return chance + SkillsValue(SKILL_DODGE);
+}
+
+
+static E_Boolean IDodges(T_void)
+{
+    T_word32 chance = IDodgeChance();
+
     if ((chance == 0) || DifficultyIsEnvironment() ||
             ((T_word32)(rand() % 100) >= chance))
         return FALSE;
@@ -1573,6 +1581,66 @@ T_void StatsChangePlayerPoisonLevel (T_sword16 amt)
  *  water due to time passing or spell effects such as poison
  *
  *<!-----------------------------------------------------------------------*/
+/* What comes back every six seconds, with so much food and water. */
+static T_void IRegenStep(
+                  float fratio,
+                  float wratio,
+                  float *p_health,
+                  float *p_mana)
+{
+    float mregen, hregen;
+
+    mregen = (float)((G_activeStats->RegenMana +
+            IFromModifier(ATTRIBUTE_MAGIC) / 10)>>2);
+    mregen *= wratio;
+
+    /* regen health 1/2 as fast as mana if rates are same */
+    hregen = (float)(G_activeStats->RegenHealth>>3);
+    hregen *= fratio;
+
+    *p_health = hregen;
+    *p_mana = mregen;
+}
+
+
+T_void StatsGetFigures(T_statsFigures *p_figures)
+{
+    float health, mana;
+    T_word32 blow;
+
+    blow = SkillsRaised(G_activeStats->AttackDamage, SKILL_MELEE_DAMAGE);
+    p_figures->blowLeast = (blow > STATS_MAX_BLOW) ? STATS_MAX_BLOW : blow;
+    blow = G_activeStats->AttackDamage ?
+            SkillsRaised(2 * G_activeStats->AttackDamage - 1,
+                    SKILL_MELEE_DAMAGE) : 0;
+    p_figures->blowMost = (blow > STATS_MAX_BLOW) ? STATS_MAX_BLOW : blow;
+
+    p_figures->criticalChance = ICriticalIn200() / 2;
+    if (p_figures->criticalChance > 100)
+        p_figures->criticalChance = 100;
+    p_figures->criticalDamage = ICriticalPercent();
+    p_figures->dodgeChance = IDodgeChance();
+    if (p_figures->dodgeChance > 100)
+        p_figures->dodgeChance = 100;
+
+    IRegenStep(
+            (float)G_activeStats->Food / (float)G_activeStats->MaxFood,
+            (float)G_activeStats->Water / (float)G_activeStats->MaxWater,
+            &health, &mana);
+    p_figures->healthPerMinute = (health > 0) ? (T_word32)health * 10 : 0;
+    p_figures->manaPerMinute = (mana > 0) ? (T_word32)mana * 10 : 0;
+
+    p_figures->spellDamage = StatsScaleProjectileDamage(100, FALSE) - 100;
+    p_figures->boltDamage = StatsScaleProjectileDamage(100, TRUE) - 100;
+    p_figures->healing = (IPast(ATTRIBUTE_MAGIC, 100) *
+            (15 + (T_word32)G_activeStats->Level)) / 15;
+    p_figures->buffs = IPast(ATTRIBUTE_MAGIC, 100);
+
+    p_figures->healthFromWorn = IFromModifier(ATTRIBUTE_CONSTITUTION);
+    p_figures->manaFromWorn = IFromModifier(ATTRIBUTE_MAGIC);
+}
+
+
 T_void StatsUpdatePlayerStatistics (T_void)
 {
     T_word32 delta,time;
@@ -1609,13 +1677,7 @@ T_void StatsUpdatePlayerStatistics (T_void)
 
             /* calculate mana regen rate */
             /* calculate health regen rate */
-            mregen = (float)((G_activeStats->RegenMana +
-                    IFromModifier(ATTRIBUTE_MAGIC) / 10)>>2);
-            mregen *= wratio;
-
-            /* regen health 1/2 as fast as mana if rates are same */
-            hregen = (float)(G_activeStats->RegenHealth>>3);
-            hregen *= fratio;
+            IRegenStep(fratio, wratio, &hregen, &mregen);
 
 //          MessagePrintf ("hregen=%f mregen=%f",hregen,mregen);
 
@@ -1884,6 +1946,12 @@ T_void StatsDisplayStatisticsPage (T_void)
    T_sword16 mod;
 
    DebugRoutine ("StatsDisplayStaticsticsPage");
+
+   if (StatsUIShowsDetails())  {
+       StatsUIDraw() ;
+       DebugEnd() ;
+       return ;
+   }
 
    /* note, routine expects statistics form to be active */
    /* set name */
@@ -2454,10 +2522,34 @@ T_void StatsRestoreHealth (T_word32 thousandths)
 }
 
 
+/* The chance of a critical hit, in two hundred. */
+static T_word32 ICriticalIn200(T_void)
+{
+    T_word32 accuracy = StatsGetPlayerAttribute (ATTRIBUTE_ACCURACY);
+
+    if (accuracy > STATS_ACCURACY_FOR_CRITICAL)
+        accuracy = STATS_ACCURACY_FOR_CRITICAL;
+    return accuracy + 2 * SkillsValue(SKILL_CRITICAL_CHANCE);
+}
+
+
+/* What a critical hit does, as a % of an ordinary one: double damage.
+   Accuracy past the point where the chance stops growing makes it hit
+   harder, up to five times. */
+static T_word32 ICriticalPercent(T_void)
+{
+    T_word32 percent = IPast(ATTRIBUTE_ACCURACY,
+            STATS_ACCURACY_FOR_CRITICAL) * 2 / 3;
+
+    if (percent > 300)
+        percent = 300;
+    return 200 + percent + SkillsValue(SKILL_CRITICAL_DAMAGE);
+}
+
+
 T_word32 StatsGetPlayerAttackDamage (T_void)
 {
     T_word32 retvalue;
-    T_word16 accuracy;
     DebugRoutine ("StatsGetPlayerAttackDamage");
 
     /* figure base damage + random modifer */
@@ -2466,22 +2558,10 @@ T_word32 StatsGetPlayerAttackDamage (T_void)
     retvalue = SkillsRaised(retvalue, SKILL_MELEE_DAMAGE);
 
     /* check for critical hit */
-    accuracy = StatsGetPlayerAttribute (ATTRIBUTE_ACCURACY);
-    if (accuracy > STATS_ACCURACY_FOR_CRITICAL)
-        accuracy = STATS_ACCURACY_FOR_CRITICAL;
-    if ((T_word32)(rand()%200) <
-            accuracy + 2 * SkillsValue(SKILL_CRITICAL_CHANCE))
+    if ((T_word32)(rand()%200) < ICriticalIn200())
     {
-        /* Critical hit: double damage.  Accuracy past the point where the
-           chance stops growing makes it hit harder, up to five times. */
-        T_word32 percent = IPast(ATTRIBUTE_ACCURACY,
-                STATS_ACCURACY_FOR_CRITICAL) * 2 / 3;
-
-        if (percent > 300)
-            percent = 300;
-        percent += SkillsValue(SKILL_CRITICAL_DAMAGE);
         G_hitWasCritical=TRUE;
-        retvalue = (retvalue * (200 + percent)) / 100;
+        retvalue = (retvalue * ICriticalPercent()) / 100;
     }
     else G_hitWasCritical=FALSE;
 
