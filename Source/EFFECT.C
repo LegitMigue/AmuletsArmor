@@ -1113,7 +1113,7 @@ static T_void EffectStartPlayerEffect (T_playerEffectStruct *p_effect)
             ClientSyncSendActionAreaSound(2001,500,FALSE);
             ColorAddGlobal (20,0,20);
         }
-        StatsChangePlayerAttributeMod (ATTRIBUTE_STRENGTH,(T_sbyte8)power);
+        StatsChangePlayerAttributeMod (ATTRIBUTE_STRENGTH,(T_sword16)power);
         break;
 
         case PLAYER_EFFECT_ACCURACY_MOD:
@@ -1124,7 +1124,7 @@ static T_void EffectStartPlayerEffect (T_playerEffectStruct *p_effect)
             ClientSyncSendActionAreaSound(2001,500,FALSE);
             ColorAddGlobal (20,0,20);
         }
-        StatsChangePlayerAttributeMod (ATTRIBUTE_ACCURACY,(T_sbyte8)power);
+        StatsChangePlayerAttributeMod (ATTRIBUTE_ACCURACY,(T_sword16)power);
         break;
 
         case PLAYER_EFFECT_SPEED_MOD:
@@ -1135,7 +1135,7 @@ static T_void EffectStartPlayerEffect (T_playerEffectStruct *p_effect)
 //            SoundPlayByNumber (2001,255);
             ClientSyncSendActionAreaSound(2001,500,FALSE);
         }
-        StatsChangePlayerAttributeMod (ATTRIBUTE_SPEED,(T_sbyte8)power);
+        StatsChangePlayerAttributeMod (ATTRIBUTE_SPEED,(T_sword16)power);
         break;
 
         case PLAYER_EFFECT_CONSTITUTION_MOD:
@@ -1146,7 +1146,7 @@ static T_void EffectStartPlayerEffect (T_playerEffectStruct *p_effect)
 //            SoundPlayByNumber (2001,255);
             ClientSyncSendActionAreaSound(2001,500,FALSE);
         }
-        StatsChangePlayerAttributeMod (ATTRIBUTE_CONSTITUTION,(T_sbyte8)power);
+        StatsChangePlayerAttributeMod (ATTRIBUTE_CONSTITUTION,(T_sword16)power);
         break;
 
         case PLAYER_EFFECT_MAGIC_MOD:
@@ -1157,7 +1157,7 @@ static T_void EffectStartPlayerEffect (T_playerEffectStruct *p_effect)
 //            SoundPlayByNumber (2001,255);
             ClientSyncSendActionAreaSound(2001,500,FALSE);
         }
-        StatsChangePlayerAttributeMod (ATTRIBUTE_MAGIC,(T_sbyte8)power);
+        StatsChangePlayerAttributeMod (ATTRIBUTE_MAGIC,(T_sword16)power);
         break;
 
         case PLAYER_EFFECT_STEALTH_MOD:
@@ -1168,7 +1168,7 @@ static T_void EffectStartPlayerEffect (T_playerEffectStruct *p_effect)
             ClientSyncSendActionAreaSound(2001,500,FALSE);
             ColorAddGlobal (20,0,20);
         }
-        StatsChangePlayerAttributeMod (ATTRIBUTE_STEALTH,(T_sbyte8)power);
+        StatsChangePlayerAttributeMod (ATTRIBUTE_STEALTH,(T_sword16)power);
         break;
 
         case PLAYER_EFFECT_HEALTH_REGEN_MOD:
@@ -1463,32 +1463,32 @@ static T_void EffectStopPlayerEffect (T_playerEffectStruct *p_effect)
 
          case PLAYER_EFFECT_STRENGTH_MOD:
          if (power > 0) MessageAdd ("^014You feel somewhat weaker.");
-         StatsChangePlayerAttributeMod (ATTRIBUTE_STRENGTH,-(T_sbyte8)power);
+         StatsChangePlayerAttributeMod (ATTRIBUTE_STRENGTH,-(T_sword16)power);
          break;
 
          case PLAYER_EFFECT_ACCURACY_MOD:
          if (power > 0) MessageAdd ("^014You feel clumsier.");
-         StatsChangePlayerAttributeMod (ATTRIBUTE_ACCURACY,-(T_sbyte8)power);
+         StatsChangePlayerAttributeMod (ATTRIBUTE_ACCURACY,-(T_sword16)power);
          break;
 
          case PLAYER_EFFECT_SPEED_MOD:
          if (power > 0) MessageAdd ("^014Hmm... everything sped up for some reason.");
-         StatsChangePlayerAttributeMod (ATTRIBUTE_SPEED,-(T_sbyte8)power);
+         StatsChangePlayerAttributeMod (ATTRIBUTE_SPEED,-(T_sword16)power);
          break;
 
          case PLAYER_EFFECT_CONSTITUTION_MOD:
          if (power > 0) MessageAdd ("^014You feel somewhat weakened.");
-         StatsChangePlayerAttributeMod (ATTRIBUTE_CONSTITUTION,-(T_sbyte8)power);
+         StatsChangePlayerAttributeMod (ATTRIBUTE_CONSTITUTION,-(T_sword16)power);
          break;
 
          case PLAYER_EFFECT_MAGIC_MOD:
          if (power > 0) MessageAdd ("^014The feeling of mental acuity passes.");
-         StatsChangePlayerAttributeMod (ATTRIBUTE_MAGIC,-(T_sbyte8)power);
+         StatsChangePlayerAttributeMod (ATTRIBUTE_MAGIC,-(T_sword16)power);
          break;
 
          case PLAYER_EFFECT_STEALTH_MOD:
          if (power > 0) MessageAdd ("^014The jittery feeling passes.");
-         StatsChangePlayerAttributeMod (ATTRIBUTE_STEALTH,-(T_sbyte8)power);
+         StatsChangePlayerAttributeMod (ATTRIBUTE_STEALTH,-(T_sword16)power);
          break;
 
          case PLAYER_EFFECT_HEALTH_REGEN_MOD:

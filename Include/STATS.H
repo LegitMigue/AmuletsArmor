@@ -336,7 +336,7 @@ T_void StatsCalcPlayerAttackDamage(T_void);
 
 T_word16 StatsGetPlayerAttackDamage(T_void);
 
-T_void   StatsChangePlayerAttributeMod(E_statsAttributeType attribute, T_sbyte8 value);
+T_void   StatsChangePlayerAttributeMod(E_statsAttributeType attribute, T_sword16 value);
 T_void   StatsClearPlayerAttributeMod(E_statsAttributeType attribute);
 T_sword16 StatsGetPlayerAttributeMod(E_statsAttributeType attribute);
 T_word16  StatsGetPlayerAttribute(E_statsAttributeType attribute);

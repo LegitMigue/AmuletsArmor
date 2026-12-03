@@ -2310,7 +2310,7 @@ DebugCheck(FALSE) ;
 
 
 /* routine sets an attribute modifier (ex: a strength bonus or penalty) */
-T_void StatsChangePlayerAttributeMod (E_statsAttributeType attribute, T_sbyte8 value)
+T_void StatsChangePlayerAttributeMod (E_statsAttributeType attribute, T_sword16 value)
 {
     DebugRoutine ("StatSetPlayerAttributeMod");
     DebugCheck (attribute < ATTRIBUTE_UNKNOWN);
