@@ -750,6 +750,28 @@ T_sword32 EffectSumPlayerEffect (E_playerEffectType type)
 }
 
 
+/* Worn objects can give the same lasting effect many times over; one icon
+   says it. */
+static E_Boolean IEffectShownBefore (T_doubleLinkListElement upTo)
+{
+    T_doubleLinkListElement element;
+    T_playerEffectStruct *p_effect, *p_this;
+
+    p_this = (T_playerEffectStruct *)DoubleLinkListElementGetData(upTo);
+    if (p_this->duration != 0)
+        return FALSE;
+    element=DoubleLinkListGetFirst (G_playerEffectsList);
+    while ((element != DOUBLE_LINK_LIST_ELEMENT_BAD) && (element != upTo))
+    {
+        p_effect = (T_playerEffectStruct *)DoubleLinkListElementGetData(element);
+        if ((p_effect->type == p_this->type) && (p_effect->duration == 0))
+            return TRUE;
+        element=DoubleLinkListElementGetNext(element);
+    }
+    return FALSE;
+}
+
+
 /*-------------------------------------------------------------------------*
  * Routine:  EffectUpdateAllPlayerEffects
  *-------------------------------------------------------------------------*/
@@ -847,7 +869,8 @@ T_void EffectDrawEffectIcons (T_word16 left,
         p_effect = (T_playerEffectStruct *)DoubleLinkListElementGetData(element);
 
         /* draw 'in effect icon' if available */
-        if (p_effect->p_effectpic != RESOURCE_BAD)
+        if ((p_effect->p_effectpic != RESOURCE_BAD) &&
+                (!IEffectShownBefore(element)))
         {
 	        res = p_effect->p_effectpic;
             p_pic = PictureLockQuick (res);
