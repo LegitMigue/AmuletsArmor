@@ -1008,6 +1008,11 @@ T_void PotionUpdate(T_void)
         pcts[0] = (float)StatsGetPlayerHealth()
                 / (float)StatsGetPlayerMaxHealth();
         pcts[1] = (float)StatsGetPlayerMana() / (float)StatsGetPlayerMaxMana();
+        /* Taking an object off may leave more than the maximum for a moment. */
+        if (pcts[0] > 1)
+            pcts[0] = 1;
+        if (pcts[1] > 1)
+            pcts[1] = 1;
         pcts[2] = (float)StatsGetPlayerFood() / (float)StatsGetPlayerMaxFood();
         pcts[3] =
                 (float)StatsGetPlayerWater() / (float)StatsGetPlayerMaxWater();
@@ -1267,6 +1272,8 @@ T_void BannerUpdateManaDisplay(T_void)
     level += vel;
 
     rpct = (float)StatsGetPlayerMana() / (float)StatsGetPlayerMaxMana();
+    if (rpct > 1)
+        rpct = 1;
     if (pct < rpct)
         pct += (float)0.05;
     else if (pct > rpct)

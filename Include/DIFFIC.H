@@ -31,6 +31,7 @@ T_word16 DifficultyDamageTaken(T_word16 amount) ;
 
 /* Set while the damage to the player comes from a fall, lava and the like. */
 T_void DifficultyEnvironment(E_Boolean isEnvironment) ;
+E_Boolean DifficultyIsEnvironment(T_void) ;
 
 /* Health a creature gets back, and how long it waits between actions. */
 T_word16 DifficultyCreatureRegen(T_word16 rate, T_word16 *p_carry) ;

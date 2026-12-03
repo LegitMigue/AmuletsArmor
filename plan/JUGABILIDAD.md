@@ -59,6 +59,22 @@ experiencia y regeneración usan ahora tipos más anchos. **La curva de experien
 | Características con objetos y hechizos | 120 | **1.200** |
 | Vida y maná máximos | 300 | **9.999** |
 
+### Qué hace lo que pasa de los topes antiguos
+
+El juego original no pasaba de 120 en ninguna característica, así que por debajo todo funciona igual.
+
+| Característica | A partir de | Qué da | Como mucho |
+|---|---|---|---|
+| Velocidad | 120 | golpes más rápidos | +45 pasos de ataque (un tercio más) con 300 |
+| Velocidad | 120 | salto más alto (y caes de más alto sin daño) | +30 % con 360 |
+| Precisión | 120 | los críticos (60 % de los golpes) pegan más que el doble | x5 con 570 |
+| Sigilo | 120 | probabilidad de esquivar el golpe de un enemigo | 25 % con 370 |
+
+La constitución y la magia **que dan objetos y hechizos** (también los del juego original) suman ahora 2 puntos de
+vida o maná máximo por punto; la magia además recupera maná antes y sigue haciendo que los hechizos fallen menos.
+
+Un golpe puede hacer hasta 1.000.000 (antes 65.535), que en Torment hace falta.
+
 ### Protecciones
 
 | Efecto | Cuenta como mucho | Motivo |
@@ -69,7 +85,6 @@ experiencia y regeneración usan ahora tipos más anchos. **La curva de experien
 | Puntería automática | 100 de precisión | |
 | Sigilo frente a monstruos | 150 | con 400 serías invisible siempre |
 | Empujón de un golpe | el de los golpes más fuertes del original | si no, los monstruos saldrían volando |
-| Un golpe | 65.535 | la vida de los monstruos es de 16 bits |
 | Regeneración | vida: máximo/4; maná: máximo | si no, se rellenaría sola casi al instante |
 
 Ningún hechizo del juego se hace más fuerte con el nivel; con más nivel solo falla menos.
@@ -103,5 +118,4 @@ personaje nuevo, pero lo verá recortado (nivel 255, características 100, vida 
 
 - Corregido: al subir de nivel el juego olvidaba la regeneración de los objetos puestos y, al quitártelos, quedaba
   negativa.
-- La constitución y la magia que dan los objetos no suben la vida ni el maná máximos. No tocado.
 - Los escudos no se pueden equipar (ver `plan/EQUILIBRIO.md`).

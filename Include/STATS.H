@@ -36,6 +36,11 @@
    do not break movement, critical hits or aiming. */
 #define STATS_SPEED_FOR_MOVEMENT    120
 #define STATS_ACCURACY_FOR_CRITICAL 120
+/* Past the old limits the attributes still do something (Source/STATS.C). */
+#define STATS_SPEED_FOR_BONUS       120     /* faster blows and higher jumps */
+#define STATS_STEALTH_FOR_DODGE     120     /* a chance of dodging */
+#define STATS_POINTS_PER_MODIFIER   200     /* hundredths of health or mana for
+                                               each point worn or cast */
 #define STATS_MAX_BLOW              1000000UL  /* was 65535 */
 #define STATS_ACCURACY_FOR_AIM      100
 #define STATS_STEALTH_FOR_HIDING    150
@@ -208,12 +213,16 @@ typedef struct _T_playerStats
 
 extern T_playerStats *G_activeStats ;
 
+/* With what constitution and magic from objects and spells add. */
+T_sword32 StatsGetPlayerMaxHealth(T_void) ;
+T_sword32 StatsGetPlayerMaxMana(T_void) ;
+/* Higher jumps fall further without harm. */
+T_sword32 StatsGetMaxFallV(T_void) ;
+
 /** Convenience macros **/
 
 #define StatsGetPlayerHealth()(G_activeStats->Health)
-#define StatsGetPlayerMaxHealth()(G_activeStats->MaxHealth)
 #define StatsGetPlayerMana()(G_activeStats->Mana)
-#define StatsGetPlayerMaxMana()(G_activeStats->MaxMana)
 #define StatsGetPlayerFood()(G_activeStats->Food)
 #define StatsGetPlayerMaxFood()(G_activeStats->MaxFood)
 #define StatsGetPlayerWater()(G_activeStats->Water)
@@ -228,7 +237,6 @@ extern T_playerStats *G_activeStats ;
 #define StatsGetClimbHeight()(G_activeStats->ClimbHeight)
 #define StatsGetMaxVRunning()(G_activeStats->MaxVRunning)
 #define StatsGetMaxVWalking()(G_activeStats->MaxVWalking)
-#define StatsGetMaxFallV()(G_activeStats->MaxFallV)
 #define StatsGetManaLeft()(G_activeStats->Mana)
 #define StatsGetName()(G_activeStats->Name)
 #define StatsGetPlayerClassType()(G_activeStats->ClassType)

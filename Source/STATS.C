@@ -70,6 +70,7 @@ static T_void StatsUpdateCreateCharacterUI (T_void);
 static T_void StatsCalcPlayerMaxLoad (T_void);
 static T_void StatsReorientPlayerView (T_void);
 static T_void IStatsCalcRegeneration (T_void);
+static T_word32 IPast(E_statsAttributeType attribute, T_word32 point);
 const T_byte8 *G_statsCharacterTypeNames[NUM_CLASSES]={"Citizen",
                                                   "Knight",
                                                   "Mage",
@@ -346,6 +347,48 @@ const T_byte8 *G_statsLevelTitles[NUM_CLASSES][NUM_TITLES_PER_CLASS]=
 /* Current group of stats to use. */
 T_playerStats *G_activeStats ;
 
+/* How far an attribute is past a point. */
+static T_word32 IPast(E_statsAttributeType attribute, T_word32 point)
+{
+    T_sword32 value = StatsGetPlayerAttribute(attribute);
+
+    return (value > (T_sword32)point) ? (T_word32)value - point : 0;
+}
+
+/* What constitution or magic from objects and spells add.  The character's
+   own already count when a level is gained.  Curses take nothing away. */
+static T_sword32 IFromModifier(E_statsAttributeType attribute)
+{
+    T_sword32 mod = G_activeStats->AttributeMods[attribute];
+
+    return (mod > 0) ? mod * STATS_POINTS_PER_MODIFIER : 0;
+}
+
+T_sword32 StatsGetPlayerMaxHealth (T_void)
+{
+    return G_activeStats->MaxHealth + IFromModifier(ATTRIBUTE_CONSTITUTION);
+}
+
+T_sword32 StatsGetPlayerMaxMana (T_void)
+{
+    return G_activeStats->MaxMana + IFromModifier(ATTRIBUTE_MAGIC);
+}
+
+/* The per cent more that speed past the bonus point jumps: 30 at most. */
+static T_word32 IJumpBonus(T_void)
+{
+    T_word32 bonus = IPast(ATTRIBUTE_SPEED, STATS_SPEED_FOR_BONUS) / 8;
+
+    return (bonus > 30) ? 30 : bonus;
+}
+
+T_sword32 StatsGetMaxFallV (T_void)
+{
+    return G_activeStats->MaxFallV +
+            (T_sword32)((G_activeStats->JumpPower * IJumpBonus()) / 100);
+}
+
+
 T_void StatsInit (T_void)
 {
 	T_word16 i;
@@ -604,7 +647,8 @@ T_void StatsSetPlayerHealth (T_word32 amount)
 {
 	DebugRoutine ("StatsSetPlayerHealth");
 
-    if (amount > G_activeStats->MaxHealth) amount = G_activeStats->MaxHealth;
+    if (amount > (T_word32)StatsGetPlayerMaxHealth())
+        amount = StatsGetPlayerMaxHealth();
 
 	G_activeStats->Health = amount;
 //	G_activeStats->playerisalive=FALSE;
@@ -616,7 +660,8 @@ T_void StatsSetPlayerMana (T_word32 amount)
 {
     DebugRoutine ("StatsSetPlayerMana");
 
-    if (amount > G_activeStats->MaxMana) amount = G_activeStats->MaxMana;
+    if (amount > (T_word32)StatsGetPlayerMaxMana())
+        amount = StatsGetPlayerMaxMana();
 
     G_activeStats->Mana = amount;
 
@@ -636,7 +681,7 @@ T_void StatsChangePlayerMana (T_sword16 amt)
 {
     DebugRoutine ("StatsChangePlayerMana");
 
-    if (amt > 0 && (G_activeStats->Mana < G_activeStats->MaxMana))
+    if (amt > 0 && (G_activeStats->Mana < StatsGetPlayerMaxMana()))
     {
         /* mana gain */
         SoundPlayByNumber(2012, 128) ;
@@ -653,8 +698,8 @@ T_void StatsChangePlayerMana (T_sword16 amt)
 
     G_activeStats->Mana += amt;
 
-	if (G_activeStats->Mana>G_activeStats->MaxMana)
-		G_activeStats->Mana = G_activeStats->MaxMana;
+	if (G_activeStats->Mana>StatsGetPlayerMaxMana())
+		G_activeStats->Mana = StatsGetPlayerMaxMana();
 	if (G_activeStats->Mana<0)
        G_activeStats->Mana = 0;
 
@@ -680,7 +725,7 @@ T_void StatsChangePlayerHealth (T_sword16 amt)
         MessageAdd ("^009You feel healthier!");
 
         G_activeStats->Health += amt;
-		if (G_activeStats->Health>G_activeStats->MaxHealth) G_activeStats->Health=G_activeStats->MaxHealth;
+		if (G_activeStats->Health>StatsGetPlayerMaxHealth()) G_activeStats->Health=StatsGetPlayerMaxHealth();
     }
     else if (amt < 0)
     {
@@ -793,8 +838,8 @@ T_void StatsChangePlayerHealth (T_sword16 amt)
                 PlayerMakeSoundLocal (SOUND_PLAYER_DEAD);
 //                PlayerSetStance(STANCE_DIE) ;
                 /* play taps here ;() */
-	            StatsSetPlayerHealth (G_activeStats->MaxHealth) ; //u died
-                StatsSetPlayerMana (G_activeStats->MaxMana/2);
+	            StatsSetPlayerHealth (StatsGetPlayerMaxHealth()) ; //u died
+                StatsSetPlayerMana (StatsGetPlayerMaxMana()/2);
 //                StatsSetPlayerFood(1000);
 //                StatsSetPlayerWater (1000);
 
@@ -827,6 +872,22 @@ T_void StatsChangePlayerHealth (T_sword16 amt)
 /* type is the damage type, amt is the amount of damage to take */
 /* note that all physical damage calls (i.e. lava, attacks, fireballs, */
 /* eating a poison apple, ect. should use this routine. */
+
+/* Stealth past the dodge point may avoid a foe's blow altogether: one in a
+   hundred for each ten points, 25 at most.  Falls and the like always land. */
+static E_Boolean IDodges(T_void)
+{
+    T_word32 chance = IPast(ATTRIBUTE_STEALTH, STATS_STEALTH_FOR_DODGE) / 10;
+
+    if (chance > 25)
+        chance = 25;
+    if ((chance == 0) || DifficultyIsEnvironment() ||
+            ((T_word32)(rand() % 100) >= chance))
+        return FALSE;
+    MessageAdd ("^009You dodge the blow!");
+    return TRUE;
+}
+
 
 T_void StatsTakeDamage (T_word16 type, T_word16 amt)
 {
@@ -938,7 +999,8 @@ T_void StatsTakeDamage (T_word16 type, T_word16 amt)
                 DebugCheck(FALSE) ;
                 break ;
         }
-    } else if (EffectPlayerEffectIsActive(PLAYER_EFFECT_INVULNERABLE)==FALSE) {
+    } else if ((EffectPlayerEffectIsActive(PLAYER_EFFECT_INVULNERABLE)==FALSE)
+            && !IDodges()) {
         amt = DifficultyDamageTaken(amt) ;
 
         /* first, cause the effect specified */
@@ -1524,7 +1586,8 @@ T_void StatsUpdatePlayerStatistics (T_void)
 
             /* calculate mana regen rate */
             /* calculate health regen rate */
-            mregen = (float)(G_activeStats->RegenMana>>2);
+            mregen = (float)((G_activeStats->RegenMana +
+                    IFromModifier(ATTRIBUTE_MAGIC) / 10)>>2);
             mregen *= wratio;
 
             /* regen health 1/2 as fast as mana if rates are same */
@@ -1534,12 +1597,12 @@ T_void StatsUpdatePlayerStatistics (T_void)
 //          MessagePrintf ("hregen=%f mregen=%f",hregen,mregen);
 
             G_activeStats->Health += (T_sword32)hregen;
-            if (G_activeStats->Health > G_activeStats->MaxHealth)
-              G_activeStats->Health = G_activeStats->MaxHealth;
+            if (G_activeStats->Health > StatsGetPlayerMaxHealth())
+              G_activeStats->Health = StatsGetPlayerMaxHealth();
 
             G_activeStats->Mana += (T_sword32)mregen;
-            if (G_activeStats->Mana > G_activeStats->MaxMana)
-              G_activeStats->Mana = G_activeStats->MaxMana;
+            if (G_activeStats->Mana > StatsGetPlayerMaxMana())
+              G_activeStats->Mana = StatsGetPlayerMaxMana();
 
             if (EffectPlayerEffectIsActive(PLAYER_EFFECT_ETERNAL_NOURISHMENT)==FALSE)
             {
@@ -2182,6 +2245,16 @@ T_void StatsCalcPlayerAttackSpeed (T_void)
     G_activeStats->AttackSpeed=slow+((T_word32)wspeed*step);
     if (G_activeStats->AttackSpeed > fast) G_activeStats->AttackSpeed=fast;
 
+    /* Speed past the old limit still quickens the blows, by a third at
+       most. */
+    {
+        T_word32 more = IPast(ATTRIBUTE_SPEED, STATS_SPEED_FOR_BONUS) / 4;
+
+        if (more > 45)
+            more = 45;
+        G_activeStats->AttackSpeed += more * step;
+    }
+
     DebugEnd();
 }
 
@@ -2262,9 +2335,15 @@ T_word32 StatsGetPlayerAttackDamage (T_void)
         accuracy = STATS_ACCURACY_FOR_CRITICAL;
     if (rand()%200 < accuracy)
     {
-        /* critical hit, double damage */
+        /* Critical hit: double damage.  Accuracy past the point where the
+           chance stops growing makes it hit harder, up to five times. */
+        T_word32 percent = IPast(ATTRIBUTE_ACCURACY,
+                STATS_ACCURACY_FOR_CRITICAL) * 2 / 3;
+
+        if (percent > 300)
+            percent = 300;
         G_hitWasCritical=TRUE;
-        retvalue *=2;
+        retvalue = (retvalue * (200 + percent)) / 100;
     }
     else G_hitWasCritical=FALSE;
 
@@ -2613,6 +2692,7 @@ T_word32 StatsGetJumpPower()
     temp=G_activeStats->JumpPower + G_activeStats->JumpPowerMod;
 
     if (temp < 0) temp=0;
+    temp += (temp * (T_sword32)IJumpBonus()) / 100;
 
     if (temp > MAX_JUMP_POWER) temp=MAX_JUMP_POWER;
 

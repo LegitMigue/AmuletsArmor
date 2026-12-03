@@ -96,6 +96,11 @@ T_void DifficultyEnvironment(E_Boolean isEnvironment)
     G_environment = isEnvironment ;
 }
 
+E_Boolean DifficultyIsEnvironment(T_void)
+{
+    return G_environment ;
+}
+
 T_word16 DifficultyDamageTaken(T_word16 amount)
 {
     T_word32 scaled ;
