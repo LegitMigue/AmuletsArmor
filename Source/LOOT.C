@@ -26,6 +26,7 @@
 #define NUM_TIERS           10
 #define STORE_OFFERS        12
 #define FIRST_NUMBER        2000    /* no object of the game from here to 2999 */
+#define REGEN_UNIT          50      /* of the game's, for each point shown */
 #define BIG_MONSTER         10000       /* hit points; drops three times as often */
 
 typedef enum {
@@ -57,8 +58,8 @@ typedef struct {
 #define CON(n)      { PLAYER_EFFECT_CONSTITUTION_MOD, n }
 #define MAG(n)      { PLAYER_EFFECT_MAGIC_MOD, n }
 #define STL(n)      { PLAYER_EFFECT_STEALTH_MOD, n }
-#define HREG(n)     { PLAYER_EFFECT_HEALTH_REGEN_MOD, (n)*10 }
-#define MREG(n)     { PLAYER_EFFECT_MANA_REGEN_MOD, (n)*10 }
+#define HREG(n)     { PLAYER_EFFECT_HEALTH_REGEN_MOD, (n)*REGEN_UNIT }
+#define MREG(n)     { PLAYER_EFFECT_MANA_REGEN_MOD, (n)*REGEN_UNIT }
 #define SHIELD(n)   { PLAYER_EFFECT_SHIELD, n }
 #define FIRE        { PLAYER_EFFECT_FIRE_ATTACK, 1 }
 #define POISON      { PLAYER_EFFECT_POISON_ATTACK, 1 }
@@ -213,7 +214,7 @@ static const char *IBonusText(const T_bonus *p_bonus, char *p_text)
 
     if ((p_bonus->effect == PLAYER_EFFECT_HEALTH_REGEN_MOD) ||
             (p_bonus->effect == PLAYER_EFFECT_MANA_REGEN_MOD))
-        shown /= 10 ;
+        shown /= REGEN_UNIT ;
     p_text[0] = '\0' ;
     for (i=0; i<sizeof(words)/sizeof(words[0]); i++)
         if (words[i].effect == p_bonus->effect)

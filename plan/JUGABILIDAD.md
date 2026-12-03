@@ -39,7 +39,7 @@ experiencia valen al momento; **el número de monstruos se decide al entrar en u
 `Source/HORDE.C`. Al entrar en un nivel, cada monstruo hostil se rodea de copias suyas hasta llegar al
 multiplicador, solo donde caben, a las que podría llegar andando en línea recta y sin suelo peligroso; como mucho
 250 monstruos por nivel. Los generadores de monstruos sacan más y antes. No se copian animales, trampas, nubes ni
-proyectiles. Las copias sueltan botín como los originales.
+proyectiles, ni a los enemigos únicos (el dragón madre, Elymus, Mattan y compañía). Las copias sueltan botín como los originales.
 
 Probado fuera del juego con AddressSanitizer: los 30 mapas cargan en TORMENT X y aguantan 30 segundos de
 simulación. De 9–45 monstruos pasan a 35–179.
@@ -99,8 +99,9 @@ para esos niveles harán falta monstruos y objetos nuevos.
 personaje nuevo, pero lo verá recortado (nivel 255, características 100, vida 300) y, si lo guarda, el archivo
 `.X` deja de valer y se pierde lo que pasaba de ahí. Para copiar un personaje hay que copiar los dos archivos.
 
-### Visto de paso y no tocado
+### Visto de paso
 
-- Al subir de nivel el juego recalcula la regeneración y olvida el bonus de los objetos puestos; al quitártelos
-  después, se resta igual. Es así en el original.
+- Corregido: al subir de nivel el juego olvidaba la regeneración de los objetos puestos y, al quitártelos, quedaba
+  negativa.
+- La constitución y la magia que dan los objetos no suben la vida ni el maná máximos. No tocado.
 - Los escudos no se pueden equipar (ver `plan/EQUILIBRIO.md`).
