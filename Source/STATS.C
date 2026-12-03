@@ -494,8 +494,12 @@ static T_void IStatsCalcRegeneration (T_void)
     if (mana > G_activeStats->MaxMana)
         mana = G_activeStats->MaxMana;
 
-    G_activeStats->RegenHealth = health;
-    G_activeStats->RegenMana = mana;
+    /* What objects and spells add stays, or taking it away later would
+       leave the regeneration below zero and draining. */
+    G_activeStats->RegenHealth = health +
+            EffectSumPlayerEffect(PLAYER_EFFECT_HEALTH_REGEN_MOD);
+    G_activeStats->RegenMana = mana +
+            EffectSumPlayerEffect(PLAYER_EFFECT_MANA_REGEN_MOD);
 }
 
 T_void StatsCalcClassStats (T_void)

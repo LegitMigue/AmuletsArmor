@@ -221,6 +221,9 @@ E_Boolean Effect(E_effectType type,
 E_Boolean EffectPlayerEffectIsActive (E_playerEffectType type);
 T_word16  EffectGetPlayerEffectPower (E_playerEffectType type);
 
+/* The sum of the powers in effect, each taken as signed (curses). */
+T_sword32 EffectSumPlayerEffect (E_playerEffectType type);
+
 /* variables passed in represent 'overlay' coordinates for effect icons */
 T_void EffectUpdateAllPlayerEffects (T_void);
 T_void EffectRemoveAllPlayerEffects (T_void);

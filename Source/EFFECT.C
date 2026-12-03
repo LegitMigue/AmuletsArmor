@@ -728,6 +728,28 @@ T_word16 EffectGetPlayerEffectPower (E_playerEffectType type)
 }
 
 
+T_sword32 EffectSumPlayerEffect (E_playerEffectType type)
+{
+    T_doubleLinkListElement element;
+    T_playerEffectStruct *p_effect;
+    T_sword32 sum = 0;
+
+    DebugRoutine ("EffectSumPlayerEffect");
+
+    element=DoubleLinkListGetFirst (G_playerEffectsList);
+    while (element != DOUBLE_LINK_LIST_ELEMENT_BAD)
+    {
+        p_effect = (T_playerEffectStruct *)DoubleLinkListElementGetData(element);
+        if (p_effect->type == type)
+            sum += (T_sword16)p_effect->power;
+        element=DoubleLinkListElementGetNext(element);
+    }
+
+    DebugEnd();
+    return (sum);
+}
+
+
 /*-------------------------------------------------------------------------*
  * Routine:  EffectUpdateAllPlayerEffects
  *-------------------------------------------------------------------------*/
