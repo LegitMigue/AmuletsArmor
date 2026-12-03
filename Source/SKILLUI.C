@@ -349,12 +349,23 @@ T_void SkillUIHandleMouse(
     }
 }
 
+T_void SkillUIStoreStart(T_word32 formNum)
+{
+    StoreUIStart(formNum) ;
+    IOpenFont() ;
+}
+
+T_void SkillUIStoreEnd(T_void)
+{
+    ICloseFont() ;
+    StoreUIEnd() ;
+}
+
 T_void SkillUIStoreUpdate(T_void)
 {
     char line[32] ;
 
     StoreUIUpdate() ;
-    IOpenFont() ;
     GrScreenSet(GRAPHICS_ACTUAL_SCREEN) ;
     MouseHide() ;
     IBox(STORE_BUTTON_LEFT, STORE_BUTTON_TOP,
@@ -366,7 +377,6 @@ T_void SkillUIStoreUpdate(T_void)
     ITextCentred(STORE_BUTTON_LEFT, STORE_BUTTON_RIGHT,
             STORE_BUTTON_TOP + 1, line, INK_TITLE) ;
     MouseShow() ;
-    ICloseFont() ;
 }
 
 T_void SkillUIStoreHandleMouse(

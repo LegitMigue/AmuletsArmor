@@ -84,8 +84,8 @@ static T_hardFormCallbackGroup G_callbackGroups[HARD_FORM_UNKNOWN] = {
         StoreHandleTransaction           /* handle mouse */
     },
     {
-        StoreUIStart,
-        StoreUIEnd,
+        SkillUIStoreStart,
+        SkillUIStoreEnd,
         SkillUIStoreUpdate,               /* the store, and its way to */
         SkillUIStoreHandleMouse           /* the skills */
     },

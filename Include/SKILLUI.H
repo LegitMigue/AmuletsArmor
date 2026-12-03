@@ -18,6 +18,8 @@ T_void SkillUIHandleMouse(
            T_buttonClick buttons) ;
 
 /* The store, with the button that leads here. */
+T_void SkillUIStoreStart(T_word32 formNum) ;
+T_void SkillUIStoreEnd(T_void) ;
 T_void SkillUIStoreUpdate(T_void) ;
 T_void SkillUIStoreHandleMouse(
            E_mouseEvent event,
