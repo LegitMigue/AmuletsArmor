@@ -386,6 +386,7 @@ typedef E_Boolean (*T_creatureDeathRoutine)(
 static T_creatureLogic *ICreatureLogicFind(T_word16 objectType) ;
 static T_doubleLinkListElement ICreatureFindViaObjectPtr(T_3dObject *p_obj) ;
 static T_void IDealItemBlows(void) ;
+static T_void IForgetItemBlows(void) ;
 
 static T_void INavNone(
                   T_creatureState *p_creature,
@@ -681,6 +682,7 @@ static FILE *G_fp ;
 T_void CreaturesInitialize(T_void)
 {
     DebugRoutine("CreaturesInitialize") ;
+    IForgetItemBlows() ;
     DebugCheck(G_init == FALSE) ;
     DebugCheck(G_creatureList == DOUBLE_LINK_LIST_BAD) ;
 
@@ -3881,6 +3883,12 @@ static T_void IQueueItemBlow(T_word16 id, T_word32 amount)
         G_itemBlows[G_numItemBlows].amount = amount ;
         G_numItemBlows++ ;
     }
+}
+
+/* On a new level the numbers of the creatures are other creatures'. */
+static T_void IForgetItemBlows(T_void)
+{
+    G_numItemBlows = 0 ;
 }
 
 static T_void IDealItemBlows(T_void)
