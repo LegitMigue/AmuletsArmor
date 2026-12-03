@@ -5048,6 +5048,17 @@ T_void IDrawFloorRun(T_word16 y, T_horzFloorInfo *p_floor)
 }
 #endif
 
+static T_void IDrawSky(
+           T_byte8 *p_source,
+           T_byte8 *p_destination,
+           T_word32 count,
+           T_byte8 shade)
+{
+    DrawAndShadeRaster(p_source, p_destination, count, shade) ;
+    TrueColorSpan(&P_shadeIndex[(((T_word32)shade >> 2) & 0x3F) << 8], count,
+            p_destination, p_source) ;
+}
+
 T_void IDrawFloorRun(
            T_word16 row,
            T_horzFloorInfo *p_run)
@@ -5288,7 +5299,7 @@ DebugCheck(start < SCREEN_SIZE_X) ;
                                 G_backdrop+((row-G_alpha)*(VIEW3D_WIDTH<<1))+left,
                                 end-start) ;
 */
-                            DrawAndShadeRaster(
+                            IDrawSky(
                                 G_backdrop+backdropOffset+left,
                                 p_pixel,
                                 end-start,
@@ -5303,14 +5314,14 @@ DebugCheck(start < SCREEN_SIZE_X) ;
                                 G_backdrop+((row-G_alpha)*(VIEW3D_WIDTH<<1))+left,
                                 amount) ;
 */
-                            DrawAndShadeRaster(
+                            IDrawSky(
                                 G_backdrop+backdropOffset+left,
                                 p_pixel,
                                 amount,
                                 MapGetOutsideLighting()) ;
                         }
                         if (((end-start)-amount) != 0)  {
-                            DrawAndShadeRaster(
+                            IDrawSky(
                                 G_backdrop+backdropOffset,
                                 p_pixel+amount,
                                 (end-start)-amount,
@@ -5342,7 +5353,7 @@ DebugCheck(start < SCREEN_SIZE_X) ;
 /*
                         memcpy(p_pixel, G_backdrop+((row-G_alpha)*(VIEW3D_WIDTH<<1))+left, end-start) ;
 */
-                        DrawAndShadeRaster(
+                        IDrawSky(
                             G_backdrop+backdropOffset+left,
                             p_pixel,
                             end-start,
@@ -5357,7 +5368,7 @@ DebugCheck(start < SCREEN_SIZE_X) ;
                             G_backdrop+((row-G_alpha)*(VIEW3D_WIDTH<<1))+left,
                             amount) ;
 */
-                        DrawAndShadeRaster(
+                        IDrawSky(
                             G_backdrop+backdropOffset+left,
                             p_pixel,
                             amount,
@@ -5370,7 +5381,7 @@ DebugCheck(start < SCREEN_SIZE_X) ;
                             G_backdrop+((row-G_alpha)*(VIEW3D_WIDTH<<1)),
                             (end-start)-amount) ;
 */
-                        DrawAndShadeRaster(
+                        IDrawSky(
                             G_backdrop+backdropOffset,
                             p_pixel+amount,
                             (end-start)-amount,

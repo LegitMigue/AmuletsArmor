@@ -5,7 +5,7 @@
  * Optional true color light for the 3D view.
  *
  * The game draws in 256 colors as always.  Beside that, the drawing of
- * walls, floors, ceilings and solid objects notes which texel and light level went into each
+ * walls, floors, ceilings, sky and solid objects notes which texel and light level went into each
  * pixel.  When the picture is shown, a pixel that still holds what was
  * noted is lit in true color; anything drawn over it (see through things,
  * the weapon, menus, text) no longer matches and is shown as it is.
@@ -53,6 +53,14 @@ T_void TrueColorRow(
            T_word32 maskY,
            T_word16 shift,
            E_Boolean holes) ;
+
+/* Notes count pixels in a row just copied from p_source through the shade
+   table row p_shade. */
+T_void TrueColorSpan(
+           const T_byte8 *p_shade,
+           T_word32 count,
+           const T_byte8 *p_pixel,
+           const T_byte8 *p_source) ;
 
 /* Notes one pixel shown unshaded in the given color, with the detail of an
    enlarged texel (see HdArtDetail; may be NULL). */

@@ -3,7 +3,7 @@
  *-------------------------------------------------------------------------*/
 /**
  * Optional enlarged copies of the wall, floor and ceiling textures and of
- * the object, creature and weapon pictures, read from HDART.DAT (built by
+ * the object, creature, weapon and sky pictures, read from HDART.DAT (built by
  * tools/hd_textures.py).  The game keeps using the original pictures for
  * everything; only the drawing looks here.  Each picture is read the first
  * time it is drawn.
@@ -50,6 +50,18 @@ const T_hdTexture *HdArtFindOverlay(
         const T_void *p_picture,
         T_word16 *p_height,
         T_word16 *p_width) ;
+
+/* Fills a backdrop, twice width by height pixels with its right half
+   mirrored, from the enlarged copy of the named sky.  FALSE if that is not
+   wanted or there is none. */
+E_Boolean HdArtFillSky(
+              const T_byte8 *p_name,
+              T_byte8 *p_destination,
+              T_word16 width,
+              T_word16 height) ;
+
+/* The backdrop last filled is about to go away. */
+T_void HdArtForgetSky(T_void) ;
 
 /* For a texel of an enlarged copy, what to add to its color to get the true
    one: three signed bytes (red, green, blue) per texel from there on.  NULL

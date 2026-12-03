@@ -24,6 +24,7 @@
 #include "CSYNCPCK.H"
 #include "DOOR.H"
 #include "FILE.H"
+#include "HDART.H"
 #include "LIGHT.H"
 #include "MAP.H"
 #include "MAPANIM.H"
@@ -508,6 +509,7 @@ T_void MapSetBackdrop(T_byte8 *p_backdrop)
 //puts("Preparing backdrop") ;
     /* Free up the backdrop if needed. */
     if (G_realBackdrop != NULL)  {
+        HdArtForgetSky() ;
         MemFree(G_realBackdrop) ;
 
         /* Note that the backdrop is gone. */
@@ -566,6 +568,10 @@ T_void MapSetBackdrop(T_byte8 *p_backdrop)
 
     G_realBackdrop = G_backdrop ;
     G_backdrop += VIEW3D_HEIGHT * VIEW3D_WIDTH ;
+    /* Draw over it from the enlarged sky, if wanted. */
+    if ((p_backdrop != NULL) && (G_backdropName[0] != '\0'))
+        HdArtFillSky(G_backdropName, G_realBackdrop,
+                (T_word16)VIEW3D_WIDTH, (T_word16)VIEW3D_HEIGHT) ;
 
 //puts("Done with backdrop") ;
 

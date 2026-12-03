@@ -215,6 +215,32 @@ static T_word16 *INoteAt(const T_byte8 *p_pixel, T_word32 count, T_word32 step)
     return G_notes + offset ;
 }
 
+T_void TrueColorSpan(
+           const T_byte8 *p_shade,
+           T_word32 count,
+           const T_byte8 *p_pixel,
+           const T_byte8 *p_source)
+{
+    T_word16 *p_note = INoteAt(p_pixel, count, 1) ;
+    const T_byte8 *p_detail ;
+    T_word32 *p_noteDetail ;
+    T_word32 row, i ;
+
+    if (p_note == NULL)
+        return ;
+    row = (T_word32)(p_shade - P_shadeIndex) ;
+    if (row > NOTES-256)
+        return ;
+
+    p_detail = HdArtDetail(p_source) ;
+    p_noteDetail = G_details + (p_note - G_notes) ;
+
+    for (i=0; i<count; i++)  {
+        p_note[i] = (T_word16)(row + p_source[i]) ;
+        p_noteDetail[i] = IDetail(p_detail, i) ;
+    }
+}
+
 T_void TrueColorPixel(
            const T_byte8 *p_pixel,
            T_byte8 color,

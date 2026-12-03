@@ -10,6 +10,7 @@
 #include "KEYBOARD.H"
 #include "KEYMAP.H"
 #include "KEYSCAN.H"
+#include "MAP.H"
 #include "MOUSEMOD.H"
 #include "SPELLS.H"
 #include "TEXT.H"
@@ -866,6 +867,8 @@ void EscapeMenuClose(void)
 
         // Use any new settings
         ConfigReadOptions(G_iniFile);
+        // The sky is prepared ahead; the graphics option may have changed
+        MapRebuildBackdrop();
 
         //INIFileClose("config.ini", G_iniFile);
 

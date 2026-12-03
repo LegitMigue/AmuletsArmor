@@ -42,6 +42,10 @@ static FILE *G_file = NULL ;
 static T_hdEntry **G_loadedEntries = NULL ;
 static T_word32 G_numLoaded = 0 ;
 static T_hdEntry *G_entries = NULL ;
+/* The backdrop filled from a sky, and the detail of its pixels. */
+static const T_byte8 *G_skyColors = NULL ;
+static T_byte8 *G_skyDetail = NULL ;
+static T_word32 G_skySize = 0 ;
 static T_word32 G_numEntries = 0 ;
 /* Which entry belongs to which picture in memory. */
 static T_hdSlot G_slots[HD_SLOTS] ;
@@ -141,6 +145,10 @@ const T_byte8 *HdArtDetail(const T_byte8 *p_texel)
 {
     uintptr_t texel = (uintptr_t)p_texel ;
     T_sword32 low = 0, high = (T_sword32)G_numLoaded - 1 ;
+
+    if ((G_skySize != 0) && (texel >= (uintptr_t)G_skyColors) &&
+            (texel < (uintptr_t)G_skyColors + G_skySize))
+        return G_skyDetail + 3*(texel - (uintptr_t)G_skyColors) ;
 
     while (low <= high)  {
         T_sword32 middle = (low + high) >> 1 ;
@@ -262,6 +270,60 @@ const T_hdTexture *HdArtFindOverlay(
     *p_height = p_slot->p_entry->a ;
     *p_width = p_slot->p_entry->b ;
     return &p_slot->p_entry->texture ;
+}
+
+T_void HdArtForgetSky(T_void)
+{
+    free(G_skyDetail) ;
+    G_skyDetail = NULL ;
+    G_skyColors = NULL ;
+    G_skySize = 0 ;
+}
+
+E_Boolean HdArtFillSky(
+              const T_byte8 *p_name,
+              T_byte8 *p_destination,
+              T_word16 width,
+              T_word16 height)
+{
+    T_hdEntry *p_entry ;
+    const T_byte8 *p_colors, *p_detail ;
+    T_word32 x, y, across, down, from, to, level ;
+
+    HdArtForgetSky() ;
+    if ((!G_enabled) || (width == 0) || (height == 0))
+        return FALSE ;
+    ILoad() ;
+    p_entry = ISearch(p_name) ;
+    if ((p_entry == NULL) || (p_entry->tableSize != 0))
+        return FALSE ;
+    level = HdArtLevel(((T_sword32)p_entry->a << 16) / height) ;
+    if ((level == 0) || (!IFetch(p_entry)))
+        return FALSE ;
+    G_skyDetail = malloc(6 * (size_t)width * height) ;
+    if (G_skyDetail == NULL)
+        return FALSE ;
+
+    /* The sky is stored as columns, down rows each. */
+    down = (T_word32)p_entry->a << level ;
+    across = (T_word32)p_entry->b << level ;
+    p_colors = p_entry->texture.p_pixels[level] ;
+    p_detail = p_entry->texture.p_pixels[1] + p_entry->colorSize +
+            3*(p_colors - p_entry->texture.p_pixels[1]) ;
+
+    to = 0 ;
+    for (y=0; y<height; y++)  {
+        for (x=0; x<2*(T_word32)width; x++, to++)  {
+            T_word32 shown = (x < width) ? x : 2*(T_word32)width - 1 - x ;
+
+            from = (shown * across / width) * down + y * down / height ;
+            p_destination[to] = p_colors[from] ;
+            memcpy(G_skyDetail + 3*to, p_detail + 3*from, 3) ;
+        }
+    }
+    G_skyColors = p_destination ;
+    G_skySize = to ;
+    return TRUE ;
 }
 
 T_word16 HdArtLevel(T_sword32 step)

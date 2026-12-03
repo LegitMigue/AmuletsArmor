@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Builds Exe/HDART.DAT: the walls, floors, ceilings, objects, creatures and
-weapons in hand of PICS.RES enlarged with Real-ESRGAN.  The original data is only read.
+"""Builds Exe/HDART.DAT: the walls, floors, ceilings, objects, creatures,
+weapons in hand and skies of PICS.RES enlarged with Real-ESRGAN.  The original data is only read.
 
     python tools/hd_textures.py path/to/realesrgan-ncnn-vulkan.exe
 
@@ -19,7 +19,7 @@ In every header a is the height and b the width.  Textures have no column
 table; they are stored like the originals, b columns of a bytes.  Objects
 have, for each column of both sizes, u16
 first row, u16 last row (0xFFFF 0 if empty) and u32 position of the first
-row among the pixels.  Weapons are stored like objects; their sizes reach
+row among the pixels.  Skies are stored like textures.  Weapons are stored like objects; their sizes reach
 from the picture's origin to its farthest pixel.
 """
 import os
@@ -191,8 +191,9 @@ class Colors:
 
 
 class Picture:
-    def __init__(self, name, a, b, width, height, upright, wraps, model):
+    def __init__(self, name, a, b, width, height, upright, wraps, model, sky=False):
         self.name, self.a, self.b = name, a, b
+        self.sky = sky          # solid, all of its colors real; does not repeat
         self.width, self.height, self.upright = width, height, upright
         self.wraps = wraps      # a texture, repeating; otherwise an object
         self.model = model
@@ -200,7 +201,7 @@ class Picture:
     def source(self, palette):
         """The picture to enlarge, with its surroundings."""
         w, h = self.width, self.height
-        if self.wraps:
+        if self.wraps and not self.sky:
             solid = [p for p in self.upright if p]
             average = tuple(sum(palette[p][c] for p in solid) // max(len(solid), 1) for c in range(3))
             rgb = bytearray()
@@ -209,7 +210,7 @@ class Picture:
                     p = self.upright[(y % h) * w + (x % w)]
                     rgb += bytes(palette[p] if p else average)
         else:
-            filled = fill_holes(w, h, self.upright)
+            filled = self.upright if self.sky else fill_holes(w, h, self.upright)
             rgb = bytearray()
             for y in range(-PAD, h + PAD):
                 for x in range(-PAD, w + PAD):
@@ -222,7 +223,7 @@ class Picture:
         w, h, upright, palette = self.width, self.height, self.upright, colors.palette
         stride = (w + 2 * PAD) * 4 * 3
         if self.wraps:
-            among = tuple(range(1, FIXED_COLORS))
+            among = tuple(range(0 if self.sky else 1, FIXED_COLORS))
             filled = upright
         else:
             # Only colors the object already has, so that the game can still
@@ -268,7 +269,7 @@ class Picture:
                         if covered < 0.5:
                             continue
                         old = filled[sy * w + sx]
-                    if old == 0 or old >= FIXED_COLORS:
+                    if (old == 0 and not self.sky) or old >= FIXED_COLORS:
                         # holes and animated colors stay as they were
                         column[y] = old
                         continue
@@ -313,6 +314,10 @@ def find_pictures(data, entries):
                 # stored sideways: b columns of a pixels
                 upright = bytes(pixels[x * a + y] for y in range(a) for x in range(b))
                 found.append(Picture(name, a, b, b, a, upright, True, DRAWING))
+        elif name.startswith('BACKDROP/'):
+            width, height = struct.unpack_from('<HH', data, offset)
+            upright = data[offset + 4:offset + 4 + width * height]
+            found.append(Picture(name, height, width, width, height, upright, True, DRAWING, True))
         elif name.startswith('WEAPONS/') and not name.endswith('/Info'):
             width, height, upright = overlay_pixels(data, offset, size)
             found.append(Picture(name, height, width, width, height, upright, False, DRAWING))
