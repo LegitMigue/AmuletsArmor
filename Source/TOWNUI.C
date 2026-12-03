@@ -1004,7 +1004,7 @@ E_Boolean TownUIFinishedQuest(T_word16 multiplayerStatus, T_byte8 numPlayers, T_
 						MessageAdd("More items are available in the store");
 					}
 				}
-				if ((DifficultyGet() >= DIFFICULTY_TORMENT_1) &&
+				if ((DifficultyGet() >= DIFFICULTY_BRUTAL) &&
 						(DifficultyMissionLevel() < DifficultyGet()))
 					MessagePrintf("^005It counts as %s, the lowest used in it.",
 							DifficultyName(DifficultyMissionLevel()));

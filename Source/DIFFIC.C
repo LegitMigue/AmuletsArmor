@@ -199,7 +199,7 @@ T_word16 DifficultyGoldBonus(T_word16 reward)
 typedef struct {
     T_word16 classType ;
     T_word16 beaten ;           /* the highest level a mission was finished
-                                   in, from Torment on */
+                                   in, from Brutal on */
     T_word32 missions ;         /* finished */
     T_word16 numBought ;
     T_word16 bought[MOST_BOUGHT] ;
@@ -272,12 +272,11 @@ T_word16 DifficultyHighestOpen(T_void)
 {
     if (!G_haveCharacter)
         return DIFFICULTY_COUNT - 1 ;
-    if (G_progress.beaten >= DIFFICULTY_TORMENT_1)
-        return (G_progress.beaten < DIFFICULTY_TORMENT_10) ?
-                (T_word16)(G_progress.beaten + 1) :
-                (T_word16)DIFFICULTY_TORMENT_10 ;
-    return (StatsGetCompletedAdventure() >= ADVENTURE_7) ?
-            (T_word16)DIFFICULTY_TORMENT_1 : (T_word16)DIFFICULTY_BRUTAL ;
+    if (G_progress.beaten < DIFFICULTY_BRUTAL)
+        return DIFFICULTY_BRUTAL ;
+    return (G_progress.beaten < DIFFICULTY_TORMENT_10) ?
+            (T_word16)(G_progress.beaten + 1) :
+            (T_word16)DIFFICULTY_TORMENT_10 ;
 }
 
 T_void DifficultyKeepOpen(T_void)
@@ -298,7 +297,7 @@ E_Boolean DifficultyMissionDone(T_void)
             G_progress.adventure[slot] = 0 ;
         G_adventure = 0 ;
     }
-    if ((level >= DIFFICULTY_TORMENT_1) && (level > G_progress.beaten))
+    if ((level >= DIFFICULTY_BRUTAL) && (level > G_progress.beaten))
         G_progress.beaten = level ;
     G_progress.missions++ ;
     G_progress.numBought = 0 ;

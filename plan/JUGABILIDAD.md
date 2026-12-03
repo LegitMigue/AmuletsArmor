@@ -39,8 +39,8 @@ experiencia valen al momento; **el número de monstruos se decide al entrar en u
 
 Es de cada personaje y se guarda a su lado (`CHDATAnn.P`).
 
-- **Torment I** se abre al completar la séptima misión de la campaña.
-- Cada **Torment siguiente** se abre al completar con éxito una misión en el anterior.
+- Cada **Torment** se abre al completar con éxito una misión, la que sea, en la dificultad justo anterior:
+  Torment I con una en BRUTAL, Torment II con una en Torment I, y así hasta el X.
 - Una misión cuenta con la **dificultad más baja** que hayas tenido puesta en ella, aunque la dejes a medias y la
   retomes otro día. El menú de Escape solo ofrece las dificultades abiertas.
 - Si al cargar un personaje la dificultad elegida no la tiene abierta, baja a la más alta que sí tenga.

@@ -86,10 +86,7 @@ static T_void IChoose(T_word16 level)
 
 static T_void ISayWhyShut(T_void)
 {
-    if (DifficultyHighestOpen() < DIFFICULTY_TORMENT_1)
-        MessageAdd("^005Torment opens after the seventh quest.") ;
-    else
-        MessagePrintf("^005Finish a mission on %s to open more.",
+    MessagePrintf("^005Finish a mission on %s to open more.",
                 DifficultyName(DifficultyHighestOpen())) ;
 }
 

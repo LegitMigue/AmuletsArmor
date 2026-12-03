@@ -52,8 +52,8 @@ T_sword32 DifficultyExperience(T_sword32 amount) ;
 T_word16 DifficultyGoldBonus(T_word16 reward) ;
 
 /* What the active character has earned, kept beside it (CHDATAnn.P).
-   Up to Brutal every level is open; Torment I opens with the seventh quest,
-   and each Torment after by finishing a mission in the one before. */
+   Up to Brutal every level is open; each Torment opens by finishing a mission
+   in the level just before it. */
 T_word16 DifficultyHighestOpen(T_void) ;
 /* Lowers the level chosen to one that is open. */
 T_void DifficultyKeepOpen(T_void) ;
