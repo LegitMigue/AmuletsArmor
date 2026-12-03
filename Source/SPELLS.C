@@ -547,7 +547,7 @@ T_void SpellsCastSpell (T_buttonID buttonID)
     T_spellStruct *p_spell;
     T_word32 spellpower, spellduration, spellcost;
     T_sword16 spelldif;
-    T_byte8 charlevel;
+    T_word16 charlevel;
 	T_word32 i;
 
 	DebugRoutine ("SpellsCastSpell");

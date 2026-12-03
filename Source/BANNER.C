@@ -1123,12 +1123,12 @@ T_void BannerStatusBarInit(T_void)
  *<!-----------------------------------------------------------------------*/
 T_void BannerStatusBarUpdate(T_void)
 {
-    T_word16 Health, HealthMax;
-    T_word16 Mana, ManaMax;
+    T_word32 Health, HealthMax;
+    T_word32 Mana, ManaMax;
     T_word16 Food;
     T_word16 Water;
     float load;
-    T_byte8 stmp[10];
+    T_byte8 stmp[24];
 
     DebugRoutine("BannerStatusBarUpdate");
 
@@ -1220,6 +1220,9 @@ T_void BannerUpdateManaDisplay(T_void)
     Manaleft = (StatsGetPlayerMana() + 1) / 1000;
     if (Manaleft < 1)
         Manaleft = 1;
+    /* The waves were drawn for at most the original's 300 points. */
+    if (Manaleft > 30)
+        Manaleft = 30;
 
     if (firstin == TRUE) //initialize
     {

@@ -24,60 +24,56 @@ Opcional. Se elige durante la partida: **Escape → Difficulty** (primera págin
 
 ## Nivel y características
 
-Los topes están juntos en `Include/STATS.H`; cambiarlos es cambiar un número y compilar.
+Los topes están en `Include/STATS.H`; cambiarlos es cambiar un número y compilar. Nivel, características,
+experiencia y regeneración usan ahora tipos más anchos. **La curva de experiencia es la del original.**
 
-| Qué | Original | Ahora | Por qué ahí |
-|---|---|---|---|
-| Nivel | sin tope escrito; la experiencia se desbordaba hacia el 155 | **99** | dos cifras; la experiencia necesaria (unos 1.004 millones) cabe de sobra |
-| Experiencia | volvía a empezar al pasar de 4.294 millones | se queda en el máximo | |
-| Características subiendo de nivel | 100 | **150** | caben en el byte de la partida guardada, con margen para objetos |
-| Características con objetos y hechizos | 120 | **180** | |
-| Vida y maná máximos | 300 | **600** | la posada y la barra usan números de 16 bits |
-| Regeneración | se desbordaba (un mago, hacia el nivel 104) | tope de 28.000 | deja sitio para los bonus de objetos |
+| Qué | Original | Ahora |
+|---|---|---|
+| Nivel | sin tope escrito; se desbordaba hacia el 161 | **999** |
+| Experiencia | 32 bits (4.294 millones) | 64 bits |
+| Características subiendo de nivel | 100 | **999** |
+| Características con objetos y hechizos | 120 | **1.200** |
+| Vida y maná máximos | 300 | **9.999** |
 
-Para que subir más no rompa el juego, algunas características **dejan de contar en ciertas cosas**:
+### Protecciones
 
 | Efecto | Cuenta como mucho | Motivo |
 |---|---|---|
-| Velocidad al andar y correr | 120 de velocidad (lo máximo del original) | más rápido se atraviesan huecos y puertas |
+| Velocidad al andar y correr | 120 de velocidad | más rápido se atraviesan huecos y puertas |
 | Velocidad de ataque | 100 (ya era así) | |
-| Golpe crítico | 120 de precisión (60 %) | con 180 serían casi todos críticos |
-| Puntería automática | 100 de precisión | si no, apuntaría sola a media pantalla |
+| Golpe crítico | 120 de precisión (60 %) | |
+| Puntería automática | 100 de precisión | |
+| Sigilo frente a monstruos | 150 | con 400 serías invisible siempre |
+| Empujón de un golpe | el de los golpes más fuertes del original | si no, los monstruos saldrían volando |
+| Un golpe | 65.535 | la vida de los monstruos es de 16 bits |
+| Regeneración | vida: máximo/4; maná: máximo | si no, se rellenaría sola casi al instante |
 
-Lo que sí sigue creciendo hasta 150–180: daño, carga, vida, maná, regeneración, resistencia al veneno,
-éxito de los hechizos (a partir de 100 de magia ya casi no fallan), sigilo y robo.
-
-Ningún hechizo del juego se hace más fuerte con el nivel (sus fichas tienen el multiplicador a cero), así que el
-nivel alto no descontrola la magia: solo falla menos.
+Ningún hechizo del juego se hace más fuerte con el nivel; con más nivel solo falla menos.
 
 ### Cómo queda un personaje
 
-Medido con el código del juego (`STATS.C`), con unas características iniciales de ejemplo y un arma de dato 20.
+Medido con el código del juego, con características iniciales de ejemplo y un arma de dato 20. Vida y maná en puntos.
 
-| Mago, nivel | Experiencia | Fue | Vel | Mag | Pre | Sig | Con | Vida | Maná |
-|---|---|---|---|---|---|---|---|---|---|
-| 10 | 1.310.000 | 54 | 57 | 96 | 58 | 57 | 50 | 71 | 139 |
-| 20 | 9.335.000 | 81 | 86 | 135 | 85 | 90 | 75 | 145 | 267 |
-| 30 | 30.060.000 | 115 | 116 | 150 | 120 | 119 | 98 | 243 | 424 |
-| 40 | 69.485.000 | 146 | 140 | 150 | 150 | 150 | 124 | 365 | 584 |
-| 60 | 228.435.000 | 150 | 150 | 150 | 150 | 150 | 150 | 600 | 600 |
-| 99 | 1.004.340.000 | 150 | 150 | 150 | 150 | 150 | 150 | 600 | 600 |
+| Nivel | Experiencia | Mago: Fue / Mag / Vida / Maná | Caballero: Fue / Con / Vida / Daño base |
+|---|---|---|---|
+| 10 | 1,3 millones | 54 / 96 / 71 / 139 | 63 / 59 / 76 / 945 |
+| 30 | 30 millones | 115 / 164 / 243 / 429 | 143 / 129 / 291 / 2.145 |
+| 60 | 228 millones | 206 / 262 / 683 / 1.098 | 257 / 237 / 883 / 3.855 |
+| 99 | 1.004 millones | 321 / 396 / 1.595 / 2.444 | 416 / 364 / 2.103 / 6.240 |
+| 161 | 4.264 millones | 498 / 605 / 3.856 / 5.607 | 650 / 568 / 5.075 / 9.750 |
+| 300 | 27.000 millones | 892 / 999 / 9.999 / 9.999 | 999 / 999 / 9.999 / 14.985 |
+| 999 | 1 billón | 999 / 999 / 9.999 / 9.999 | 999 / 999 / 9.999 / 14.985 |
 
-| Caballero, nivel | Fue | Vida | Maná | Daño base |
-|---|---|---|---|---|
-| 10 | 63 | 76 | 134 | 945 |
-| 20 | 99 | 166 | 241 | 1485 |
-| 30 | 143 | 291 | 370 | 2145 |
-| 40+ | 150 | 446 → 600 | 520 → 600 | 2250 (antes, como mucho 1500) |
-
-**La curva de experiencia no se ha tocado.** Pasado el nivel 30 es muy lenta (del 30 al 40 hacen falta casi 40
-millones). Los niveles de dificultad dan más experiencia; si aun así se hace pesado, se puede suavizar la curva
-a partir del 30 sin cambiar nada por debajo.
+El tope de nivel queda muy lejos de lo alcanzable. Y a partir de cierto punto (hacia el nivel 100) los monstruos
+del juego dejan de ser rival incluso en BRUTAL, y las pociones, que curan una cantidad fija, se quedan cortas:
+para esos niveles harán falta monstruos y objetos nuevos.
 
 ### Partidas guardadas
 
-El formato no cambia. Un personaje antiguo sigue igual y sus topes suben a partir de la próxima subida de nivel.
-Un personaje que ya estaba topado en 100 no recibe de golpe lo que «perdió».
+`CHDATAnn` conserva el formato de 1997, con cada valor recortado a lo que el original admite. Al lado se escribe
+`CHDATAnn.X` con los valores completos. Los personajes antiguos cargan igual. El juego original puede cargar un
+personaje nuevo, pero lo verá recortado (nivel 255, características 100, vida 300) y, si lo guarda, el archivo
+`.X` deja de valer y se pierde lo que pasaba de ahí. Para copiar un personaje hay que copiar los dos archivos.
 
 ### Visto de paso y no tocado
 

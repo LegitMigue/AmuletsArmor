@@ -1695,7 +1695,10 @@ static T_void IPlayerUpdateStealth(T_void)
 
         /* Do our random check based on if we are translucent */
         /* or invisible. */
-        stealthLevel = StatsGetPlayerStealth()>>1 ;
+        stealthLevel = StatsGetPlayerStealth() ;
+        if (stealthLevel > STATS_STEALTH_FOR_HIDING)
+            stealthLevel = STATS_STEALTH_FOR_HIDING ;
+        stealthLevel >>= 1 ;
 
         /* If invisible, minimum stealth level of 240. */
         if ((EffectPlayerEffectIsActive(PLAYER_EFFECT_INVISIBLE)) &&

@@ -27,17 +27,21 @@
 #define MAX_JUMP_POWER 60000
 
 /* Limits of a character, raised from the original's (see plan/JUGABILIDAD.md). */
-#define STATS_MAX_LEVEL             99
-#define STATS_MAX_ATTRIBUTE         150     /* by levelling up; was 100 */
-#define STATS_MAX_ATTRIBUTE_MODDED  180     /* with items and spells; was 120 */
-#define STATS_MAX_HEALTH            60000   /* hundredths: 600; was 300 */
-#define STATS_MAX_MANA              60000   /* hundredths: 600; was 300 */
-#define STATS_MAX_REGEN             28000   /* leaves room for items in 16 bits */
+#define STATS_MAX_LEVEL             999
+#define STATS_MAX_ATTRIBUTE         999     /* by levelling up; was 100 */
+#define STATS_MAX_ATTRIBUTE_MODDED  1200    /* with items and spells; was 120 */
+#define STATS_MAX_HEALTH            999900  /* hundredths: 9999; was 300 */
+#define STATS_MAX_MANA              999900  /* hundredths: 9999; was 300 */
 /* What some effects of an attribute count at most, so that the higher limits
    do not break movement, critical hits or aiming. */
 #define STATS_SPEED_FOR_MOVEMENT    120
 #define STATS_ACCURACY_FOR_CRITICAL 120
 #define STATS_ACCURACY_FOR_AIM      100
+#define STATS_STEALTH_FOR_HIDING    150
+
+/* Experience passes 32 bits long before the highest level.  (T_word64 is only
+   32 bits wide on Windows.) */
+typedef unsigned long long T_experience ;
 #define MAX_NOTE_SIZE 1000
 
 typedef enum
@@ -146,8 +150,8 @@ typedef struct _T_playerStats
    T_sword16           MaxWater;
 
    T_sword16           PoisonLevel;
-   T_sword16           RegenHealth;
-   T_sword16           RegenMana;
+   T_sword32           RegenHealth;
+   T_sword32           RegenMana;
 
    T_word16            JumpPower;
    T_word16            JumpPowerMod;
@@ -162,12 +166,12 @@ typedef struct _T_playerStats
    T_byte8             WeaponBaseDamage;
    T_sbyte8            WeaponBaseSpeed;
    T_word32            AttackSpeed;
-   T_word16            AttackDamage;
+   T_word32            AttackDamage;
 
    E_Boolean           playerisalive;
 
    T_byte8 /*E_statsClassType*/    ClassType;
-   T_byte8             Attributes[NUM_ATTRIBUTES];
+   T_word16            Attributes[NUM_ATTRIBUTES];
    T_sword16           AttributeMods[NUM_ATTRIBUTES];
    T_sword16           Coins[EQUIP_TOTAL_COIN_TYPES];
    T_sword16           Bolts[EQUIP_TOTAL_BOLT_TYPES];
@@ -179,9 +183,9 @@ typedef struct _T_playerStats
    T_word16            Load;
    T_word16            MaxLoad;
 
-   T_byte8             Level;
-   T_word32            Experience;
-   T_word32            ExpNeeded;
+   T_word16            Level;
+   T_experience        Experience;
+   T_experience        ExpNeeded;
 
    T_byte8 /*E_spellsSpellSystemType*/ SpellSystem;
    T_byte8             ActiveRunes[9];
@@ -272,8 +276,8 @@ extern T_playerStats *G_activeStats ;
 
 /** Function prototypes **/
 T_void StatsInit(T_void);
-T_void StatsSetPlayerMana(T_word16 value);
-T_void StatsSetPlayerHealth(T_word16 value);
+T_void StatsSetPlayerMana(T_word32 value);
+T_void StatsSetPlayerHealth(T_word32 value);
 T_void StatsChangePlayerMana(T_sword16 amt);
 T_void StatsChangePlayerHealth(T_sword16 amt);
 T_void StatsTakeDamage(T_word16 type, T_word16 amt);

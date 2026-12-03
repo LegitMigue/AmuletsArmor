@@ -240,7 +240,8 @@ T_void PeopleHereGetPlayerIDSelfStruct(T_playerIDSelf *p_self)
     p_self->adventure = PeopleHereGetOurAdventure();
 	p_self->quest = StatsGetCurrentQuestNumber();
 	p_self->classType = StatsGetPlayerClassType();
-	p_self->level = StatsGetPlayerLevel();
+	/* One byte in the packet; only shown in the list of other players. */
+	p_self->level = (T_byte8)((StatsGetPlayerLevel() > 255) ? 255 : StatsGetPlayerLevel());
 
     DebugEnd();
 }

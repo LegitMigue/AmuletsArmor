@@ -23,6 +23,14 @@
 #include "SERVERSH.H"
 #include "STATS.H"
 
+/* How hard a blow pushes.  It stops growing where the strongest blows of the
+   original did, or strong characters would send creatures flying. */
+#define MAX_PUSH 80
+static T_sword16 IPush(T_word16 damage)
+{
+    return (T_sword16)(((damage / 90) > MAX_PUSH) ? MAX_PUSH : (damage / 90)) ;
+}
+
 /* Module:  Server Shared Routines (between client server and game server) */
 extern T_sword32 G_sourceX, G_sourceY, G_sourceZ ;
 
@@ -112,14 +120,14 @@ E_Boolean ServerDamageObjectXYZ(
                         /* Pull the creature. */
                         ObjectAccelFlat(
                             p_obj,
-                            -(p_damageInfo->damage/90),
+                            -IPush(p_damageInfo->damage),
                             angle) ;
                         ObjectForceUpdate(p_obj) ;
                     } else {
                         /* Push the creature. */
                         ObjectAccelFlat(
                             p_obj,
-                            p_damageInfo->damage/90,
+                            IPush(p_damageInfo->damage),
                             angle) ;
                         ObjectForceUpdate(p_obj) ;
                     }
@@ -150,14 +158,14 @@ E_Boolean ServerDamageObjectXYZ(
                         /* Pull the creature. */
                         ObjectAccelFlat(
                             p_obj,
-                            -(p_damageInfo->damage/90),
+                            -IPush(p_damageInfo->damage),
                             angle) ;
                         ObjectForceUpdate(p_obj) ;
                     } else {
                         /* Push the creature. */
                         ObjectAccelFlat(
                             p_obj,
-                            p_damageInfo->damage/90,
+                            IPush(p_damageInfo->damage),
                             angle) ;
                         ObjectForceUpdate(p_obj) ;
                     }

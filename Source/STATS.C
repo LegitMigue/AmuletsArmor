@@ -31,6 +31,7 @@
 #include "SPELLS.H"
 #include "SPELTYPE.H"
 #include "STATS.H"
+#include "STATSAVE.H"
 #include "TICKER.H"
 #include "VIEW.H"
 #include <direct.h>
@@ -458,9 +459,8 @@ T_void StatsInit (T_void)
  * Routine:  IStatsCalcRegeneration
  *-------------------------------------------------------------------------*/
 /**
- *  Regeneration of health and mana from attributes, level and class.  It is
- *  worked out in 32 bits: at high levels it no longer fits the 16 it is
- *  kept in.
+ *  Regeneration of health and mana from attributes, level and class.  At
+ *  high levels it no longer fits 16 bits.
  *
  *<!-----------------------------------------------------------------------*/
 static T_void IStatsCalcRegeneration (T_void)
@@ -486,10 +486,16 @@ static T_void IStatsCalcRegeneration (T_void)
             break;
     }
 
-    if (health > STATS_MAX_REGEN) health = STATS_MAX_REGEN;
-    if (mana > STATS_MAX_REGEN) mana = STATS_MAX_REGEN;
-    G_activeStats->RegenHealth = (T_sword16)health;
-    G_activeStats->RegenMana = (T_sword16)mana;
+    /* It grows with attribute times level while health and mana stop at a
+       maximum, so at very high levels it would refill them almost at once.
+       These limits are not met by any level the original could reach. */
+    if (health > G_activeStats->MaxHealth / 4)
+        health = G_activeStats->MaxHealth / 4;
+    if (mana > G_activeStats->MaxMana)
+        mana = G_activeStats->MaxMana;
+
+    G_activeStats->RegenHealth = health;
+    G_activeStats->RegenMana = mana;
 }
 
 T_void StatsCalcClassStats (T_void)
@@ -590,7 +596,7 @@ T_void StatsCalcClassStats (T_void)
 
 
 
-T_void StatsSetPlayerHealth (T_word16 amount)
+T_void StatsSetPlayerHealth (T_word32 amount)
 {
 	DebugRoutine ("StatsSetPlayerHealth");
 
@@ -602,7 +608,7 @@ T_void StatsSetPlayerHealth (T_word16 amount)
 	DebugEnd();
 }
 
-T_void StatsSetPlayerMana (T_word16 amount)
+T_void StatsSetPlayerMana (T_word32 amount)
 {
     DebugRoutine ("StatsSetPlayerMana");
 
@@ -1188,19 +1194,16 @@ T_void StatsTakeDamage (T_word16 type, T_word16 amt)
 
 T_void StatsChangePlayerExperience (T_sword32 amt)
 {
-    T_word32 NextLevel;
+    T_experience NextLevel;
     T_word16 i,j;
     T_sbyte8 where;
-    T_byte8 old_attributes[ATTRIBUTE_UNKNOWN];
+    T_word16 old_attributes[ATTRIBUTE_UNKNOWN];
 
     DebugRoutine ("StatsChangePlayerExperience");
     if (amt > 0)
     {
         amt = DifficultyExperience(amt) ;
-        if ((T_word32)amt > 0xFFFFFFFFUL - G_activeStats->Experience)
-            G_activeStats->Experience = 0xFFFFFFFFUL;
-        else
-            G_activeStats->Experience += amt;
+        G_activeStats->Experience += amt;
 
         /* check for new level gained */
         while ((G_activeStats->Level < STATS_MAX_LEVEL) &&
@@ -1211,8 +1214,9 @@ T_void StatsChangePlayerExperience (T_sword32 amt)
 
             NextLevel = G_activeStats->ExpNeeded;
             NextLevel += 2000;
-            NextLevel += 10000*(G_activeStats->Level);
-            NextLevel += 3000*(G_activeStats->Level * G_activeStats->Level);
+            NextLevel += 10000*(T_experience)G_activeStats->Level;
+            NextLevel += 3000*(T_experience)G_activeStats->Level *
+                         G_activeStats->Level;
 
             G_activeStats->ExpNeeded=NextLevel;
             if (EffectSoundIsOn())
@@ -1305,7 +1309,7 @@ T_void StatsChangePlayerExperience (T_sword32 amt)
     {
         /* clip experience to 0 if necessary */
         amt = -amt;
-        if ((T_word32)amt > G_activeStats->Experience) amt = G_activeStats->Experience;
+        if ((T_experience)amt > G_activeStats->Experience) amt = (T_sword32)G_activeStats->Experience;
 //        sprintf (stmp,"^014You have lost %d experience.",amt);
         G_activeStats->Experience -= amt;
     }
@@ -1881,12 +1885,12 @@ T_void StatsDisplayStatisticsPage (T_void)
 
    /* set exp gained */
    TxtboxID=FormFindObjID(510);
-   sprintf (stmp,"%d",StatsGetPlayerExperience());
+   sprintf (stmp,"%llu",StatsGetPlayerExperience());
    TxtboxSetData(TxtboxID,stmp);
 
    /* set exp needed */
    TxtboxID=FormFindObjID(511);
-   sprintf (stmp,"%d",StatsGetPlayerExpNeeded());
+   sprintf (stmp,"%llu",StatsGetPlayerExpNeeded());
    TxtboxSetData(TxtboxID,stmp);
 /* moved to banner.c */
 #if 0
@@ -2180,13 +2184,13 @@ T_void StatsCalcPlayerAttackSpeed (T_void)
 
 T_void StatsCalcPlayerAttackDamage (T_void)
 {
-    T_word16 damage=0;
+    T_word32 damage=0;
     T_byte8 weaponmod;
     DebugRoutine ("StatsCalcPlayerAttackDamage");
 
     weaponmod = G_activeStats->WeaponBaseDamage;
 
-    damage=(StatsGetPlayerAttribute(ATTRIBUTE_STRENGTH)*weaponmod)/2;
+    damage=((T_word32)StatsGetPlayerAttribute(ATTRIBUTE_STRENGTH)*weaponmod)/2;
     G_activeStats->AttackDamage = damage;
 
     /* check for class bonuses */
@@ -2229,7 +2233,7 @@ T_void StatsCalcPlayerAttackDamage (T_void)
 
 T_word16 StatsGetPlayerAttackDamage (T_void)
 {
-    T_word16 retvalue;
+    T_word32 retvalue;
     T_word16 accuracy;
     DebugRoutine ("StatsGetPlayerAttackDamage");
 
@@ -2247,6 +2251,9 @@ T_word16 StatsGetPlayerAttackDamage (T_void)
         retvalue *=2;
     }
     else G_hitWasCritical=FALSE;
+
+    /* A creature's health has 16 bits: more than that is of no use. */
+    if (retvalue > 0xFFFF) retvalue = 0xFFFF;
 
     DebugEnd();
     return (retvalue);
@@ -2385,7 +2392,7 @@ T_word16  StatsGetPlayerAttribute (E_statsAttributeType attribute)
     if (temp < 10) temp = 10;
     if (temp > STATS_MAX_ATTRIBUTE_MODDED) temp= STATS_MAX_ATTRIBUTE_MODDED;
 
-    retvalue = (T_byte8)temp;
+    retvalue = (T_word16)temp;
 
     DebugEnd();
     return (retvalue);
@@ -2627,6 +2634,7 @@ E_Boolean StatsDeleteCharacter (T_byte8 selected)
         /* remove character file */
         sprintf (stmp,STATS_CHARACTER_FILE_FMT,G_serverID,selected);
         remove (stmp);
+        StatsFileRemoveExtra (stmp);
 
         G_savedCharacters[selected].status=CHARACTER_STATUS_UNDEFINED;
         strcpy (G_savedCharacters[selected].name,"<empty>");
@@ -2937,11 +2945,11 @@ T_void StatsLoadCharacterUIInit (T_void)
     TxtboxSetData (TxtboxID,tempstr);
 
     TxtboxID=FormFindObjID(511);
-    sprintf (tempstr,"%d",StatsGetPlayerExperience());
+    sprintf (tempstr,"%llu",StatsGetPlayerExperience());
     TxtboxSetData (TxtboxID,tempstr);
 
     TxtboxID=FormFindObjID(512);
-    sprintf (tempstr,"%d",StatsGetPlayerExpNeeded());
+    sprintf (tempstr,"%llu",StatsGetPlayerExpNeeded());
     TxtboxSetData (TxtboxID,tempstr);
 
     /* temporarily disable mail button */
@@ -3587,7 +3595,7 @@ E_Boolean StatsLoadCharacter (T_byte8 selected)
             success=TRUE;
             /* file is available, load character */
             /* get the statistics */
-            fread (G_activeStats,sizeof(T_playerStats),1,fin);
+            StatsFileRead (fin, filename, G_activeStats);
             /* get the inventory items */
             InventoryReadItemsList(fin);
             fclose (fin);
@@ -3649,7 +3657,7 @@ E_Boolean StatsSaveCharacter (T_byte8 selected)
         if (fout != NULL)
         {
             /* write player statistics */
-            fwrite (G_activeStats,sizeof(T_playerStats),1,fout);
+            StatsFileWrite (fout, filename, G_activeStats);
             /* write player inventory list */
             /* get up to 200 inventory items for player */
             /* and append each to file. */
