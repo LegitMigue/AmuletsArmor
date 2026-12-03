@@ -690,7 +690,9 @@ static T_3dSide *P_sideFront ;
 static T_3dSide *P_sideBack ;
 static T_sword16 G_deltaFloors, G_deltaCeilings;
 static T_3dSegment *P_segment ;
-static T_sword16 G_xLeft, G_xRight, G_screenXLeft, G_screenXRight ;
+static T_sword16 G_xLeft, G_xRight ;
+/* Where the ends of the wall fall, which can be far outside the screen. */
+static T_sword32 G_screenXLeft, G_screenXRight ;
 static T_sword16 G_relativeTop ;
 static T_sword16 G_relativeBottom ;
 static T_sword16 G_eyeLevel ;
@@ -770,7 +772,8 @@ typedef struct  {
     T_sword32 fromZ ;
     T_sword32 zTop ;
     T_sword32 interX, interZ ;
-    T_sword32 a, c, d, e, f, g, i, eprime ;
+    T_sword32 a, c, d, e, g, i ;
+    long long f ;                      /* grows with the size of the view */
     T_sword32 Bx, By, Bz ;
     T_sword32 Vx, Vz ;
     T_byte8 *p_texture ;
@@ -1065,8 +1068,8 @@ T_void IDrawNode(T_word16 nodeIndex) ;
 T_void IDrawSSector(T_word16 ssectorIndex) ;
 T_void IDrawSegment(T_word16 segmentIndex) ;
 T_void IAddWall(
-           T_sword16 sx1,
-           T_sword16 sx2,
+           T_sword32 sx1,
+           T_sword32 sx2,
            T_sword16 relativeBottom,
            T_sword16 relativeTop,
            T_sword16 relativeFromZ,
@@ -1991,6 +1994,51 @@ if (G_didDrawWall)
 #endif
 }
 
+/* The renderer's arithmetic was written for a 320x200 screen.  With a larger
+   view these products no longer fit in 32 bits: textures slid up and down
+   with distance and walls vanished.  Same results, with room to spare. */
+static long long IScale16(long long a, T_sword32 b)
+{
+    return (long long)(((double)a * (double)b) / 65536.0) ;
+}
+
+/* Screen column of a point at (already scaled) x with 1/z of invD. */
+static T_sword32 IScreenColumn(T_sword32 x, T_sword32 invD)
+{
+    return (T_sword32)(VIEW3D_HALF_WIDTH - (IScale16(x, invD) >> 16)) ;
+}
+
+static T_sword16 IColumn16(T_sword32 x)
+{
+    if (x > 30000)
+        return 30000 ;
+    if (x < -30000)
+        return -30000 ;
+    return (T_sword16)x ;
+}
+
+/* Screen row of a 16.16 position, kept in range of the row variables. */
+static T_sword16 IPixelRow(long long y)
+{
+    long long row = (y + 0x8000) >> 16 ;
+
+    if (row > 30000)
+        return 30000 ;
+    if (row < -30000)
+        return -30000 ;
+    return (T_sword16)row ;
+}
+
+/* A texture coordinate in 16.16, keeping the low bits as 32 bits would. */
+static T_sword32 ITextureQuotient(long long top, T_sword32 bottom)
+{
+    long long whole = top / bottom ;
+    long long rest = top % bottom ;
+
+    return (T_sword32)(T_word32)(unsigned long long)
+            (whole * 65536 + (rest * 65536) / bottom) ;
+}
+
 /*-------------------------------------------------------------------------*
  * Routine:  IIsSegmentGood
  *-------------------------------------------------------------------------*/
@@ -2232,18 +2280,16 @@ G_relativeFromZOld = G_relativeFromZ ;
                   ((G_relativeToX * MathInvDistanceLookup(G_relativeToZ))
                       >> 16)) ;
 */
-    G_screenXLeft = G_xLeft = (T_sword16)(VIEW3D_HALF_WIDTH -
-                  (MultAndShift16(
-                      fovFromX,
-                      MathInvDistanceLookup(G_relativeFromZ>>16)) >> 16)) ;
+    G_screenXLeft = IScreenColumn(fovFromX,
+                        MathInvDistanceLookup(G_relativeFromZ>>16)) ;
+    G_xLeft = IColumn16(G_screenXLeft) ;
 /* TESTING */
 if (G_screenXLeft > 0)
   G_screenXLeft-- ;
 
-    G_screenXRight = G_xRight = (T_sword16)(VIEW3D_HALF_WIDTH -
-                  (MultAndShift16(
-                      fovToX,
-                      MathInvDistanceLookup(G_relativeToZ>>16)) >> 16)) ;
+    G_screenXRight = IScreenColumn(fovToX,
+                        MathInvDistanceLookup(G_relativeToZ>>16)) ;
+    G_xRight = IColumn16(G_screenXRight) ;
 
     /* Make sure the wall is on the screen, or we'll just quit. */
     /* Nothing off the left. */
@@ -2373,8 +2419,6 @@ G_wall.i = Bx >> 10 ;
 G_wall.c *= G_focalX ;
 G_wall.i *= G_focalX ;
 G_wall.f *= G_focalX ;
-
-G_wall.eprime = G_wall.e * (-VIEW3D_HALF_HEIGHT) ;
 
 G_wall.By = By ;
 
@@ -2787,22 +2831,23 @@ ITestMinMax(1005) ;
  *
  *<!-----------------------------------------------------------------------*/
 T_void IAddWall(
-           T_sword16 sx1,
-           T_sword16 sx2,
+           T_sword32 sx1,
+           T_sword32 sx2,
            T_sword16 relativeBottom,
            T_sword16 relativeTop,
            T_sword16 relativeFromZ,
            T_sword16 relativeToZ)
 {
     /* Texture variables. */
-    T_sword32 topu, topv, bottomCalc ;
+    long long topu ;
+    T_sword32 topv, bottomCalc ;
     T_sword32 u, v ;
     T_sword32 du;
-    T_sword32 y1, y2, dy1, dy2 ;
-    T_sword32 scrYBottomLeft ;  // 1
-    T_sword32 scrYBottomRight ; // 2
-    T_sword32 scrYTopRight ;    // 3
-    T_sword32 scrYTopLeft ;     // 4
+    long long y1, y2, dy1, dy2 ;
+    long long scrYBottomLeft ;  // 1
+    long long scrYBottomRight ; // 2
+    long long scrYTopRight ;    // 3
+    long long scrYTopLeft ;     // 4
     T_sword32 interZ ;   /* Intersection of view line to wall. */
     T_sword32 cosineAngle ;
     T_sword32 invDFromZ ;
@@ -2816,8 +2861,8 @@ T_void IAddWall(
     T_sword16 absoluteTop ;
     T_sword16 absoluteBottom ;
     T_word16 sizeX, sizeY ;
-    T_sword16 dx ;
-    T_sword16 leftEdge ;
+    T_sword32 dx ;
+    T_sword32 leftEdge ;
     T_byte8 shift ;
     T_byte8 shiftOrig ;
     T_word16 sizeXX, sizeYY ;
@@ -2859,8 +2904,8 @@ INDICATOR_LIGHT(825, INDICATOR_GREEN) ;
     invDToZ = MathInvDistanceLookup(relativeToZ) ;
 //    scrYBottomLeft = VIEW3D_HALF_HEIGHT + ((relativeBottom*invDFromZ)>>16) ;
 //    scrYBottomRight = VIEW3D_HALF_HEIGHT + ((relativeBottom*invDToZ)>>16) ;
-scrYBottomLeft = (VIEW3D_HALF_HEIGHT<<16) + MultAndShift16(relBot32, invDFromZ) ;
-scrYBottomRight = (VIEW3D_HALF_HEIGHT<<16) + MultAndShift16(relBot32, invDToZ) ;
+scrYBottomLeft = VIEW3D_HALF_HEIGHT*65536LL + IScale16(relBot32, invDFromZ) ;
+scrYBottomRight = VIEW3D_HALF_HEIGHT*65536LL + IScale16(relBot32, invDToZ) ;
 INDICATOR_LIGHT(825, INDICATOR_RED) ;
     /* Don't do any wall pieces that are above the screen. */
     if ((scrYBottomLeft < 0) && (scrYBottomRight < 0))  {
@@ -2871,8 +2916,8 @@ INDICATOR_LIGHT(825, INDICATOR_RED) ;
 INDICATOR_LIGHT(829, INDICATOR_GREEN) ;
 //    scrYTopLeft = VIEW3D_HALF_HEIGHT + ((relativeTop*invDFromZ)>>16) ;
 //    scrYTopRight = VIEW3D_HALF_HEIGHT + ((relativeTop*invDToZ)>>16) ;
-scrYTopLeft = (VIEW3D_HALF_HEIGHT<<16) + MultAndShift16(relTop32, invDFromZ) ;
-scrYTopRight = (VIEW3D_HALF_HEIGHT<<16) + MultAndShift16(relTop32, invDToZ) ;
+scrYTopLeft = VIEW3D_HALF_HEIGHT*65536LL + IScale16(relTop32, invDFromZ) ;
+scrYTopRight = VIEW3D_HALF_HEIGHT*65536LL + IScale16(relTop32, invDToZ) ;
 INDICATOR_LIGHT(829, INDICATOR_RED) ;
 
     /* Don't do any wall pieces that are below the screen. */
@@ -2893,16 +2938,24 @@ y2 = scrYBottomLeft ;
 INDICATOR_LIGHT(833, INDICATOR_GREEN) ;
 //    dy1 = Div32by32To1616Asm(scrYTopRight - scrYTopLeft, dx) ;
 //    dy2 = Div32by32To1616Asm(scrYBottomRight - scrYBottomLeft, dx) ;
-dy1 = Div32by32To1616Asm(((scrYTopRight - scrYTopLeft)>>16), dx) ;
-dy2 = Div32by32To1616Asm(((scrYBottomRight - scrYBottomLeft)>>16), dx) ;
+dy1 = (long long)((double)((scrYTopRight - scrYTopLeft)>>16) * 65536.0 / dx) ;
+dy2 = (long long)((double)((scrYBottomRight - scrYBottomLeft)>>16) * 65536.0 / dx) ;
 INDICATOR_LIGHT(833, INDICATOR_RED) ;
 INDICATOR_LIGHT(837, INDICATOR_GREEN) ;
     /* If we are off the egde, skip enough to get the right starting */
     /* location. */
     if (sx1 < VIEW3D_CLIP_LEFT)  {
         leftEdge = VIEW3D_CLIP_LEFT - sx1 ;
-        y1 += leftEdge * dy1 ;
-        y2 += leftEdge * dy2 ;
+        if (leftEdge <= 4096)  {
+            y1 += leftEdge * dy1 ;
+            y2 += leftEdge * dy2 ;
+        } else {
+            /* Too far for the rounded step to land accurately. */
+            y1 += (long long)((double)(scrYTopRight - scrYTopLeft) *
+                        leftEdge / dx) ;
+            y2 += (long long)((double)(scrYBottomRight - scrYBottomLeft) *
+                        leftEdge / dx) ;
+        }
 
         sx1 = VIEW3D_CLIP_LEFT ;
     }
@@ -2944,7 +2997,8 @@ INDICATOR_LIGHT(837, INDICATOR_RED) ;
     bottomCalc = stepA*halfOffX + G_wall.c ;
     topv = stepG*halfOffX + G_wall.i ;
 
-    topu = stepD * halfOffX + G_wall.eprime + G_wall.f ;
+    topu = (long long)stepD * halfOffX +
+            (long long)G_wall.e * (-VIEW3D_HALF_HEIGHT) + G_wall.f ;
 
 //    topu = ((G_wall.d * halfOffX)>>1) + (G_wall.eprime>>1) + (G_wall.f>>1) ;
 
@@ -3006,12 +3060,7 @@ INDICATOR_LIGHT(845, INDICATOR_GREEN) ;
 
 // Chopped up alot, but pits don't work
 //                  u = (((topu<<4) / (bottomCalc>>4)) << 14) ;
-                testa = (topu<<2) ;
-                testb = (bottomCalc>>4) ;
-                testc = testa / testb ;
-                testd = testa % testb ;
-                teste = Div32by32To1616Asm(testd, testb) ;
-                u = ((testc<<16)+teste) ;
+                u = ITextureQuotient(topu*4, bottomCalc>>4) ;
 /*
 printf("a: %08X  b: %08X  c: %08X  d: %08X  e: %08X  u: %08X\n",
     testa,
@@ -3087,8 +3136,8 @@ DebugCheck(x < VIEW3D_WIDTH) ;
 DebugCheck(minY <= VIEW3D_HEIGHT) ;
         maxY = G_maxY[x] ;
 DebugCheck(maxY <= VIEW3D_HEIGHT) ;
-        top = (T_sword16)((y1 + 0x8000) >> 16) ;
-        bottom = (T_sword16)((y2 + 0x8000) >> 16) ;
+        top = IPixelRow(y1) ;
+        bottom = IPixelRow(y2) ;
 
         /* Check to see if there are any objects at this slice. */
         if ((G_newLine) && (interZ >= G_screenObjectDistance[x]))  {
@@ -3845,6 +3894,11 @@ static T_word16 IRowShift(T_word32 sizeY)
 {
     T_word16 shift = 0 ;
 
+    /* The same as the row drawers below, also for the odd heights that the
+       smallest mip levels can have. */
+    if (sizeY <= 256)
+        return MathPower2Lookup(sizeY) ;
+
     while ((1u << shift) < sizeY)
         shift++ ;
     return shift ;
@@ -4118,7 +4172,8 @@ E_Boolean IFindObject(T_3dObject *p_obj)
     relativeHeight = G_eyeLevel32 - ObjectGetZ(p_obj) ;
 
     /* Get 1/z */
-    invD = MathInvDistanceLookup(relativeZ>>16) ;
+    invD = MathInvDistanceLookup(((relativeZ>>16) < MATH_MAX_DISTANCE) ?
+                    (relativeZ>>16) : MATH_MAX_DISTANCE-1) ;
 
     /* Find where the left is on the screen. */
     screenRightX = VIEW3D_HALF_WIDTH -
@@ -5103,6 +5158,7 @@ T_void IDrawFloorRun(
     T_sword32 x, y, dx, dy ;
     T_sword32 delta ;
     T_sword32 distance ;
+    long long reach, leftX, leftY, rightX, rightY ;
     T_byte8 *p_shade ;
     T_word16 sizeX, sizeY ;
     T_word16 left, right, amount ;
@@ -5169,14 +5225,14 @@ DebugCheck(start < SCREEN_SIZE_X) ;
             /* Floor */
 //            distance = ((G_eyeLevel - p_sector->floorHt) *
 //                        MathInvDistanceLookup(row - VIEW3D_HALF_HEIGHT)) ;
-            distance = MultAndShift16(
+            reach = IScale16(
                            G_eyeLevel32 - (p_sector->floorHt << 16),
                            MathInvDistanceLookup(row-VIEW3D_HALF_HEIGHT)) ;
         } else {
             /* Ceiling */
 //            distance = -((G_eyeLevel - p_sector->ceilingHt) *
 //                        MathInvDistanceLookup(VIEW3D_HALF_HEIGHT-row)) ;
-            distance = -MultAndShift16(
+            reach = -IScale16(
                            G_eyeLevel32 - (p_sector->ceilingHt << 16),
                            MathInvDistanceLookup(VIEW3D_HALF_HEIGHT-row)) ;
         }
@@ -5188,32 +5244,33 @@ DebugCheck(start < SCREEN_SIZE_X) ;
         /* The two ends of the row, as forward distance plus a sideways
            step to each edge of the view.  Exact for any FOV, unlike a
            lookup of the edge angle. */
-        x = PlayerGetX() + MultAndShift16(distance,
+        /* Near the horizon these are further than 32 bits reach: the
+           positions wrap, but the step across the row must not. */
+        leftX = IScale16(reach,
                 G_3dCosPlayerAngle + MultAndShift16(G_fovTanEdge, G_3dSinPlayerAngle)) ;
-        y = PlayerGetY() + MultAndShift16(distance,
+        leftY = IScale16(reach,
                 -G_3dSinPlayerAngle + MultAndShift16(G_fovTanEdge, G_3dCosPlayerAngle)) ;
-
-        dx = PlayerGetX() + MultAndShift16(distance,
+        rightX = IScale16(reach,
                 G_3dCosPlayerAngle - MultAndShift16(G_fovTanEdge, G_3dSinPlayerAngle)) ;
-        dy = PlayerGetY() + MultAndShift16(distance,
+        rightY = IScale16(reach,
                 -G_3dSinPlayerAngle - MultAndShift16(G_fovTanEdge, G_3dCosPlayerAngle)) ;
 
+        x = (T_sword32)(T_word32)(unsigned long long)(PlayerGetX() + leftX) ;
+        y = (T_sword32)(T_word32)(unsigned long long)(PlayerGetY() + leftY) ;
+
         /* Shading uses the distance to the edge of the view. */
-        distance = MultAndShift16(distance, MathInvCosineLookup(G_halfFovAngle)) ;
+        reach = IScale16(reach, MathInvCosineLookup(G_halfFovAngle)) ;
+        if (reach > 0x7FFFFFFF)
+            reach = 0x7FFFFFFF ;
+        distance = (T_sword32)reach ;
 
         if (row >= VIEW3D_HALF_HEIGHT)  {
             x -= ((T_sword32)p_sectorInfo->textureXOffset) << 16 ;
             y -= ((T_sword32)p_sectorInfo->textureYOffset) << 16 ;
-
-            dx -= ((T_sword32)p_sectorInfo->textureXOffset) << 16 ;
-            dy -= ((T_sword32)p_sectorInfo->textureYOffset) << 16 ;
         }
 
-        dx -= x ;
-        dy -= y ;
-
-        dx = dx / VIEW3D_WIDTH ;
-        dy = dy / VIEW3D_WIDTH ;
+        dx = (T_sword32)((rightX - leftX) / VIEW3D_WIDTH) ;
+        dy = (T_sword32)((rightY - leftY) / VIEW3D_WIDTH) ;
 
         /* Skip over to the first pixel */
         x += dx * start ;
