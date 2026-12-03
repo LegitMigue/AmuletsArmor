@@ -5,7 +5,9 @@
  * The statistics panel has the character sheet of the original and, behind
  * it, pages that add everything up: attributes, blows, defence, magic, the
  * body, the campaign and the effects in force.  The arrows in the title bar
- * turn the pages, and so does a click on the panel.
+ * turn the pages, and so does a click on the panel.  A click on one of the
+ * six attributes, in the sheet or in their page, opens its card: what it
+ * raises, what it gives now and what more of it would give.
  *
  * @addtogroup STATSUI
  * @brief Statistics detail pages
@@ -45,6 +47,12 @@
 #define LINE_STEP       8
 #define MAX_LINES       15
 
+/* Where the six attributes are, in the sheet and in their page. */
+#define SHEET_NAMES_LEFT    282
+#define SHEET_FIRST_Y       35
+#define SHEET_STEP          10
+#define LIST_STEP           (2 * LINE_STEP)
+
 /* Colours of the game's palette. */
 #define SHADE_BODY      69
 #define SHADE_HEADING   66
@@ -75,6 +83,7 @@ typedef struct {
 } T_line ;
 
 static E_page G_page = PAGE_SHEET ;
+static int G_card = -1 ;                /* the attribute looked into, or none */
 static T_line G_lines[MAX_LINES] ;
 static T_word16 G_numLines ;
 static T_resourceFile G_fontFile ;
@@ -121,32 +130,241 @@ static T_void IBonus(const char *p_label, T_word32 percent)
                 (unsigned long)percent) ;
 }
 
+/* In the order of the sheet. */
+#define NUM_CARDS 6
+
+static const struct {
+    E_statsAttributeType attribute ;
+    const char *name ;
+} G_attributes[NUM_CARDS] = {
+    { ATTRIBUTE_STRENGTH, "Strength" },
+    { ATTRIBUTE_CONSTITUTION, "Constitution" },
+    { ATTRIBUTE_ACCURACY, "Accuracy" },
+    { ATTRIBUTE_STEALTH, "Stealth" },
+    { ATTRIBUTE_MAGIC, "Magic" },
+    { ATTRIBUTE_SPEED, "Speed" },
+} ;
+
 static T_void IAttributes(T_void)
 {
-    static const struct {
-        E_statsAttributeType attribute ;
-        const char *name ;
-    } list[] = {
-        { ATTRIBUTE_STRENGTH, "Strength" },
-        { ATTRIBUTE_CONSTITUTION, "Constitution" },
-        { ATTRIBUTE_ACCURACY, "Accuracy" },
-        { ATTRIBUTE_STEALTH, "Stealth" },
-        { ATTRIBUTE_MAGIC, "Magic" },
-        { ATTRIBUTE_SPEED, "Speed" },
-    } ;
     char detail[24] ;
     T_word16 i ;
 
-    for (i=0; i<sizeof(list)/sizeof(list[0]); i++) {
-        int total = StatsGetPlayerAttribute(list[i].attribute) ;
-        int mod = StatsGetPlayerAttributeMod(list[i].attribute) ;
+    for (i=0; i<NUM_CARDS; i++) {
+        int total = StatsGetPlayerAttribute(G_attributes[i].attribute) ;
+        int mod = StatsGetPlayerAttributeMod(G_attributes[i].attribute) ;
 
-        ILine(list[i].name, (mod > 0) ? INK_GOOD : ((mod < 0) ? INK_BAD : INK),
+        ILine(G_attributes[i].name,
+                (mod > 0) ? INK_GOOD : ((mod < 0) ? INK_BAD : INK),
                 "%d", total) ;
         snprintf(detail, sizeof(detail), "  own %d", total - mod) ;
         ILine(detail, INK_LABEL, "worn %+d", mod) ;
     }
     ILine("Level", INK, "%d", (int)StatsGetPlayerLevel()) ;
+    ILine("Click one to learn more", INK_TITLE, "%s", "") ;
+}
+
+/* A part of a card: what is raised, in the colour of a heading. */
+static T_void IHead(const char *p_label)
+{
+    ILine(p_label, INK_TITLE, "%s", "") ;
+}
+
+/* A figure that only grows up to, or from, some value of the attribute. */
+static T_void IRange(int value, int from, int to)
+{
+    if (value < from)
+        ILine("  starts past", INK_LABEL, "%d", from) ;
+    else if (to && (value >= to))
+        ILine("  at its limit", INK_GOOD, "%d", to) ;
+    else if (to)
+        ILine("  grows up to", INK, "%d", to) ;
+    else
+        ILine("  has no limit", INK_GOOD, "%s", "") ;
+}
+
+static T_void IStrength(const T_statsFigures *p_f)
+{
+    int total = StatsGetPlayerAttribute(ATTRIBUTE_STRENGTH) ;
+    T_word32 least = total ? (p_f->blowLeast * 10) / total : 0 ;
+    T_word32 load = total ? (StatsGetPlayerMaxLoad() * 10UL) / total : 0 ;
+
+    IHead("Damage of your blows") ;
+    ILine("  now", INK, "%s - %s", IHundredths(p_f->blowLeast),
+            IHundredths(p_f->blowMost)) ;
+    ILine("  10 more give", INK_GOOD, "+%s - %s", IHundredths(least),
+            IHundredths(2 * least)) ;
+    ILine("  has no limit", INK_GOOD, "%s", "") ;
+    ILine("  with this weapon", INK_LABEL, "%s", "") ;
+    IHead("Load you can carry") ;
+    ILine("  now", INK, "%d.%d kg",
+            StatsGetPlayerMaxLoad() / 10, StatsGetPlayerMaxLoad() % 10) ;
+    ILine("  10 more give", INK_GOOD, "+%lu.%lu kg",
+            (unsigned long)(load / 10), (unsigned long)(load % 10)) ;
+}
+
+/* What ten more of an attribute add each minute to a regeneration that is
+   so many times attribute x (level + 5), in hundredths, with a full belly. */
+static T_word32 IRegenOfTen(T_word32 halves, T_word32 divisor)
+{
+    T_word32 step = (10UL * (StatsGetPlayerLevel() + 5) * halves) / 2 ;
+
+    step = SkillsRaised(step,
+            (divisor == 8) ? SKILL_HEALTH_REGEN : SKILL_MANA_REGEN) ;
+    return (step * 10) / divisor ;
+}
+
+/* The line for ten more of an attribute in a regeneration, unless it has
+   reached the most that STATS.C allows it. */
+static T_void IRegenLine(int own, T_word32 halves, T_word32 divisor,
+        T_word32 ceiling)
+{
+    if ((T_word32)own * (StatsGetPlayerLevel() + 5) * halves / 2 >= ceiling)
+        ILine("  at its limit", INK_GOOD, "%s", "") ;
+    else
+        ILine("  10 more give", INK_GOOD, "+%s",
+                IHundredths(IRegenOfTen(halves, divisor))) ;
+}
+
+static T_void IConstitution(const T_statsFigures *p_f)
+{
+    int total = StatsGetPlayerAttribute(ATTRIBUTE_CONSTITUTION) ;
+    int own = StatsGetPlayerConstitution() ;
+    T_word32 gain = SkillsRaised((own + 10) * 10, SKILL_MAX_HEALTH) ;
+
+    IHead("Health per new level") ;
+    ILine("  next level", INK, "+%s", IHundredths(gain)) ;
+    ILine("  10 more give", INK_GOOD, "+%s",
+            IHundredths(SkillsRaised(100, SKILL_MAX_HEALTH))) ;
+    IHead("Health a minute") ;
+    ILine("  now", INK, "%s", IHundredths(p_f->healthPerMinute)) ;
+    IRegenLine(own, 2, 8, G_activeStats->MaxHealth / 4) ;
+    ILine("  (at the next level)", INK_LABEL, "%s", "") ;
+    IHead("Poison wears off") ;
+    ILine("  every 6 seconds", INK, "%d", (total / 4 < 5) ? 5 : total / 4) ;
+    IHead("Worn or cast points") ;
+    ILine("  each gives health", INK, "+%s",
+            IHundredths(SkillsRaised(STATS_POINTS_PER_MODIFIER,
+                    SKILL_MAX_HEALTH))) ;
+    ILine("  you have now", p_f->healthFromWorn ? INK_GOOD : INK_LABEL,
+            "+%s", IHundredths(SkillsRaised(p_f->healthFromWorn,
+                    SKILL_MAX_HEALTH))) ;
+}
+
+static T_void IAccuracy(const T_statsFigures *p_f)
+{
+    int total = StatsGetPlayerAttribute(ATTRIBUTE_ACCURACY) ;
+    int own = StatsGetPlayerAccuracy() ;
+    T_word32 bolt = (15 + (T_word32)StatsGetPlayerLevel()) * 10 / 4 ;
+
+    IHead("Critical hit chance") ;
+    ILine("  now", INK, "%lu%%", (unsigned long)p_f->criticalChance) ;
+    {
+        int room = STATS_ACCURACY_FOR_CRITICAL - total ;
+
+        room = (room < 0) ? 0 : ((room > 10) ? 10 : room) ;
+        ILine("  10 more give", room ? INK_GOOD : INK_LABEL, "+%d%%",
+                room / 2) ;
+    }
+    IRange(total, 0, STATS_ACCURACY_FOR_CRITICAL) ;
+    IHead("Critical hit damage") ;
+    ILine("  now", INK, "x%lu.%02lu",
+            (unsigned long)(p_f->criticalDamage / 100),
+            (unsigned long)(p_f->criticalDamage % 100)) ;
+    IRange(total, STATS_ACCURACY_FOR_CRITICAL, STATS_ACCURACY_FOR_CRITICAL + 450) ;
+    IHead("Aim help (own only)") ;
+    IRange(own, 0, STATS_ACCURACY_FOR_AIM) ;
+    IHead("Bolt and arrow damage") ;
+    ILine("  now", INK, "+%lu%%", (unsigned long)p_f->boltDamage) ;
+    if (total >= 100)
+        ILine("  10 more give", INK_GOOD, "+%lu%%", (unsigned long)bolt) ;
+    else
+        IRange(total, 100, 0) ;
+}
+
+static T_void IStealth(const T_statsFigures *p_f)
+{
+    int total = StatsGetPlayerAttribute(ATTRIBUTE_STEALTH) ;
+    int own = StatsGetPlayerStealth() ;
+    int hide = ((own > STATS_STEALTH_FOR_HIDING) ?
+            STATS_STEALTH_FOR_HIDING : own) / 2 ;
+    int pick = own ;
+    int pickLimit = 100 ;
+
+    if ((StatsGetPlayerClassType() == CLASS_MERCENARY) ||
+            (StatsGetPlayerClassType() == CLASS_MAGICIAN)) {
+        pick /= 2 ;
+        pickLimit = 200 ;
+    }
+    if (pick > 100)
+        pick = 100 ;
+
+    IHead("Going unnoticed") ;
+    ILine("  chance now", INK, "%d%%", hide / 2) ;
+    IRange(own, 0, STATS_STEALTH_FOR_HIDING) ;
+    IHead("Picking locks, stealing") ;
+    ILine("  chance now", INK, "%d%%", pick) ;
+    IRange(own, 0, pickLimit) ;
+    ILine("Only your own count", INK_LABEL, "%s", "") ;
+    ILine("for these two.", INK_LABEL, "%s", "") ;
+    IHead("Dodging blows") ;
+    ILine("  chance now", INK, "%lu%%", (unsigned long)p_f->dodgeChance) ;
+    IRange(total, STATS_STEALTH_FOR_DODGE, STATS_STEALTH_FOR_DODGE + 250) ;
+}
+
+static T_void IMagicCard(const T_statsFigures *p_f)
+{
+    int total = StatsGetPlayerAttribute(ATTRIBUTE_MAGIC) ;
+    int own = StatsGetPlayerMagic() ;
+    T_word32 level = StatsGetPlayerLevel() ;
+    T_word32 halves = 2 ;
+
+    switch (StatsGetPlayerClassType()) {
+        case CLASS_WARLOCK:
+        case CLASS_MAGICIAN:    halves = 3 ;    break ;
+        case CLASS_PRIEST:
+        case CLASS_MAGE:        halves = 6 ;    break ;
+        default:                                break ;
+    }
+
+    IHead("Mana per new level") ;
+    ILine("  next level", INK, "+%s",
+            IHundredths(SkillsRaised((own + 10) * 10, SKILL_MAX_MANA))) ;
+    IHead("Mana a minute") ;
+    ILine("  now", INK, "%s", IHundredths(p_f->manaPerMinute)) ;
+    IRegenLine(own, halves, 4, G_activeStats->MaxMana) ;
+    IHead("Spells do not fizzle") ;
+    ILine("  magic + 2 x level", INK, "%lu",
+            (unsigned long)(total + 2 * level)) ;
+    ILine("  + the spell's own", INK_LABEL, "%s", "") ;
+    ILine("  100 never fails", INK_LABEL, "%s", "") ;
+    IHead("Past 100, 10 more give") ;
+    ILine("  spell damage", (total >= 100) ? INK_GOOD : INK_LABEL, "+%lu%%",
+            (unsigned long)((15 + level) * 10 / 4)) ;
+    ILine("  healing spells", (total >= 100) ? INK_GOOD : INK_LABEL, "+%lu%%",
+            (unsigned long)((15 + level) * 10 / 15)) ;
+    ILine("  spell bonuses", (total >= 100) ? INK_GOOD : INK_LABEL, "%s",
+            "+10%") ;
+}
+
+static T_void ISpeed(void)
+{
+    int total = StatsGetPlayerAttribute(ATTRIBUTE_SPEED) ;
+
+    IHead("Running and walking") ;
+    ILine("  running now", INK, "%d%%",
+            (int)(StatsGetMaxVRunning() * 100 / 51)) ;
+    IRange(total, 0, STATS_SPEED_FOR_MOVEMENT) ;
+    IHead("Quicker blows") ;
+    ILine("  speed now", INK, "%lu%%",
+            (unsigned long)(StatsGetPlayerAttackSpeed() / 1500)) ;
+    ILine("  up to 100 + weapon,", INK_LABEL, "%s", "") ;
+    ILine("  and again past 120", INK_LABEL, "%s", "") ;
+    IRange(total, STATS_SPEED_FOR_BONUS, STATS_SPEED_FOR_BONUS + 180) ;
+    IHead("Jumps and safe falls") ;
+    ILine("  jump now", INK, "%lu%%",
+            (unsigned long)(StatsGetJumpPower() * 100 / (75 << 8))) ;
+    IRange(total, STATS_SPEED_FOR_BONUS, STATS_SPEED_FOR_BONUS + 240) ;
 }
 
 static T_void IAttack(const T_statsFigures *p_f)
@@ -374,6 +592,21 @@ static const char *IBuild(T_void)
 
     G_numLines = 0 ;
     StatsGetFigures(&figures) ;
+    if (G_card >= 0) {
+        static char title[24] ;
+
+        switch (G_attributes[G_card].attribute) {
+            case ATTRIBUTE_STRENGTH:     IStrength(&figures) ;      break ;
+            case ATTRIBUTE_CONSTITUTION: IConstitution(&figures) ;  break ;
+            case ATTRIBUTE_ACCURACY:     IAccuracy(&figures) ;      break ;
+            case ATTRIBUTE_STEALTH:      IStealth(&figures) ;       break ;
+            case ATTRIBUTE_MAGIC:        IMagicCard(&figures) ;     break ;
+            default:                     ISpeed() ;                 break ;
+        }
+        snprintf(title, sizeof(title), "%s %d", G_attributes[G_card].name,
+                (int)StatsGetPlayerAttribute(G_attributes[G_card].attribute)) ;
+        return title ;
+    }
     switch (G_page) {
         case PAGE_ATTRIBUTES:   IAttributes() ;         return "Attributes" ;
         case PAGE_ATTACK:       IAttack(&figures) ;     return "Attack" ;
@@ -412,7 +645,7 @@ static T_void IArrow(T_word16 left, T_word16 right, const char *p_text)
 
 E_Boolean StatsUIShowsDetails(T_void)
 {
-    return (G_page != PAGE_SHEET) ? TRUE : FALSE ;
+    return ((G_page != PAGE_SHEET) || (G_card >= 0)) ? TRUE : FALSE ;
 }
 
 static T_void IOpenFont(T_void)
@@ -456,7 +689,7 @@ T_void StatsUIDraw(T_void)
     MouseHide() ;
     IArrow(BACK_LEFT, BACK_RIGHT, "<") ;
     IArrow(NEXT_LEFT, NEXT_RIGHT, ">") ;
-    if (G_page != PAGE_SHEET) {
+    if (StatsUIShowsDetails()) {
         p_name = IBuild() ;
         GrDrawRectangle(PANEL_LEFT, BODY_TOP, PANEL_RIGHT, BODY_BOTTOM,
                 SHADE_BODY) ;
@@ -464,8 +697,11 @@ T_void StatsUIDraw(T_void)
                 SHADE_EDGE) ;
         GrDrawRectangle(PANEL_LEFT + 1, BODY_TOP + 1, PANEL_RIGHT - 1,
                 FIRST_LINE_Y - 2, SHADE_HEADING) ;
-        snprintf(heading, sizeof(heading), "%s  %d/%d", p_name,
-                (int)G_page + 1, (int)PAGE_COUNT) ;
+        if (G_card >= 0)
+            snprintf(heading, sizeof(heading), "%s", p_name) ;
+        else
+            snprintf(heading, sizeof(heading), "%s  %d/%d", p_name,
+                    (int)G_page + 1, (int)PAGE_COUNT) ;
         IText((T_word16)(PANEL_LEFT +
                 (PANEL_RIGHT - PANEL_LEFT - IWidth(heading)) / 2),
                 HEADING_Y, heading, INK_TITLE) ;
@@ -497,6 +733,22 @@ E_Boolean StatsUIIsAt(T_word16 x, T_word16 y)
     return ((y > TITLE_BOTTOM + 1) || (x < CLOSE_LEFT)) ? TRUE : FALSE ;
 }
 
+/* The attribute under a click on the body of the panel, or none. */
+static int IAttributeAt(T_word16 x, T_word16 y)
+{
+    int row = -1 ;
+
+    if (G_card >= 0)
+        return -1 ;
+    if (G_page == PAGE_SHEET) {
+        if ((x >= SHEET_NAMES_LEFT) && (y >= SHEET_FIRST_Y))
+            row = (y - SHEET_FIRST_Y) / SHEET_STEP ;
+    } else if ((G_page == PAGE_ATTRIBUTES) && (y >= FIRST_LINE_Y)) {
+        row = (y - FIRST_LINE_Y) / LIST_STEP ;
+    }
+    return (row < NUM_CARDS) ? row : -1 ;
+}
+
 T_void StatsUIClick(T_word16 x, T_word16 y)
 {
     E_Boolean back ;
@@ -506,9 +758,22 @@ T_void StatsUIClick(T_word16 x, T_word16 y)
     back = ((y <= TITLE_BOTTOM) && (x <= BACK_RIGHT)) ? TRUE : FALSE ;
     if ((y <= TITLE_BOTTOM) && !back && (x < NEXT_LEFT))
         return ;                            /* the title itself */
-    G_page = (E_page)((G_page + (back ? PAGE_COUNT - 1 : 1)) % PAGE_COUNT) ;
+
+    if (G_card >= 0) {
+        /* The arrows go through the cards; a click on one leaves it. */
+        if (y <= TITLE_BOTTOM)
+            G_card = (G_card + (back ? NUM_CARDS - 1 : 1)) % NUM_CARDS ;
+        else
+            G_card = -1 ;
+    } else if ((y > TITLE_BOTTOM) && (IAttributeAt(x, y) >= 0)) {
+        G_card = IAttributeAt(x, y) ;
+        StatsUIDraw() ;
+        return ;
+    } else {
+        G_page = (E_page)((G_page + (back ? PAGE_COUNT - 1 : 1)) % PAGE_COUNT) ;
+    }
     /* The sheet is the original's panel, drawn afresh. */
-    if (G_page == PAGE_SHEET)
+    if (!StatsUIShowsDetails())
         BannerOpenForm(BANNER_FORM_STATISTICS) ;
     StatsUIDraw() ;
 }

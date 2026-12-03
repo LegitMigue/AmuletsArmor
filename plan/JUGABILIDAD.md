@@ -177,3 +177,19 @@ Código en `Source/STATSUI.C`; las fórmulas siguen en `STATS.C` (`StatsGetFigur
 
 Cifras grandes: la hoja admite características de cuatro cifras y toda la experiencia. En la barra de abajo,
 cuando «actual/máximo» no cabe, se ve solo la vida o el maná actual; el máximo está en las páginas de detalle.
+
+Fichas de características: un clic en una característica (en la hoja o en la página «Attributes») abre su ficha,
+con lo que sube, lo que da ahora, lo que darían 10 puntos más y hasta dónde crece. Las flechas pasan de una ficha
+a otra y un clic dentro vuelve atrás.
+
+| Característica | Sube |
+|---|---|
+| Fuerza | Daño cuerpo a cuerpo y carga |
+| Constitución | Vida que se gana al subir de nivel, regeneración de vida, cuánto dura el veneno; la de objetos y hechizos, 2 de vida por punto |
+| Precisión | Probabilidad de crítico (hasta 120), daño del crítico (desde 120), ayuda al apuntar (hasta 100), virotes y flechas (desde 100) |
+| Sigilo | Pasar inadvertido (hasta 150), ganzúas y robo, esquivar (desde 120) |
+| Magia | Maná por nivel y su regeneración, que los hechizos no fallen; desde 100, daño, curaciones y mejoras de hechizos |
+| Velocidad | Carrera (hasta 120), velocidad de ataque, salto y caída (desde 120) |
+
+Pasar inadvertido, las ganzúas y la ayuda al apuntar solo cuentan la característica propia, no la de objetos
+(así es el juego original).
