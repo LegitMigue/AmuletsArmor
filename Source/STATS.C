@@ -2842,6 +2842,12 @@ T_void StatsChangePlayerAttributeMod (E_statsAttributeType attribute, T_sword16 
         break;
     }
 
+    /* Constitution and magic that are worn change the most health and mana
+       at once; the numbers under the view should not wait to say so. */
+    if (((attribute == ATTRIBUTE_CONSTITUTION) ||
+            (attribute == ATTRIBUTE_MAGIC)) && BannerIsOpen())
+        BannerStatusBarUpdate();
+
     /* redraw the statistics page if necessary */
     if (BannerFormIsOpen (BANNER_FORM_STATISTICS))
       StatsDisplayStatisticsPage();
