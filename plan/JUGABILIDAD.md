@@ -236,3 +236,6 @@ a otra y un clic dentro vuelve atrás.
 Pendiente de decidir: en Torment alto los monstruos fuertes llegan a menudo al tope de 327 puntos por golpe, así que
 un personaje con varios miles de vida aguanta muchos.
 
+## Barra de experiencia
+
+Arriba a la derecha de la vista: el nivel y una barra que se llena según se acerca el siguiente.

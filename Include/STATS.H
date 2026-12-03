@@ -253,6 +253,8 @@ T_sword32 StatsGetMaxFallV(T_void) ;
 #define StatsGetPlayerClassTitle()(G_activeStats->ClassTitle)
 #define StatsGetPlayerExperience()(G_activeStats->Experience)
 #define StatsGetPlayerExpNeeded()(G_activeStats->ExpNeeded)
+/* How far the experience is into the current level, in thousandths. */
+T_word16 StatsGetPlayerLevelProgress(T_void);
 #define StatsGetPlayerAttackSpeed()(G_activeStats->AttackSpeed)
 #define StatsGetPlayerSpellSystem()(G_activeStats->SpellSystem)
 #define StatsGetCompletedAdventure()(G_activeStats->CompletedAdventure)

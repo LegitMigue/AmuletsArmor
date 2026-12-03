@@ -3016,6 +3016,27 @@ T_word16  StatsGetPlayerAttributeNoMod (E_statsAttributeType attribute)
 }
 
 
+T_word16 StatsGetPlayerLevelProgress (T_void)
+{
+    T_word32 level = G_activeStats->Level ;
+    T_experience needed = G_activeStats->ExpNeeded ;
+    T_experience have = G_activeStats->Experience ;
+    T_experience span = needed ;
+
+    /* The last level's worth, as levelling up adds it up. */
+    if (level > 1)
+        span = 2000 + 10000*(T_experience)level +
+                3000*(T_experience)level*level ;
+    if ((span == 0) || (span > needed))
+        span = needed ;
+    if ((level >= STATS_MAX_LEVEL) || (have >= needed))
+        return 1000 ;
+    if (needed - have >= span)
+        return 0 ;
+    return (T_word16)(((span - (needed - have)) * 1000) / span) ;
+}
+
+
 static T_void StatsCalcPlayerMaxLoad (T_void)
 {
     DebugRoutine ("StatsCalcPlayerMaxLoad");
