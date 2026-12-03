@@ -247,12 +247,8 @@ static T_void IDraw(T_void)
     ITextCentred(TAB_LEFT, 193, TITLE_TOP + 3, SkillsTreeName(), INK_TITLE) ;
 
     if (!SkillsHaveTree()) {
-        ITextCentred(PANEL_LEFT, PANEL_RIGHT, 70,
-                "The skills of your class are not ready yet.", INK) ;
-        ITextCentred(PANEL_LEFT, PANEL_RIGHT, 80,
-                "Citizens, knights, sailors and mercenaries", INK_DIM) ;
-        ITextCentred(PANEL_LEFT, PANEL_RIGHT, 88,
-                "can already spend theirs.", INK_DIM) ;
+        ITextCentred(PANEL_LEFT, PANEL_RIGHT, 75,
+                "Your class has no skills.", INK) ;
     } else {
         sprintf(line, "Points to spend: %lu",
                 (unsigned long)SkillsPointsFree()) ;

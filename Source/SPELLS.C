@@ -22,6 +22,7 @@
 #include "SOUND.H"
 #include "SOUNDS.H"
 #include "SPELLS.H"
+#include "SKILLS.H"
 #include "STATS.H"
 
 /* define if all spells available for any class */
@@ -594,11 +595,13 @@ T_void SpellsCastSpell (T_buttonID buttonID)
                 if (spellpower > MAX_EFFECT_POWER) spellpower = MAX_EFFECT_POWER;
 
                 /* figure casting cost of spell */
-                spellcost = p_spell->cost + (p_spell->costmod*charlevel);
+                spellcost = SkillsManaCost(
+                        p_spell->cost + (p_spell->costmod*charlevel));
 
                 /* figure difficulty of spell */
                 spelldif = StatsGetPlayerAttribute(ATTRIBUTE_MAGIC) +
-                           p_spell->hardness + (2 * charlevel);
+                           p_spell->hardness + (2 * charlevel) +
+                           (T_sword32)SkillsValue(SKILL_SPELL_FOCUS);
                 if (spelldif < 0) spelldif = 0;
 
                 /* cast this spell if possible */
@@ -618,7 +621,8 @@ T_void SpellsCastSpell (T_buttonID buttonID)
                             ColorAddGlobal (10,10,-10);
                             SoundPlayByNumber (SOUND_SPELL_FIZZLE,255);
                             /* remove half the spell cost */
-                            StatsChangePlayerMana (-p_spell->cost>>1);
+                            StatsChangePlayerMana (
+                                    -(T_sword32)SkillsManaCost(p_spell->cost)>>1);
                             PictureUnlock(res);
                             break;
                         }
@@ -628,15 +632,20 @@ T_void SpellsCastSpell (T_buttonID buttonID)
                     {
                         if (EffectPlayerEffectIsActive(PLAYER_EFFECT_GOD_MODE)==FALSE)
                         {
-                            StatsChangePlayerMana (-p_spell->cost);
+                            StatsChangePlayerMana (
+                                    -(T_sword32)SkillsManaCost(p_spell->cost));
                         }
                         /* do a color effect */
                         ColorAddGlobal ((T_sbyte8)p_spell->filtr>>1,(T_sbyte8)p_spell->filtg>>1,(T_sbyte8)p_spell->filtb>>1);
 
-                        if (p_spell->type == EFFECT_ADD_PLAYER_EFFECT)
+                        if (p_spell->type == EFFECT_ADD_PLAYER_EFFECT)  {
                             spellpower = StatsScaleSpellBuff(
                                     p_spell->subtype,
                                     (T_word16)spellpower);
+                            spellduration = SkillsDuration(
+                                    spellduration,
+                                    MAX_EFFECT_DURATION);
+                        }
 
                         /* create spell effect */
                         Effect (p_spell->type,

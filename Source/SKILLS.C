@@ -17,48 +17,86 @@
 /* A skill's place in its table is how it is saved: add only at the end. */
 #include "SKILLDATA.H"
 
-#define NUM_WARRIOR_SKILLS  (sizeof(G_warriorSkills)/sizeof(G_warriorSkills[0]))
+#define NUM_OF(table)       (sizeof(table)/sizeof((table)[0]))
 #define FILE_MAGIC          "AAK1"
 #define RESPEC_PRICE        100     /* for each point, in copper */
 #define MOST_REDUCTION      75      /* % of a blow */
 
-typedef char skills_fit[(NUM_WARRIOR_SKILLS <= SKILLS_MAX) ? 1 : -1] ;
+#define MOST_MANA_SAVED     50      /* % of a spell's cost */
+
+typedef struct {
+    const char *name ;
+    const char **branches ;
+    const T_skill *skills ;
+    T_word16 count ;
+} T_tree ;
+
+typedef char skills_fit[((NUM_OF(G_warriorSkills) <= SKILLS_MAX) &&
+        (NUM_OF(G_explorerSkills) <= SKILLS_MAX) &&
+        (NUM_OF(G_mageSkills) <= SKILLS_MAX) &&
+        (NUM_OF(G_sacredSkills) <= SKILLS_MAX)) ? 1 : -1] ;
+
+#define TREE(name, family) \
+    { name, G_##family##Branches, G_##family##Skills, \
+      (T_word16)NUM_OF(G_##family##Skills) }
+
+static const T_tree G_warriorTree = TREE("Warrior Skills", warrior) ;
+static const T_tree G_explorerTree = TREE("Explorer Skills", explorer) ;
+static const T_tree G_mageTree = TREE("Mage Skills", mage) ;
+static const T_tree G_sacredTree = TREE("Sacred Skills", sacred) ;
 
 static T_word16 G_ranks[SKILLS_MAX] ;
 static E_Boolean G_survived = FALSE ;
 static T_word32 G_rations = 0 ;
 
-E_Boolean SkillsHaveTree(T_void)
+/* The tree of the active character's class, or none. */
+static const T_tree *ITree(T_void)
 {
     switch (StatsGetPlayerClassType()) {
         case CLASS_CITIZEN:
         case CLASS_KNIGHT:
         case CLASS_SAILOR:
         case CLASS_MERCENARY:
-            return TRUE ;
+            return &G_warriorTree ;
+        case CLASS_ROGUE:
+        case CLASS_ARCHER:
+            return &G_explorerTree ;
+        case CLASS_MAGE:
+        case CLASS_WARLOCK:
+        case CLASS_MAGICIAN:
+            return &G_mageTree ;
+        case CLASS_PRIEST:
+        case CLASS_PALADIN:
+            return &G_sacredTree ;
         default:
-            return FALSE ;
+            return NULL ;
     }
+}
+
+E_Boolean SkillsHaveTree(T_void)
+{
+    return ITree() ? TRUE : FALSE ;
 }
 
 const char *SkillsTreeName(T_void)
 {
-    return SkillsHaveTree() ? "Warrior Skills" : "Skills" ;
+    return ITree() ? ITree()->name : "Skills" ;
 }
 
 const char *SkillsBranchName(T_word16 branch)
 {
-    return (branch < SKILL_BRANCHES) ? G_warriorBranches[branch] : "" ;
+    return (ITree() && (branch < SKILL_BRANCHES)) ?
+            ITree()->branches[branch] : "" ;
 }
 
 T_word16 SkillsCount(T_void)
 {
-    return SkillsHaveTree() ? (T_word16)NUM_WARRIOR_SKILLS : 0 ;
+    return ITree() ? ITree()->count : 0 ;
 }
 
 const T_skill *SkillsGet(T_word16 index)
 {
-    return (index < SkillsCount()) ? &G_warriorSkills[index] : NULL ;
+    return (index < SkillsCount()) ? &ITree()->skills[index] : NULL ;
 }
 
 T_word16 SkillsRank(T_word16 index)
@@ -90,7 +128,7 @@ T_word32 SkillsPointsInBranch(T_word16 branch)
     T_word16 i ;
 
     for (i=0; i<SkillsCount(); i++)
-        if (G_warriorSkills[i].branch == branch)
+        if (SkillsGet(i)->branch == branch)
             spent += G_ranks[i] ;
     return spent ;
 }
@@ -151,9 +189,9 @@ T_word32 SkillsValue(E_skillEffect effect)
         if (G_ranks[i] == 0)
             continue ;
         for (j=0; j<SKILL_MAX_EFFECTS; j++)
-            if (G_warriorSkills[i].effects[j].effect == effect)
+            if (SkillsGet(i)->effects[j].effect == effect)
                 sum += (T_word32)G_ranks[i] *
-                        G_warriorSkills[i].effects[j].perRank ;
+                        SkillsGet(i)->effects[j].perRank ;
     }
     return sum ;
 }
@@ -178,6 +216,23 @@ T_word32 SkillsDamageTaken(T_word32 damage, E_Boolean elemental)
     if (less > MOST_REDUCTION)
         less = MOST_REDUCTION ;
     return damage - (damage * less) / 100 ;
+}
+
+T_word32 SkillsManaCost(T_word32 cost)
+{
+    T_word32 less = SkillsValue(SKILL_MANA_COST) ;
+
+    if (less > MOST_MANA_SAVED)
+        less = MOST_MANA_SAVED ;
+    return cost - (cost * less) / 100 ;
+}
+
+/* A lasting spell made to last longer, within what an effect can. */
+T_word32 SkillsDuration(T_word32 duration, T_word32 most)
+{
+    T_word32 longer = SkillsRaised(duration, SKILL_SPELL_DURATION) ;
+
+    return (longer > most) ? ((duration > most) ? duration : most) : longer ;
 }
 
 T_word32 SkillsPrice(T_word32 price)
@@ -266,8 +321,8 @@ T_void SkillsFileRead(const T_byte8 *filename)
             (header[1] <= SkillsCount()) &&
             (fread(ranks, sizeof(ranks[0]), header[1], fp) == header[1])) {
         for (i=0; i<header[1]; i++)
-            if ((G_warriorSkills[i].maxRank == 0) ||
-                    (ranks[i] <= G_warriorSkills[i].maxRank))
+            if ((SkillsGet(i)->maxRank == 0) ||
+                    (ranks[i] <= SkillsGet(i)->maxRank))
                 G_ranks[i] = ranks[i] ;
         /* More points than the character has levels for: not its file. */
         if (SkillsPointsSpent() > StatsGetPlayerLevel())

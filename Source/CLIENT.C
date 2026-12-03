@@ -58,6 +58,7 @@
 #include "SOUND.H"
 #include "SOUNDS.H"
 #include "SPELLS.H"
+#include "SKILLS.H"
 #include "STATS.H"
 #include "SYNCTIME.H"
 #include "TICKER.H"
@@ -3307,6 +3308,7 @@ T_void ClientDoSteal(T_void)
         (StatsGetPlayerClassType() == CLASS_MAGICIAN))  {
         stealPickSkill >>= 1 ;
     }
+    stealPickSkill += (T_sword16)SkillsValue(SKILL_LOCKPICK) ;
 
     /* Look at the position ahead and try to hit anything */
     /* that is there. */

@@ -1632,9 +1632,10 @@ T_void StatsGetFigures(T_statsFigures *p_figures)
 
     p_figures->spellDamage = StatsScaleProjectileDamage(100, FALSE) - 100;
     p_figures->boltDamage = StatsScaleProjectileDamage(100, TRUE) - 100;
-    p_figures->healing = (IPast(ATTRIBUTE_MAGIC, 100) *
-            (15 + (T_word32)G_activeStats->Level)) / 15;
-    p_figures->buffs = IPast(ATTRIBUTE_MAGIC, 100);
+    p_figures->healing = SkillsRaised(100 + (IPast(ATTRIBUTE_MAGIC, 100) *
+            (15 + (T_word32)G_activeStats->Level)) / 15, SKILL_HEALING) - 100;
+    p_figures->buffs = IPast(ATTRIBUTE_MAGIC, 100) +
+            SkillsValue(SKILL_SPELL_POWER);
 
     p_figures->healthFromWorn = IFromModifier(ATTRIBUTE_CONSTITUTION);
     p_figures->manaFromWorn = IFromModifier(ATTRIBUTE_MAGIC);
@@ -2432,6 +2433,8 @@ T_word32 StatsScaleProjectileDamage (T_word32 damage, E_Boolean isBolt)
     over = IPast(isBolt ? ATTRIBUTE_ACCURACY : ATTRIBUTE_MAGIC, 100);
     percent = 100 + (over * (15 + (T_word32)G_activeStats->Level)) / 4;
     scaled = ((unsigned long long)damage * percent) / 100;
+    scaled += (scaled *
+            SkillsValue(isBolt ? SKILL_BOLT_DAMAGE : SKILL_SPELL_DAMAGE)) / 100;
     if (scaled > STATS_MAX_BLOW)
         scaled = STATS_MAX_BLOW;
     return (T_word32)scaled;
@@ -2446,6 +2449,8 @@ T_void StatsAddSpellHealing (T_word32 original)
 
     extra = ((unsigned long long)original * IPast(ATTRIBUTE_MAGIC, 100) *
             (15 + (T_word32)G_activeStats->Level)) / 1500;
+    /* The skills raise what the spell and the magic heal between them. */
+    extra += ((original + extra) * SkillsValue(SKILL_HEALING)) / 100;
     if (extra > STATS_MAX_HEALTH)
         extra = STATS_MAX_HEALTH;
 
@@ -2484,7 +2489,8 @@ T_word32 StatsScaleSpellBuff (T_word16 type, T_word32 power)
     }
 
     scaled = ((unsigned long long)power *
-            (100 + IPast(ATTRIBUTE_MAGIC, 100))) / 100;
+            (100 + IPast(ATTRIBUTE_MAGIC, 100) +
+                    SkillsValue(SKILL_SPELL_POWER))) / 100;
     if (scaled > limit)
         scaled = (power > limit) ? power : limit;
     return (T_word32)scaled;
@@ -2506,6 +2512,19 @@ T_void StatsRecalculate (T_void)
     /* There is no banner while a character is being loaded. */
     if (BannerIsOpen())
         BannerStatusBarUpdate();
+}
+
+
+T_void StatsRestoreMana (T_word32 thousandths)
+{
+    if (thousandths == 0)
+        return;
+    G_activeStats->Mana += (T_sword32)
+            (((unsigned long long)StatsGetPlayerMaxMana() * thousandths) /
+             1000);
+    if (G_activeStats->Mana > StatsGetPlayerMaxMana())
+        G_activeStats->Mana = StatsGetPlayerMaxMana();
+    BannerStatusBarUpdate();
 }
 
 

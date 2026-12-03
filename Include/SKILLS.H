@@ -44,6 +44,16 @@ typedef enum {
     SKILL_RATIONS,              /* % less food and water */
     SKILL_LOOT,                 /* % more chance of a Torment object */
     SKILL_PRICES,               /* % cheaper in the store */
+    SKILL_BOLT_DAMAGE,          /* %, bolts and arrows */
+    SKILL_SPELL_DAMAGE,         /* %, spells that hurt */
+    SKILL_HEALING,              /* %, healing spells */
+    SKILL_SPELL_POWER,          /* %, lasting spells with a figure */
+    SKILL_SPELL_DURATION,       /* %, lasting spells */
+    SKILL_SPELL_FOCUS,          /* points against a fizzle */
+    SKILL_MANA_COST,            /* % less mana a spell */
+    SKILL_MANA_ON_KILL,         /* thousandths of the most mana */
+    SKILL_HIDE,                 /* points of % of going unnoticed */
+    SKILL_LOCKPICK,             /* points of % with locks and pockets */
     SKILL_EFFECT_UNKNOWN
 } E_skillEffect ;
 
@@ -62,7 +72,7 @@ typedef struct {
     T_skillEffect effects[SKILL_MAX_EFFECTS] ;
 } T_skill ;
 
-/* The tree of the active character's class; none yet for some classes. */
+/* The tree of the active character's class: one for each family. */
 E_Boolean SkillsHaveTree(T_void) ;
 const char *SkillsTreeName(T_void) ;
 const char *SkillsBranchName(T_word16 branch) ;
@@ -88,6 +98,8 @@ T_word32 SkillsValue(E_skillEffect effect) ;
 T_word32 SkillsRaised(T_word32 figure, E_skillEffect effect) ;
 
 T_word32 SkillsDamageTaken(T_word32 damage, E_Boolean elemental) ;
+T_word32 SkillsManaCost(T_word32 cost) ;
+T_word32 SkillsDuration(T_word32 duration, T_word32 most) ;
 T_word32 SkillsPrice(T_word32 price) ;
 /* TRUE when this tick of hunger and thirst is spared. */
 E_Boolean SkillsSpareRations(T_void) ;

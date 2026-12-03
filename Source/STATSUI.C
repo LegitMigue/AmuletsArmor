@@ -255,7 +255,9 @@ static T_void IAccuracy(const T_statsFigures *p_f)
 {
     int total = StatsGetPlayerAttribute(ATTRIBUTE_ACCURACY) ;
     int own = StatsGetPlayerAccuracy() ;
-    T_word32 bolt = (15 + (T_word32)StatsGetPlayerLevel()) * 10 / 4 ;
+    T_word32 bolt = SkillsRaised(
+            (15 + (T_word32)StatsGetPlayerLevel()) * 10 / 4,
+            SKILL_BOLT_DAMAGE) ;
 
     IHead("Critical hit chance") ;
     ILine("  now", INK, "%lu%%", (unsigned long)p_f->criticalChance) ;
@@ -290,17 +292,21 @@ static T_void IStealth(const T_statsFigures *p_f)
             STATS_STEALTH_FOR_HIDING : own) / 2 ;
     int pick = own ;
     int pickLimit = 100 ;
+    int skillHide = (int)SkillsValue(SKILL_HIDE) ;
+    int skillPick = (int)SkillsValue(SKILL_LOCKPICK) ;
 
     if ((StatsGetPlayerClassType() == CLASS_MERCENARY) ||
             (StatsGetPlayerClassType() == CLASS_MAGICIAN)) {
         pick /= 2 ;
         pickLimit = 200 ;
     }
+    pick += skillPick ;
     if (pick > 100)
         pick = 100 ;
 
     IHead("Going unnoticed") ;
-    ILine("  chance now", INK, "%d%%", hide / 2) ;
+    ILine("  chance now", INK, "%d%%",
+            (hide / 2 + skillHide > 100) ? 100 : hide / 2 + skillHide) ;
     IRange(own, 0, STATS_STEALTH_FOR_HIDING) ;
     IHead("Picking locks, stealing") ;
     ILine("  chance now", INK, "%d%%", pick) ;
@@ -335,14 +341,17 @@ static T_void IMagicCard(const T_statsFigures *p_f)
     IRegenLine(own, halves, 4, G_activeStats->MaxMana) ;
     IHead("Spells do not fizzle") ;
     ILine("  magic + 2 x level", INK, "%lu",
-            (unsigned long)(total + 2 * level)) ;
+            (unsigned long)(total + 2 * level +
+                    SkillsValue(SKILL_SPELL_FOCUS))) ;
     ILine("  + the spell's own", INK_LABEL, "%s", "") ;
     ILine("  100 never fails", INK_LABEL, "%s", "") ;
     IHead("Past 100, 10 more give") ;
     ILine("  spell damage", (total >= 100) ? INK_GOOD : INK_LABEL, "+%lu%%",
-            (unsigned long)((15 + level) * 10 / 4)) ;
+            (unsigned long)SkillsRaised((15 + level) * 10 / 4,
+                    SKILL_SPELL_DAMAGE)) ;
     ILine("  healing spells", (total >= 100) ? INK_GOOD : INK_LABEL, "+%lu%%",
-            (unsigned long)((15 + level) * 10 / 15)) ;
+            (unsigned long)SkillsRaised((15 + level) * 10 / 15,
+                    SKILL_HEALING)) ;
     ILine("  spell bonuses", (total >= 100) ? INK_GOOD : INK_LABEL, "%s",
             "+10%") ;
 }
@@ -460,12 +469,18 @@ static T_void IMagic(const T_statsFigures *p_f)
     IBonus("Spell damage", p_f->spellDamage) ;
     IBonus("Healing spells", p_f->healing) ;
     IBonus("Spell bonuses", p_f->buffs) ;
-    ILine("From worn magic:", INK_LABEL, "%s", "") ;
-    ILine("  mana", p_f->manaFromWorn ? INK_GOOD : INK_LABEL, "+%ld",
-            (long)(p_f->manaFromWorn / 100)) ;
-    ILine("From worn constitution:", INK_LABEL, "%s", "") ;
-    ILine("  health", p_f->healthFromWorn ? INK_GOOD : INK_LABEL, "+%ld",
-            (long)(p_f->healthFromWorn / 100)) ;
+    IBonus("Longer spells", SkillsValue(SKILL_SPELL_DURATION)) ;
+    ILine("Mana saved", INK, "%lu%%",
+            (unsigned long)(100 - SkillsManaCost(100))) ;
+    ILine("Fizzle roll", INK, "+%lu",
+            (unsigned long)SkillsValue(SKILL_SPELL_FOCUS)) ;
+    ILine("Mana per kill", INK, "%lu.%lu%%",
+            (unsigned long)(SkillsValue(SKILL_MANA_ON_KILL) / 10),
+            (unsigned long)(SkillsValue(SKILL_MANA_ON_KILL) % 10)) ;
+    ILine("Mana from worn", p_f->manaFromWorn ? INK_GOOD : INK_LABEL,
+            "+%ld", (long)(p_f->manaFromWorn / 100)) ;
+    ILine("Health from worn", p_f->healthFromWorn ? INK_GOOD : INK_LABEL,
+            "+%ld", (long)(p_f->healthFromWorn / 100)) ;
 }
 
 static T_void IBody(T_void)

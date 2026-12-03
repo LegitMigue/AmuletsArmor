@@ -431,6 +431,7 @@ T_void StatsCalcPlayerMovementSpeed(T_void);
 T_void StatsRecalculate(T_void);
 /* Quietly gives back thousandths of the most health. */
 T_void StatsRestoreHealth(T_word32 thousandths);
+T_void StatsRestoreMana(T_word32 thousandths);
 
 /* Past place information stored in the current character. */
 T_void StatsUpdatePastPlace(

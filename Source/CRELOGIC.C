@@ -4074,8 +4074,12 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
                                     (!(type & EFFECT_DAMAGE_SPECIAL)) &&
                                     CreatureTypeIsMonster(
                                             (T_word16)p_logic->objectType))
+                            {
                                 StatsRestoreHealth(
                                     SkillsValue(SKILL_LIFE_ON_KILL)) ;
+                                StatsRestoreMana(
+                                    SkillsValue(SKILL_MANA_ON_KILL)) ;
+                            }
                         }
 
                         /* Are we going to die? */

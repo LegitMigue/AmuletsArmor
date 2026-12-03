@@ -14,9 +14,9 @@ Habilidades pasivas que se compran con puntos: **1 punto por nivel** (un persona
 | Familia | Clases | Estado |
 |---|---|---|
 | Guerreros | Citizen, Knight, Sailor, Mercenary | hecho |
-| Exploradores | Rogue, Archer | pendiente |
-| Magos | Mage, Warlock, Magician | pendiente |
-| Sagrados | Priest, Paladin | pendiente |
+| Exploradores | Rogue, Archer | hecho |
+| Magos | Mage, Warlock, Magician | hecho |
+| Sagrados | Priest, Paladin | hecho |
 
 ## Guerreros
 
@@ -67,5 +67,158 @@ Habilidades pasivas que se compran con puntos: **1 punto por nivel** (un persona
 | 4 | Battle Lore | 5 | +8 % maná máximo y regeneración de maná |
 | 4 | Weapon Lore | 5 | +4 % daño cuerpo a cuerpo |
 | 5 | Legend | 1 | +10 % daño, vida y experiencia |
+
+## Exploradores
+
+### Marksman
+
+| Fila | Habilidad | Rangos | Cada rango |
+|---|---|---|---|
+| 1 | Strong Draw | 10 | +4 % daño de virotes y flechas |
+| 1 | Quick Hands | 5 | +3 % velocidad de ataque |
+| 2 | Keen Eye | 5 | +2 % probabilidad de crítico |
+| 2 | Barbed Heads | 5 | +5 % daño de virotes y flechas |
+| 2 | Ambush | 5 | +6 % daño cuerpo a cuerpo a enemigos sin herir |
+| 3 | Vital Spots | 5 | +15 % daño de los críticos |
+| 3 | Coup de Grace | 5 | +8 % daño cuerpo a cuerpo a enemigos por debajo del 35 % de vida |
+| 3 | Deadeye | sin límite | +2 % daño de virotes y flechas |
+| 4 | Duelist | 5 | +4 % daño cuerpo a cuerpo |
+| 4 | Rapid Fire | 3 | +4 % velocidad de ataque |
+| 5 | Master Hunter | 1 | +30 % daño de virotes y flechas, +15 % daño cuerpo a cuerpo |
+
+### Shadows
+
+| Fila | Habilidad | Rangos | Cada rango |
+|---|---|---|---|
+| 1 | Soft Step | 10 | +2 % de pasar inadvertido |
+| 1 | Reflexes | 5 | +1 % de esquivar un golpe |
+| 2 | Lockpicker | 5 | +4 % con cerraduras y robos |
+| 2 | Leech | 5 | cada golpe recupera un 0,4 % de la vida |
+| 2 | Toughness | 5 | +3 % vida máxima |
+| 3 | Evasion | 5 | +2 % de esquivar un golpe |
+| 3 | Cat Fall | 3 | aguantas caídas un 20 % más fuertes |
+| 3 | Grit | sin límite | +1 % vida máxima |
+| 4 | Antivenom | 5 | −4 % daño de fuego, ácido, electricidad y veneno |
+| 4 | Slippery | 3 | −3 % daño recibido |
+| 5 | Cheat Death | 1 | una vez por misión sobrevives a un golpe mortal |
+
+### Campaign
+
+| Fila | Habilidad | Rangos | Cada rango |
+|---|---|---|---|
+| 1 | Pack Mule | 5 | +10 % carga |
+| 1 | Stride | 5 | +3 % velocidad de movimiento |
+| 2 | Veteran | 10 | +2 % experiencia |
+| 2 | Leap | 3 | +8 % salto |
+| 2 | Rations | 3 | 25 % menos gasto de comida y agua |
+| 3 | Treasure Nose | 5 | +12 % de probabilidad de objetos de Torment |
+| 3 | Haggler | 5 | pagas un 3 % menos al comprar |
+| 3 | Endurance | sin límite | +2 % regeneración de vida, +2 % regeneración de maná |
+| 4 | Field Medic | 5 | +15 % regeneración de vida |
+| 4 | Pathfinder | 3 | +3 % velocidad de movimiento |
+| 5 | Trailblazer | 1 | +10 % velocidad de movimiento, +10 % experiencia, +10 % de probabilidad de objetos de Torment |
+
+## Magos
+
+### Destruction
+
+| Fila | Habilidad | Rangos | Cada rango |
+|---|---|---|---|
+| 1 | Inner Fire | 10 | +4 % daño de los hechizos |
+| 1 | Focus | 5 | +4 a la tirada para que el hechizo no falle |
+| 2 | Intensity | 5 | +5 % daño de los hechizos |
+| 2 | Efficiency | 5 | los hechizos cuestan un 4 % menos de maná |
+| 2 | Soul Harvest | 5 | cada muerte recupera un 2 % del maná |
+| 3 | Overload | 5 | +6 % daño de los hechizos |
+| 3 | Battle Magic | 5 | +5 % daño cuerpo a cuerpo |
+| 3 | Annihilation | sin límite | +2 % daño de los hechizos |
+| 4 | Devour | 5 | cada muerte recupera un 1,5 % de la vida |
+| 4 | Conduit | 3 | los hechizos cuestan un 5 % menos de maná |
+| 5 | Archmage | 1 | +35 % daño de los hechizos |
+
+### Arcana
+
+| Fila | Habilidad | Rangos | Cada rango |
+|---|---|---|---|
+| 1 | Deep Well | 10 | +4 % maná máximo |
+| 1 | Meditation | 5 | +15 % regeneración de maná |
+| 2 | Long Weave | 5 | los hechizos duraderos duran un 10 % más |
+| 2 | Empower | 5 | +6 % fuerza de los hechizos de mejora |
+| 2 | Mana Skin | 5 | −2 % daño recibido |
+| 3 | Wards | 5 | −4 % daño de fuego, ácido, electricidad y veneno |
+| 3 | Life Force | 5 | +4 % vida máxima |
+| 3 | Reservoir | sin límite | +1 % maná máximo |
+| 4 | Clarity | 3 | +5 a la tirada para que el hechizo no falle |
+| 4 | Flux | 3 | +20 % regeneración de maná |
+| 5 | Phoenix | 1 | una vez por misión sobrevives a un golpe mortal |
+
+### Campaign
+
+| Fila | Habilidad | Rangos | Cada rango |
+|---|---|---|---|
+| 1 | Pack Mule | 5 | +10 % carga |
+| 1 | Stride | 5 | +3 % velocidad de movimiento |
+| 2 | Scholar | 10 | +2 % experiencia |
+| 2 | Updraft | 3 | +8 % salto |
+| 2 | Rations | 3 | 25 % menos gasto de comida y agua |
+| 3 | Scavenger | 5 | +10 % de probabilidad de objetos de Torment |
+| 3 | Haggler | 5 | pagas un 3 % menos al comprar |
+| 3 | Endurance | sin límite | +2 % regeneración de vida, +2 % regeneración de maná |
+| 4 | Recovery | 5 | +15 % regeneración de vida |
+| 4 | Blur | 5 | +2 % de esquivar un golpe |
+| 5 | Sage | 1 | +10 % daño de los hechizos, +10 % maná máximo, +10 % experiencia |
+
+## Sagrados
+
+### Mercy
+
+| Fila | Habilidad | Rangos | Cada rango |
+|---|---|---|---|
+| 1 | Gentle Touch | 10 | +4 % curación de los hechizos |
+| 1 | Devotion | 5 | +4 % maná máximo |
+| 2 | Blessing | 5 | +6 % fuerza de los hechizos de mejora |
+| 2 | Grace | 5 | +6 % curación de los hechizos |
+| 2 | Long Prayer | 5 | los hechizos duraderos duran un 10 % más |
+| 3 | Serenity | 5 | +15 % regeneración de maná |
+| 3 | Frugal Faith | 5 | los hechizos cuestan un 4 % menos de maná |
+| 3 | Miracle | sin límite | +2 % curación de los hechizos |
+| 4 | Certainty | 5 | +4 a la tirada para que el hechizo no falle |
+| 4 | Renewal | 3 | +20 % regeneración de vida |
+| 5 | Saint | 1 | +30 % curación de los hechizos, +20 % fuerza de los hechizos de mejora |
+
+### Faith
+
+| Fila | Habilidad | Rangos | Cada rango |
+|---|---|---|---|
+| 1 | Vigor | 10 | +3 % vida máxima |
+| 1 | Aegis | 5 | +2 de armadura |
+| 2 | Purity | 5 | −4 % daño de fuego, ácido, electricidad y veneno |
+| 2 | Patience | 5 | +15 % regeneración de vida |
+| 2 | Humility | 5 | −2 % daño recibido |
+| 3 | Martyr | 5 | −5 % daño recibido por debajo del 30 % de vida |
+| 3 | Sure Footing | 3 | aguantas caídas un 20 % más fuertes |
+| 3 | Fortitude | sin límite | +1 % vida máxima |
+| 4 | Sanctuary | 5 | +2 % de esquivar un golpe |
+| 4 | Bastion | 3 | −3 % daño recibido |
+| 5 | Guardian Angel | 1 | una vez por misión sobrevives a un golpe mortal |
+
+### Crusade
+
+| Fila | Habilidad | Rangos | Cada rango |
+|---|---|---|---|
+| 1 | Zeal | 10 | +3 % daño cuerpo a cuerpo |
+| 1 | Fervor | 5 | +3 % velocidad de ataque |
+| 2 | Judgement | 5 | +2 % probabilidad de crítico |
+| 2 | Smite | 5 | +6 % daño cuerpo a cuerpo a enemigos sin herir |
+| 2 | Pilgrim | 10 | +2 % experiencia |
+| 3 | Wrath | 5 | +15 % daño de los críticos |
+| 3 | Holy Light | 5 | +5 % daño de los hechizos |
+| 3 | Righteousness | sin límite | +1 % daño cuerpo a cuerpo |
+| 4 | Absolution | 5 | cada muerte recupera un 2 % de la vida |
+| 4 | Tithe | 5 | pagas un 3 % menos al comprar |
+| 5 | Champion | 1 | +20 % daño cuerpo a cuerpo, cada muerte recupera un 3 % de la vida |
+
+Límites comunes: los hechizos nunca cuestan menos de la mitad, el daño recibido no baja más de un 75 % y el
+escudo mágico sigue contando 90 como mucho. Las mejoras a hechizos no afectan a pociones.
 
 Para añadir habilidades: `Include/SKILLDATA.H`, siempre al final de la tabla.

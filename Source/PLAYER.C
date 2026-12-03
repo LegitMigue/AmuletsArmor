@@ -30,6 +30,7 @@
 #include "PLAYER.H"
 #include "SOUND.H"
 #include "SOUNDS.H"
+#include "SKILLS.H"
 #include "STATS.H"
 #include "SYNCTIME.H"
 #include "TICKER.H"
@@ -1715,6 +1716,7 @@ static T_void IPlayerUpdateStealth(T_void)
                  (stealthLevel < 100))
             stealthLevel = 100 ;
 
+        stealthLevel += (T_word16)(2 * SkillsValue(SKILL_HIDE)) ;
         G_playerIsStealthy = ((rand() % 200) < stealthLevel) ? TRUE : FALSE ;
     }
 }
