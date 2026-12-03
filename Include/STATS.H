@@ -25,6 +25,19 @@
 #define NUM_HOUSES 100
 #define MAX_NOTES 1024
 #define MAX_JUMP_POWER 60000
+
+/* Limits of a character, raised from the original's (see plan/JUGABILIDAD.md). */
+#define STATS_MAX_LEVEL             99
+#define STATS_MAX_ATTRIBUTE         150     /* by levelling up; was 100 */
+#define STATS_MAX_ATTRIBUTE_MODDED  180     /* with items and spells; was 120 */
+#define STATS_MAX_HEALTH            60000   /* hundredths: 600; was 300 */
+#define STATS_MAX_MANA              60000   /* hundredths: 600; was 300 */
+#define STATS_MAX_REGEN             28000   /* leaves room for items in 16 bits */
+/* What some effects of an attribute count at most, so that the higher limits
+   do not break movement, critical hits or aiming. */
+#define STATS_SPEED_FOR_MOVEMENT    120
+#define STATS_ACCURACY_FOR_CRITICAL 120
+#define STATS_ACCURACY_FOR_AIM      100
 #define MAX_NOTE_SIZE 1000
 
 typedef enum

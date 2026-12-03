@@ -117,8 +117,8 @@ T_void InnUIEnd(T_void)
 static T_void InnUIRent(T_buttonID buttonID)
 {
     T_word32 whichRoom;
-    T_word16 newhealth;
-    T_word16 newmana;
+    T_word32 newhealth;
+    T_word32 newmana;
 
     DebugRoutine("InnUIRent");
     DebugCheck(buttonID != NULL);

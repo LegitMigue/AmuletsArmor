@@ -468,6 +468,8 @@ T_3dObject *ViewGetMiddleTarget(T_void)
     p_object = NULL ;
 
     width = StatsGetPlayerAccuracy() ;
+    if (width > STATS_ACCURACY_FOR_AIM)
+        width = STATS_ACCURACY_FOR_AIM ;
     width = width*(View3dGetFocalWidth()-1)/260L ;
     /* Accuracy is an angle: keep it the same at any field of view. */
     width = (T_sword32)(((double)width * 65536.0) / View3dGetFovTangent()) ;

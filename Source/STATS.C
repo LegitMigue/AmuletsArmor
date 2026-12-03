@@ -67,6 +67,7 @@ static T_void StatsCalcClassStats (T_void);
 static T_void StatsUpdateCreateCharacterUI (T_void);
 static T_void StatsCalcPlayerMaxLoad (T_void);
 static T_void StatsReorientPlayerView (T_void);
+static T_void IStatsCalcRegeneration (T_void);
 const T_byte8 *G_statsCharacterTypeNames[NUM_CLASSES]={"Citizen",
                                                   "Knight",
                                                   "Mage",
@@ -452,6 +453,44 @@ T_void StatsInit (T_void)
 }
 
 
+/*-------------------------------------------------------------------------*
+ * Routine:  IStatsCalcRegeneration
+ *-------------------------------------------------------------------------*/
+/**
+ *  Regeneration of health and mana from attributes, level and class.  It is
+ *  worked out in 32 bits: at high levels it no longer fits the 16 it is
+ *  kept in.
+ *
+ *<!-----------------------------------------------------------------------*/
+static T_void IStatsCalcRegeneration (T_void)
+{
+    T_sword32 health, mana;
+
+    health = (T_sword32)G_activeStats->Attributes[ATTRIBUTE_CONSTITUTION] *
+             (G_activeStats->Level + 5);
+    mana = (T_sword32)G_activeStats->Attributes[ATTRIBUTE_MAGIC] *
+           (G_activeStats->Level + 5);
+
+    switch (G_activeStats->ClassType)
+    {
+        case CLASS_WARLOCK:
+        case CLASS_MAGICIAN:
+            mana = (mana * 3) / 2;
+            break;
+        case CLASS_PRIEST:
+        case CLASS_MAGE:
+            mana *= 3;
+            break;
+        default:
+            break;
+    }
+
+    if (health > STATS_MAX_REGEN) health = STATS_MAX_REGEN;
+    if (mana > STATS_MAX_REGEN) mana = STATS_MAX_REGEN;
+    G_activeStats->RegenHealth = (T_sword16)health;
+    G_activeStats->RegenMana = (T_sword16)mana;
+}
+
 T_void StatsCalcClassStats (T_void)
 {
    DebugRoutine ("StatsCalcClassStats");
@@ -478,22 +517,10 @@ T_void StatsCalcClassStats (T_void)
    /* calculate maxvwalking */
    StatsCalcPlayerMovementSpeed();
 
-   G_activeStats->RegenHealth = G_activeStats->Attributes[ATTRIBUTE_CONSTITUTION]*
-                                (G_activeStats->Level+5);
-
-   G_activeStats->RegenMana = G_activeStats->Attributes[ATTRIBUTE_MAGIC]*
-                              (G_activeStats->Level+5);
+   IStatsCalcRegeneration();
    /* set some class specific bonuses */
    switch (G_activeStats->ClassType)
    {
-        case CLASS_WARLOCK:
-			G_activeStats->RegenMana=(G_activeStats->RegenMana*3)/2;
-			break;
-
-        case CLASS_PRIEST:
-			G_activeStats->RegenMana*=3;
-			break;
-
         case CLASS_ROGUE:
 			G_activeStats->JumpPower=(G_activeStats->JumpPower*3)/2;
 			break;
@@ -508,14 +535,6 @@ T_void StatsCalcClassStats (T_void)
 			break;
 
         case CLASS_MERCENARY:
-			break;
-
-        case CLASS_MAGICIAN:
-			G_activeStats->RegenMana=(G_activeStats->RegenMana*3)/2;
-			break;
-
-        case CLASS_MAGE:
-			G_activeStats->RegenMana *= 3;
 			break;
 
         case CLASS_CITIZEN:
@@ -1174,10 +1193,14 @@ T_void StatsChangePlayerExperience (T_sword32 amt)
     DebugRoutine ("StatsChangePlayerExperience");
     if (amt > 0)
     {
-        G_activeStats->Experience += amt;
+        if ((T_word32)amt > 0xFFFFFFFFUL - G_activeStats->Experience)
+            G_activeStats->Experience = 0xFFFFFFFFUL;
+        else
+            G_activeStats->Experience += amt;
 
         /* check for new level gained */
-        while (G_activeStats->Experience >= G_activeStats->ExpNeeded)
+        while ((G_activeStats->Level < STATS_MAX_LEVEL) &&
+               (G_activeStats->Experience >= G_activeStats->ExpNeeded))
         {
             /* gained a level! */
             G_activeStats->Level++;
@@ -1229,48 +1252,31 @@ T_void StatsChangePlayerExperience (T_sword32 amt)
             /* clip maximum values */
             for (i=0;i<6;i++)
             {
-                if (G_activeStats->Attributes[i]>100) G_activeStats->Attributes[i]=100;
+                if (G_activeStats->Attributes[i]>STATS_MAX_ATTRIBUTE)
+                    G_activeStats->Attributes[i]=STATS_MAX_ATTRIBUTE;
             }
 
             /* now that we have the new stat calculations, do some other updates */
 
             /* update max health */
-            if (G_activeStats->MaxHealth < 30000)
+            if (G_activeStats->MaxHealth < STATS_MAX_HEALTH)
             {
                 G_activeStats->MaxHealth += ((G_activeStats->Attributes[ATTRIBUTE_CONSTITUTION]+10)*10);
             }
 
             /* update max mana */
-            if (G_activeStats->MaxMana < 30000)
+            if (G_activeStats->MaxMana < STATS_MAX_MANA)
             {
                 G_activeStats->MaxMana += ((G_activeStats->Attributes[ATTRIBUTE_MAGIC]+10)*10);
             }
 
-            if (G_activeStats->MaxHealth > 30000) G_activeStats->MaxHealth = 30000;
-            if (G_activeStats->MaxMana > 30000) G_activeStats->MaxMana = 30000;
+            if (G_activeStats->MaxHealth > STATS_MAX_HEALTH)
+                G_activeStats->MaxHealth = STATS_MAX_HEALTH;
+            if (G_activeStats->MaxMana > STATS_MAX_MANA)
+                G_activeStats->MaxMana = STATS_MAX_MANA;
 
             /* update regeneration rates */
-            G_activeStats->RegenHealth = G_activeStats->Attributes[ATTRIBUTE_CONSTITUTION]*
-                                         (G_activeStats->Level+5);
-
-            G_activeStats->RegenMana = G_activeStats->Attributes[ATTRIBUTE_MAGIC]*
-                                       (G_activeStats->Level+5);
-            /* set some class specific bonuses */
-            switch (G_activeStats->ClassType)
-            {
-                 case CLASS_WARLOCK:
-                 case CLASS_MAGICIAN:
-					 G_activeStats->RegenMana = (G_activeStats->RegenMana*3)/2;
-					 break;
-
-                 case CLASS_PRIEST:
-                 case CLASS_MAGE:
-					 G_activeStats->RegenMana *= 3;
-					 break;
-
-                 default:
-					 break;
-            }
+            IStatsCalcRegeneration();
 
             /* update max load */
             StatsCalcPlayerMaxLoad();
@@ -2220,13 +2226,17 @@ T_void StatsCalcPlayerAttackDamage (T_void)
 T_word16 StatsGetPlayerAttackDamage (T_void)
 {
     T_word16 retvalue;
+    T_word16 accuracy;
     DebugRoutine ("StatsGetPlayerAttackDamage");
 
     /* figure base damage + random modifer */
     retvalue=G_activeStats->AttackDamage + (rand()%G_activeStats->AttackDamage);
 
     /* check for critical hit */
-    if (rand()%200 < StatsGetPlayerAttribute (ATTRIBUTE_ACCURACY))
+    accuracy = StatsGetPlayerAttribute (ATTRIBUTE_ACCURACY);
+    if (accuracy > STATS_ACCURACY_FOR_CRITICAL)
+        accuracy = STATS_ACCURACY_FOR_CRITICAL;
+    if (rand()%200 < accuracy)
     {
         /* critical hit, double damage */
         G_hitWasCritical=TRUE;
@@ -2369,7 +2379,7 @@ T_word16  StatsGetPlayerAttribute (E_statsAttributeType attribute)
 
     /* clip calculation */
     if (temp < 10) temp = 10;
-    if (temp > 120) temp= 120;
+    if (temp > STATS_MAX_ATTRIBUTE_MODDED) temp= STATS_MAX_ATTRIBUTE_MODDED;
 
     retvalue = (T_byte8)temp;
 
@@ -2408,7 +2418,9 @@ T_void StatsCalcPlayerMovementSpeed (T_void)
 
     DebugRoutine ("StatsCalcPlayerMovementSpeed");
 
-    G_activeStats->MaxVWalking = (StatsGetPlayerAttribute(ATTRIBUTE_SPEED)/5)+10;
+    max = StatsGetPlayerAttribute(ATTRIBUTE_SPEED);
+    if (max > STATS_SPEED_FOR_MOVEMENT) max = STATS_SPEED_FOR_MOVEMENT;
+    G_activeStats->MaxVWalking = (max/5)+10;
 
     /* apply class bonuses */
     if (G_activeStats->ClassType == CLASS_ROGUE)
