@@ -79,23 +79,30 @@ Un golpe puede hacer hasta 1.000.000 (antes 65.535), que en Torment hace falta.
 ### Hechizos y ballestas
 
 En el original sus proyectiles hacen siempre lo mismo, mientras que el golpe de un caballero crece con la fuerza y con
-el arma. Ahora, contra monstruos, el daño de los **hechizos y varitas** crece con la magia, y el de los **virotes** con
-la precisión: `daño × (100 % + (atributo − 100) × (15 + nivel) / 4 %)`. Cuenta también lo que den los objetos. Con 100 o
-menos queda como en el original. El daño a ti mismo y los efectos sin daño (empujar, cerrar puertas...) no cambian.
+el arma. Ahora, contra monstruos, crecen igual:
 
-Comparación estimada (equipo con lo mejor de cada Torment; puntos de daño por impacto):
+- **Hechizos y varitas:** `daño × (100 % + (magia − 100) × 11 %) × arma`.
+- **Virotes:** `daño × (100 % + (precisión − 100) × 15 %) × ballesta`.
+- **arma** es el dato de daño del arma que lleves en la mano dividido entre 20, y **ballesta** lo mismo con la fuerza
+  de la ballesta. Nunca bajan de 1: con las armas del juego original (dato 20 como mucho) no cambia nada; solo cuentan
+  las de Torment. Un mago con un bastón de Torment X lanza hechizos 4,3 veces más fuertes.
+- Cuenta también la magia o precisión que den los objetos. Las habilidades se multiplican encima. Con 100 o menos
+  de atributo y sin arma de Torment, queda como en el original. El daño a ti mismo y los efectos sin daño (empujar,
+  cerrar puertas...) no cambian.
 
-| Dificultad y nivel | Magia | Bola de fuego | Golpe medio de un caballero |
-|---|---|---|---|
-| Normal 10 | 90 | 7,5 (como el original) | 34 |
-| Normal 25 | 150 | 45 | 66 |
-| Torment I, 25 | 215 | 94 | 108 |
-| Torment III, 40 | 410 | 327 | 306 |
-| Torment V, 60 | 605 | 718 | 699 |
-| Torment VII, 80 | 885 | 1.406 | 1.632 |
-| Torment X, 100 | 1.245 | 2.476 | 4.399 |
+Daño por impacto en puntos, comparado con el golpe medio (con críticos) de un caballero. Medido con el código del
+juego: personajes subidos de nivel, habilidades gastadas primero en daño, arma de dato 20 y sin objetos; la última
+columna, con 1.200 de atributo y arma de Torment X.
+
+| | Nivel 30 | Nivel 60 | Nivel 99 | Nivel 200 | 99 con Torment X |
+|---|---|---|---|---|---|
+| Golpe del caballero | 71 | 240 | 455 | 1.610 | 7.783 |
+| Bola de fuego del mago | 72 (×1,0) | 351 (×1,5) | 685 (×1,5) | 1.692 (×1,1) | 11.463 (×1,5) |
+| Bola de fuego del sacerdote | 44 (×0,6) | 153 (×0,6) | 298 (×0,7) | 817 (×0,5) | 4.984 (×0,6) |
+| Virote del arquero (de 5 a 7,5 puntos base) | 47–70 | 201–302 | 388–583 | 985–1.477 | 6.960–10.439 (×0,9–1,3) |
 
 La bola de fuego daña en área y de lejos, y los hechizos mayores (plasma, bola de muerte) pegan unas 2,7 veces más.
+Falta comprobar jugando el ritmo: cuánto maná cuesta y cuántos impactos aciertas.
 
 #### Curaciones y mejoras
 

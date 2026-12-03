@@ -81,7 +81,7 @@ Habilidades pasivas que se compran con puntos: **1 punto por nivel** (un persona
 | 2 | Ambush | 5 | +6 % daño cuerpo a cuerpo a enemigos sin herir |
 | 3 | Vital Spots | 5 | +15 % daño de los críticos |
 | 3 | Coup de Grace | 5 | +8 % daño cuerpo a cuerpo a enemigos por debajo del 35 % de vida |
-| 3 | Deadeye | sin límite | +2 % daño de virotes y flechas |
+| 3 | Deadeye | sin límite | +1 % daño de virotes y flechas |
 | 4 | Duelist | 5 | +4 % daño cuerpo a cuerpo |
 | 4 | Rapid Fire | 3 | +4 % velocidad de ataque |
 | 5 | Master Hunter | 1 | +30 % daño de virotes y flechas, +15 % daño cuerpo a cuerpo |
@@ -131,7 +131,7 @@ Habilidades pasivas que se compran con puntos: **1 punto por nivel** (un persona
 | 2 | Soul Harvest | 5 | cada muerte recupera un 2 % del maná |
 | 3 | Overload | 5 | +6 % daño de los hechizos |
 | 3 | Battle Magic | 5 | +5 % daño cuerpo a cuerpo |
-| 3 | Annihilation | sin límite | +2 % daño de los hechizos |
+| 3 | Annihilation | sin límite | +1 % daño de los hechizos |
 | 4 | Devour | 5 | cada muerte recupera un 1,5 % de la vida |
 | 4 | Conduit | 3 | los hechizos cuestan un 5 % menos de maná |
 | 5 | Archmage | 1 | +35 % daño de los hechizos |

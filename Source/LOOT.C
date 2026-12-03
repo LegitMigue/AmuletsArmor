@@ -33,7 +33,8 @@
 typedef enum {
     KIND_WEAPON,            /* power is the damage value */
     KIND_ARMOR,             /* power is the armour value, 100 at most */
-    KIND_JEWEL              /* ring or amulet: only the bonuses */
+    KIND_JEWEL,             /* ring or amulet: only the bonuses */
+    KIND_BOW                /* a crossbow; power is what its bolts grow by */
 } E_lootKind ;
 
 typedef struct {
@@ -158,10 +159,17 @@ T_void LootAdjustDescription(
             animation = p_desc->effectData[i][0] ;
             speed = p_desc->effectData[i][2] ;
         }
-    memset(p_desc->effectTriggerOn, 0, sizeof(p_desc->effectTriggerOn)) ;
-    memset(p_desc->effectType, 0, sizeof(p_desc->effectType)) ;
-    memset(p_desc->effectData, 0, sizeof(p_desc->effectData)) ;
     p_desc->unique = 0 ;
+    if (p_item->kind == KIND_BOW) {
+        /* A crossbow keeps what it does; the bonuses follow. */
+        while ((slot < MAX_ITEM_EFFECTS) &&
+                (p_desc->effectTriggerOn[slot] != EFFECT_TRIGGER_NONE))
+            slot++ ;
+    } else {
+        memset(p_desc->effectTriggerOn, 0, sizeof(p_desc->effectTriggerOn)) ;
+        memset(p_desc->effectType, 0, sizeof(p_desc->effectType)) ;
+        memset(p_desc->effectData, 0, sizeof(p_desc->effectData)) ;
+    }
 
     if (p_item->kind == KIND_WEAPON) {
         IAddEffect(p_desc, &slot, EFFECT_TRIGGER_READY, EFFECT_READY_WEAPON,
@@ -253,6 +261,10 @@ const char *LootNumbers(T_word16 objectType)
     } else if (p_item->kind == KIND_ARMOR) {
         sprintf(text + strlen(text), "%d armor", p_item->power) ;
         separator = ", " ;
+    } else if ((p_item->kind == KIND_BOW) && (p_item->power > 20)) {
+        sprintf(text + strlen(text), "bolts x%d.%d", p_item->power / 20,
+                (p_item->power % 20) / 2) ;
+        separator = ", " ;
     }
     for (i=0; i<NUM_BONUSES; i++)
         if (p_item->bonus[i].effect != 0) {
@@ -262,6 +274,14 @@ const char *LootNumbers(T_word16 objectType)
         }
     strcat(text, "]") ;
     return text ;
+}
+
+T_word16 LootBowPower(T_word16 objectType)
+{
+    const T_lootItem *p_item = IFind(objectType) ;
+
+    return ((p_item != NULL) && (p_item->kind == KIND_BOW)) ?
+            p_item->power : 0 ;
 }
 
 T_word16 LootValue(T_word16 objectType)

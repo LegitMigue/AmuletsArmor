@@ -251,13 +251,22 @@ static T_void IConstitution(const T_statsFigures *p_f)
                     SKILL_MAX_HEALTH))) ;
 }
 
+/* What the weapon in hand multiplies spells or bolts by. */
+static T_void IFocusLine(const char *p_label, E_Boolean isBolt)
+{
+    T_word32 focus = StatsProjectileFocus(isBolt) ;
+    char text[24] ;
+
+    sprintf(text, "x%lu.%02lu", (unsigned long)(focus / 100),
+            (unsigned long)(focus % 100)) ;
+    ILine(p_label, (focus > 100) ? INK_GOOD : INK_LABEL, "%s", text) ;
+}
+
 static T_void IAccuracy(const T_statsFigures *p_f)
 {
     int total = StatsGetPlayerAttribute(ATTRIBUTE_ACCURACY) ;
     int own = StatsGetPlayerAccuracy() ;
-    T_word32 bolt = SkillsRaised(
-            (15 + (T_word32)StatsGetPlayerLevel()) * 10 / 4,
-            SKILL_BOLT_DAMAGE) ;
+    T_word32 bolt = StatsProjectileGain(TRUE) ;
 
     IHead("Critical hit chance") ;
     ILine("  now", INK, "%lu%%", (unsigned long)p_f->criticalChance) ;
@@ -282,6 +291,7 @@ static T_void IAccuracy(const T_statsFigures *p_f)
         ILine("  10 more give", INK_GOOD, "+%lu%%", (unsigned long)bolt) ;
     else
         IRange(total, 100, 0) ;
+    IFocusLine("  crossbow in hand", TRUE) ;
 }
 
 static T_void IStealth(const T_statsFigures *p_f)
@@ -347,13 +357,13 @@ static T_void IMagicCard(const T_statsFigures *p_f)
     ILine("  100 never fails", INK_LABEL, "%s", "") ;
     IHead("Past 100, 10 more give") ;
     ILine("  spell damage", (total >= 100) ? INK_GOOD : INK_LABEL, "+%lu%%",
-            (unsigned long)SkillsRaised((15 + level) * 10 / 4,
-                    SKILL_SPELL_DAMAGE)) ;
+            (unsigned long)StatsProjectileGain(FALSE)) ;
     ILine("  healing spells", (total >= 100) ? INK_GOOD : INK_LABEL, "+%lu%%",
             (unsigned long)SkillsRaised((15 + level) * 10 / 15,
                     SKILL_HEALING)) ;
     ILine("  spell bonuses", (total >= 100) ? INK_GOOD : INK_LABEL, "%s",
             "+10%") ;
+    IFocusLine("  weapon in hand", FALSE) ;
 }
 
 static T_void ISpeed(void)

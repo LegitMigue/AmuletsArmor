@@ -659,7 +659,8 @@ T_void InventoryUseItemInReadyHand (T_buttonID buttonID)
             /* see if it's a weapon */
             if (ObjectIsWeapon(p_inv->object)) {
                 /* A crossbow is only a weapon if it has ammo. */
-                if (ObjectGetBasicType(p_inv->object) == OBJECT_TYPE_XBOW)  {
+                if ((LootModelType(ObjectGetType(p_inv->object)) &
+                        OBJECT_TYPE_BASIC_MASK) == OBJECT_TYPE_XBOW)  {
                     bolttype=BannerGetSelectedAmmoType();
                     /* check to see if we have any bolts to fire */
                     if (StatsGetPlayerBolts(bolttype)>0)  {
@@ -5577,7 +5578,8 @@ E_Boolean InventoryWeaponIsBow (T_void)
     p_obj=InventoryCheckObjectInReadyHand();
     if (p_obj) {
         if (ObjectIsWeapon(p_obj) &&
-            ObjectGetBasicType(p_obj)==OBJECT_TYPE_XBOW)
+            (LootModelType(ObjectGetType(p_obj)) &
+                    OBJECT_TYPE_BASIC_MASK)==OBJECT_TYPE_XBOW)
         {
             isBow=TRUE;
         }

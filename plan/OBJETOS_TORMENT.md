@@ -1,8 +1,8 @@
 # Objetos de Torment
 
-200 objetos nuevos, veinte por nivel Torment, definidos en la tabla de `Include/LOOTDATA.H`.
+210 objetos nuevos, veintiuno por nivel Torment, definidos en la tabla de `Include/LOOTDATA.H`.
 
-- Cada nivel abre sus veinte (8 armas, 8 armaduras, 4 joyas) y conserva los de los niveles anteriores.
+- Cada nivel abre sus veintiuno (8 armas, 1 ballesta, 8 armaduras, 4 joyas) y conserva los de los niveles anteriores.
 - **Botín:** cada monstruo tiene un 3 % (Torment I) a 7,5 % (Torment X) de soltar uno; el triple los grandes. La
   mitad de las veces sale uno del nivel que juegas.
 - **En el mundo:** al entrar en un nivel aparecen de 2 a 5 junto a monstruos.
@@ -15,6 +15,8 @@
   del juego original: placas 80, malla 48, tela 20).
 - **Vida y maná:** la constitución de un objeto suma 2 puntos de vida máxima por punto y la magia 2 de
   maná máximo, además de recuperarlo antes. Ver `plan/JUGABILIDAD.md`.
+- **Armas y hechizos:** un arma de dato mayor que 20 en la mano multiplica el daño de los hechizos (dato / 20).
+- **Ballestas:** disparan como la original y multiplican el daño de los virotes (fuerza / 20).
 - No hace falta identificarlos. El daño se muestra como en el juego (la mitad del dato interno).
 - El juego original no puede cargar un personaje que lleve uno.
 
@@ -50,6 +52,7 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Ring of Small Mercies | joya | — | +20 velocidad, resiste ácido | 11400 |
 | Locket of Regret | joya | — | +50 constitución, +25 regeneración | 11400 |
 | Prayer Knot | joya | — | +15 magia, +20 regen. maná, +10 velocidad | 11400 |
+| Sexton's Arbalest | ballesta | virotes ×1 | +30 precisión, +7 velocidad | 12000 |
 
 ### Torment 2
 
@@ -75,6 +78,7 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Ring of the Kiln | joya | — | +30 precisión, resiste fuego | 14200 |
 | Sigil of Haste | joya | — | +70 constitución, +35 regeneración | 14200 |
 | Ember Heart | joya | — | +36 escudo, +5 regeneración, +10 fuerza | 14200 |
+| Cinder Crossbow | ballesta | virotes ×1,2 | +40 precisión, +10 velocidad | 15000 |
 
 ### Torment 3
 
@@ -100,6 +104,7 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Wolf Loop | joya | — | +40 magia, resiste veneno | 18000 |
 | Antler Charm | joya | — | +90 constitución, +45 regeneración | 18000 |
 | Eye of the Tracker | joya | — | +30 magia, +35 regen. maná, +15 velocidad | 18000 |
+| Fowler's Arbalest | ballesta | virotes ×1,45 | +55 precisión, +13 velocidad | 19000 |
 
 ### Torment 4
 
@@ -125,6 +130,7 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Ring of the Mire | joya | — | +50 sigilo, resiste electricidad | 21800 |
 | Heart of the Mire | joya | — | +110 constitución, +55 regeneración | 21800 |
 | Vial of Humours | joya | — | +48 escudo, +10 regeneración, +20 fuerza | 21800 |
+| Choirbreaker | ballesta | virotes ×1,7 | +70 precisión, +17 velocidad | 23000 |
 
 ### Torment 5
 
@@ -150,6 +156,7 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Cracked Seal | joya | — | +65 velocidad, resiste ácido | 26600 |
 | Crown Shard | joya | — | +150 constitución, +75 regeneración | 26600 |
 | Keystone Pendant | joya | — | +45 magia, +55 regen. maná, +25 velocidad | 26600 |
+| Breachbow | ballesta | virotes ×2 | +90 precisión, +22 velocidad | 28000 |
 
 ### Torment 6
 
@@ -175,6 +182,7 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Ring of Last Smoke | joya | — | +80 precisión, resiste fuego | 31300 |
 | Funeral Bell | joya | — | +180 constitución, +90 regeneración | 31300 |
 | Phoenix Ash | joya | — | +60 escudo, +20 regeneración, +35 fuerza | 31300 |
+| Plague Arbalest | ballesta | virotes ×2,35 | +115 precisión, +28 velocidad | 33000 |
 
 ### Torment 7
 
@@ -200,6 +208,7 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Ring of the Pact | joya | — | +100 magia, resiste veneno | 37000 |
 | Devil's Tear | joya | — | +230 constitución, +115 regeneración | 37000 |
 | Horned Idol | joya | — | +70 magia, +85 regen. maná, +40 velocidad | 37000 |
+| Gibbet Crossbow | ballesta | virotes ×2,75 | +140 precisión, +35 velocidad | 39000 |
 
 ### Torment 8
 
@@ -225,6 +234,7 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Ring of High Winds | joya | — | +120 sigilo, resiste electricidad | 43700 |
 | Phylactery | joya | — | +250 constitución, +135 regeneración | 43700 |
 | Eye of the Tempest | joya | — | +72 escudo, +25 regeneración, +50 fuerza | 43700 |
+| Thunderhead | ballesta | virotes ×3,2 | +170 precisión, +42 velocidad | 46000 |
 
 ### Torment 9
 
@@ -250,6 +260,7 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Ring of Nothing | joya | — | +145 velocidad, resiste ácido | 51300 |
 | Black Pearl | joya | — | +250 constitución, +165 regeneración | 51300 |
 | Mirror of the Deep | joya | — | +100 magia, +125 regen. maná, +60 velocidad | 51300 |
+| Void Arbalest | ballesta | virotes ×3,7 | +205 precisión, +51 velocidad | 54000 |
 
 ### Torment 10
 
@@ -275,3 +286,4 @@ daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta t
 | Ring of the First King | joya | — | +175 precisión, resiste fuego | 60800 |
 | The Amulet | joya | — | +250 constitución, +200 regeneración | 60800 |
 | Crown of Torment | joya | — | +80 escudo, +40 regeneración, +75 fuerza | 60800 |
+| Heaven's Quarrel | ballesta | virotes ×4,3 | +250 precisión, +62 velocidad | 64000 |

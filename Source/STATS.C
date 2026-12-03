@@ -18,6 +18,7 @@
 #include "DIFFIC.H"
 #include "FILE.H"
 #include "INVENTOR.H"
+#include "LOOT.H"
 #include "MEMORY.H"
 #include "MESSAGE.H"
 #include "NOTES.H"
@@ -68,6 +69,12 @@ static T_word32 G_serverID=0;
 
 /* local routines */
 static T_void StatsCalcClassStats (T_void);
+
+/* Past 100, each point of magic or accuracy adds this much percent to the
+   damage of spells or bolts. */
+#define SPELL_PER_MAGIC         11
+#define BOLT_PER_ACCURACY       15
+#define FOCUS_FREE_POWER        20      /* weapons up to this add nothing */
 static T_void StatsUpdateCreateCharacterUI (T_void);
 static T_void StatsCalcPlayerMaxLoad (T_void);
 static T_void StatsReorientPlayerView (T_void);
@@ -2425,14 +2432,45 @@ static T_word32 IRandomBelow(T_word32 limit)
    the harder difficulties would notice, while a blow grows with strength and
    with the weapon.  Past 100 of magic (spells) or of accuracy (bolts) they
    grow too, more the higher the level, to keep up with a knight's blows. */
+/* What the weapon in hand does to spells, or the crossbow to its bolts, in
+   percent.  A blow grows with the weapon's damage value; these do the same
+   past the best weapons of the original game, so only Torment ones count. */
+T_word32 StatsProjectileFocus (E_Boolean isBolt)
+{
+    T_word32 power = 0;
+    T_3dObject *p_weapon;
+
+    if (!isBolt)
+        power = G_activeStats->WeaponBaseDamage;
+    else if ((p_weapon = InventoryCheckObjectInReadyHand()) != NULL)
+        power = LootBowPower(ObjectGetType(p_weapon));
+
+    return (power > FOCUS_FREE_POWER) ?
+            (power * 100) / FOCUS_FREE_POWER : 100;
+}
+
+
+/* How much ten more points of the attribute add past 100, in percent. */
+T_word32 StatsProjectileGain (E_Boolean isBolt)
+{
+    T_word32 gain;
+
+    gain = (10 * (isBolt ? BOLT_PER_ACCURACY : SPELL_PER_MAGIC) *
+            StatsProjectileFocus(isBolt)) / 100;
+    return SkillsRaised(gain,
+            isBolt ? SKILL_BOLT_DAMAGE : SKILL_SPELL_DAMAGE);
+}
+
+
 T_word32 StatsScaleProjectileDamage (T_word32 damage, E_Boolean isBolt)
 {
     T_word32 over, percent;
     unsigned long long scaled;
 
     over = IPast(isBolt ? ATTRIBUTE_ACCURACY : ATTRIBUTE_MAGIC, 100);
-    percent = 100 + (over * (15 + (T_word32)G_activeStats->Level)) / 4;
+    percent = 100 + over * (isBolt ? BOLT_PER_ACCURACY : SPELL_PER_MAGIC);
     scaled = ((unsigned long long)damage * percent) / 100;
+    scaled = (scaled * StatsProjectileFocus(isBolt)) / 100;
     scaled += (scaled *
             SkillsValue(isBolt ? SKILL_BOLT_DAMAGE : SKILL_SPELL_DAMAGE)) / 100;
     if (scaled > STATS_MAX_BLOW)

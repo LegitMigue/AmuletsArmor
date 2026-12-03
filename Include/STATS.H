@@ -364,6 +364,11 @@ T_void StatsCalcPlayerAttackDamage(T_void);
 T_word32 StatsGetPlayerAttackDamage(T_void);
 /* What a spell's or a crossbow's projectile does to a creature, given what
    it did in the original. */
+/* What the weapon or crossbow in hand multiplies them by, and what ten more
+   points of magic or accuracy add, both in percent. */
+T_word32 StatsProjectileFocus(E_Boolean isBolt);
+T_word32 StatsProjectileGain(E_Boolean isBolt);
+
 T_word32 StatsScaleProjectileDamage(T_word32 damage, E_Boolean isBolt);
 /* The rest of what a healing spell gives, once the original amount is. */
 T_void StatsAddSpellHealing(T_word32 original);

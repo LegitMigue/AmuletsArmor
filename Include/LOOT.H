@@ -31,6 +31,9 @@ const char *LootName(T_word16 objectType) ;
 const char *LootNumbers(T_word16 objectType) ;
 T_word16 LootValue(T_word16 objectType) ;
 
+/* The power of a new crossbow, 0 for anything else. */
+T_word16 LootBowPower(T_word16 objectType) ;
+
 /* Where they come from, on Torment only. */
 T_void LootMonsterDied(
            T_word16 hitPoints,
