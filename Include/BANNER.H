@@ -44,6 +44,8 @@ T_word16 BannerGetMouseMargin(T_void) ;
 
 /* Repaints the widescreen margins next to the HUD. */
 T_void BannerDrawMargins(T_void) ;
+/* The level and experience bar under the 3D view. */
+T_void BannerDrawExperience(T_void) ;
 
 T_void BannerInit(T_void);
 T_void BannerUpdate(T_void);

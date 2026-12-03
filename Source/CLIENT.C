@@ -750,31 +750,6 @@ static T_3dObject *IDrawTargetItem(T_word16 x, T_word16 y, T_word16 drawX, T_wor
 }
 
 
-/* The level and how near the next one is, in the top right corner. */
-#define XP_BAR_WIDTH    60
-
-static T_void IDrawExperience(T_word16 right, T_word16 top)
-{
-    T_byte8 level[16] ;
-    T_word16 width = 0, i, x, filled ;
-
-    sprintf((char *)level, "Lv %u", (unsigned)StatsGetPlayerLevel()) ;
-    for (i=0; level[i]; i++)
-        width += GrGetCharacterWidth(level[i]) ;
-    x = right - XP_BAR_WIDTH - 5 ;
-
-    GrSetCursorPosition(x - width - 4, top + 2) ;
-    GrDrawShadowedText(level, COLOR_YELLOW, COLOR_BLACK) ;
-
-    filled = (T_word16)(((T_word32)StatsGetPlayerLevelProgress() *
-            XP_BAR_WIDTH) / 1000) ;
-    GrDrawRectangle(x, top + 3, x + XP_BAR_WIDTH + 1, top + 7, COLOR_BLACK) ;
-    GrDrawRectangle(x + 1, top + 4, x + XP_BAR_WIDTH, top + 6,
-            COLOR_DARK_GRAY) ;
-    if (filled > 0)
-        GrDrawRectangle(x + 1, top + 4, x + filled, top + 6, COLOR_YELLOW) ;
-}
-
 /*-------------------------------------------------------------------------*
  * Routine:  ClientHandleOverlay
  *-------------------------------------------------------------------------*/
@@ -848,8 +823,6 @@ T_void ClientHandleOverlay(
 
     /* Draw the messages at the top. */
     MessageDraw(left+2, top+2, 10, COLOR_WHITE) ;
-
-    IDrawExperience(right, top) ;
 
     /* if a bow is being used, draw ammo counter */
     if ((InventoryWeaponIsBow()) && (!isGrabDrawn))

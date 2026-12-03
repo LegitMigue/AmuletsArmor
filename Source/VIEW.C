@@ -230,6 +230,7 @@ INDICATOR_LIGHT(109, INDICATOR_GREEN) ;
     GrScreenSet(GRAPHICS_ACTUAL_SCREEN);
 
     BannerDrawMargins();
+    BannerDrawExperience();
 
     if (G_updateFormOverView)
         GraphicUpdateAllGraphicsForced();

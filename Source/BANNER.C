@@ -136,6 +136,39 @@ T_void BannerDrawMargins(T_void)
             (T_word16)VIEW3D_LOGICAL_CLIP_WIDTH);
 }
 
+/* The level and how near the next one is, along the wooden frame between
+   the 3D view and the panel, where it hides nothing but the corner of the
+   level number.  Rows and columns of the 320x200 screen. */
+#define XP_LEFT     4
+#define XP_RIGHT    315
+#define XP_TOP      152
+#define XP_BOTTOM   153
+
+T_void BannerDrawExperience(T_void)
+{
+    T_byte8 level[16] ;
+    T_word16 width = 0, i, x, end, filled ;
+
+    if (HardFormIsOpen())
+        return ;
+    sprintf((char *)level, "Lv %u", (unsigned)StatsGetPlayerLevel()) ;
+    for (i=0; level[i]; i++)
+        width += GrGetCharacterWidth(level[i]) ;
+    x = XP_RIGHT - width - 1 ;
+    end = x - 4 ;
+
+    GrDrawRectangle(x - 2, XP_TOP - 3, XP_RIGHT, XP_BOTTOM + 2, COLOR_BLACK) ;
+    GrSetCursorPosition(x, XP_TOP - 2) ;
+    GrDrawShadowedText(level, COLOR_YELLOW, COLOR_BLACK) ;
+
+    filled = (T_word16)(((T_word32)StatsGetPlayerLevelProgress() *
+            (end - XP_LEFT + 1)) / 1000) ;
+    GrDrawRectangle(XP_LEFT, XP_TOP, end, XP_BOTTOM, COLOR_DARK_GRAY) ;
+    if (filled > 0)
+        GrDrawRectangle(XP_LEFT, XP_TOP, XP_LEFT + filled - 1, XP_BOTTOM,
+                COLOR_YELLOW) ;
+}
+
 /*-------------------------------------------------------------------------*
  * Routine:  BannerInit
  *-------------------------------------------------------------------------*/

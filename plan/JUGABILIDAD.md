@@ -238,4 +238,5 @@ un personaje con varios miles de vida aguanta muchos.
 
 ## Barra de experiencia
 
-Arriba a la derecha de la vista: el nivel y una barra que se llena según se acerca el siguiente.
+En el marco de madera entre la vista y el panel de abajo: una barra fina que se llena según se acerca el siguiente
+nivel, y el número del nivel en su extremo derecho. No tapa la vista.
