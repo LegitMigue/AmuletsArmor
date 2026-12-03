@@ -12,6 +12,7 @@
  * Use this code to control what the mouse cursor looks like and what
  * the mouse actions do.
  *<!-----------------------------------------------------------------------*/
+#include "NEWART.H"
 #include "LOOT.H"
 #include "STATSUI.H"
 #include "BANNER.H"
@@ -651,7 +652,7 @@ T_void ControlSetObjectPointer(T_3dObject *p_obj)
     G_mouse.hotx = ObjectGetPictureWidth(p_obj) / 2;
     G_mouse.hoty = ObjectGetPictureHeight(p_obj) / 2;
 
-    MouseSetColorize(ObjectGetColorizeTable(p_obj) );
+    MouseSetColorize(NewArtColorize(p_obj) );
     MouseSetBitmap(G_mouse.hotx, G_mouse.hoty,
             (T_bitmap *)ObjectGetPicture(p_obj));
 

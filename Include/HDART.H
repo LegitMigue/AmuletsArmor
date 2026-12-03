@@ -43,6 +43,23 @@ E_Boolean HdArtAvailable(T_void) ;
 /* Tells which resource a picture that has just been locked came from. */
 T_void HdArtNote(const T_void *p_picture, const T_byte8 *p_name) ;
 
+/* Takes in the enlarged copies of an object picture that is not in the game's
+   data: two blocks laid out as in HDART.DAT, the object and the object as the
+   interface shows it, which must stay in memory.  Gives it a number, or -1 if
+   there is no room. */
+T_sword32 HdArtAdd(
+              T_word16 a,
+              T_word16 b,
+              const T_byte8 *p_block,
+              T_word32 tableSize,
+              T_word32 colorSize,
+              const T_byte8 *p_iconBlock,
+              T_word32 iconTableSize,
+              T_word32 iconColorSize) ;
+
+/* Such a picture is in memory at an address. */
+T_void HdArtNoteAdded(const T_void *p_picture, T_word16 number) ;
+
 /* The enlarged copies of a picture whose header says sizes a and b, or NULL
    if there are none or they are turned off. */
 const T_hdTexture *HdArtFind(const T_void *p_picture, T_word16 a, T_word16 b) ;

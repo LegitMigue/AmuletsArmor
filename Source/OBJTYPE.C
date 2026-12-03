@@ -16,6 +16,7 @@
  *
  *<!-----------------------------------------------------------------------*/
 #include "LOOT.H"
+#include "NEWART.H"
 #include "AREASND.H"
 #include "MEMORY.H"
 #include "OBJECT.H"
@@ -371,6 +372,32 @@ static T_void IOverlayPicture(T_byte8 *p_picture, T_byte8 *p_workArea) ;
 
 
 
+/* Shows one picture in every frame of a locked type.  What was locked for
+   it is still what gets unlocked. */
+static T_void IObjTypeUsePicture(T_objectType *p_type, T_byte8 *p_picture)
+{
+    T_objectStance *p_stance ;
+    T_objectFrame *p_frame ;
+    T_objectPic *p_pic ;
+    T_word16 stanceNum, frameNum, picNum ;
+
+    for (stanceNum = 0, p_stance = p_type->stances;
+         stanceNum < p_type->numStances;
+         stanceNum++, p_stance++)  {
+        p_frame = (T_objectFrame *)
+                      (&((T_byte8 *)p_type)[p_stance->offsetFrameList]) ;
+        for (frameNum=0; frameNum<p_stance->numFrames; frameNum++, p_frame++)  {
+            p_pic = (T_objectPic *)
+                        (&((T_byte8 *)p_type)[p_frame->offsetPicList]) ;
+            for (picNum=0; picNum<p_frame->numAngles; picNum++, p_pic++)  {
+                p_pic->p_pic = p_picture ;
+                if (p_pic->number < 0)      /* not mirrored */
+                    p_pic->number = (T_sword16)-p_pic->number ;
+            }
+        }
+    }
+}
+
 /*-------------------------------------------------------------------------*
  * Routine:  ObjTypeCreate
  *-------------------------------------------------------------------------*/
@@ -396,6 +423,7 @@ T_objTypeInstance ObjTypeCreate(T_word16 objTypeNum, T_3dObject *p_obj)
     T_objectType *p_typeCopy ;
 #endif
     T_word32 objTypeSizeForLock ;
+    T_word16 asked = objTypeNum ;
 
     DebugRoutine("ObjTypeCreate") ;
 
@@ -495,6 +523,16 @@ T_objTypeInstance ObjTypeCreate(T_word16 objTypeNum, T_3dObject *p_obj)
             if (!(p_type->attributes & OBJECT_ATTR_PIECE_WISE))
 #endif
         IObjTypeLock(p_type, objTypeNum, objTypeSizeForLock) ;
+        }
+
+        /* A new object may have a picture of its own.  Only a type that is
+           a copy can be changed. */
+        if (p_objType->resource ==
+                (T_resource)INTERNAL_OBJECT_TYPE_COPIED_RESOURCE)  {
+            T_byte8 *p_own = NewArtPicture(asked) ;
+
+            if (p_own != NULL)
+                IObjTypeUsePicture(p_type, p_own) ;
         }
 
         /* Make an object type not active unless the object */

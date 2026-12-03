@@ -125,6 +125,11 @@ static const T_lootItem *IFind(T_word16 objectType)
     return p_item ;
 }
 
+T_word16 LootIndex(T_word16 objectType)
+{
+    return (T_word16)((objectType & OBJECT_TYPE_BASIC_MASK) - FIRST_NUMBER) ;
+}
+
 T_word16 LootArtType(T_word16 objectNumber)
 {
     const T_lootItem *p_item = IFindNumber(objectNumber) ;

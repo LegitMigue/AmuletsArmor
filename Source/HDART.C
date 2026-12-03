@@ -18,8 +18,9 @@
 #define HD_HEADER_SIZE  12
 #define HD_RECORD_SIZE  48
 #define HD_SLOTS        65536       /* a power of two */
+#define HD_MOST_ADDED   2000        /* copies that are not in the file */
 
-typedef struct {
+typedef struct T_hdEntry {
     char name[HD_NAME_SIZE+1] ;
     T_word16 a, b ;
     T_word32 offset ;               /* of its block in the file */
@@ -27,6 +28,7 @@ typedef struct {
     T_word32 colorSize ;
     T_byte8 *p_block ;              /* NULL until drawn */
     E_Boolean failed ;
+    struct T_hdEntry *p_icon ;      /* if not from the file, its icon */
     T_hdTexture texture ;
 } T_hdEntry ;
 
@@ -47,6 +49,8 @@ static const T_byte8 *G_skyColors = NULL ;
 static T_byte8 *G_skyDetail = NULL ;
 static T_word32 G_skySize = 0 ;
 static T_word32 G_numEntries = 0 ;
+static T_hdEntry G_added[HD_MOST_ADDED] ;
+static T_word32 G_numAdded = 0 ;
 /* Which entry belongs to which picture in memory. */
 static T_hdSlot G_slots[HD_SLOTS] ;
 static T_word32 G_usedSlots = 0 ;
@@ -81,7 +85,7 @@ static T_void ILoad(T_void)
     if ((count == 0) || (count > 0xFFFF))
         return ;
     G_entries = calloc(count, sizeof(T_hdEntry)) ;
-    G_loadedEntries = calloc(count, sizeof(T_hdEntry *)) ;
+    G_loadedEntries = calloc(count + HD_MOST_ADDED, sizeof(T_hdEntry *)) ;
     if ((G_entries == NULL) || (G_loadedEntries == NULL))
         return ;
 
@@ -100,10 +104,35 @@ static T_void ILoad(T_void)
     G_numEntries = count ;
 }
 
+/* Sets up the copies held in a block and files it by its address. */
+static T_void IPlace(T_hdEntry *p_entry, T_byte8 *p_block)
+{
+    T_word32 area, at ;
+
+    p_entry->p_block = p_block ;
+    p_entry->texture.p_pixels[1] = p_block + p_entry->tableSize ;
+    p_entry->texture.p_pixels[2] = p_entry->texture.p_pixels[1] ;
+    area = (T_word32)p_entry->a * p_entry->b ;
+    if (p_entry->tableSize == 0)  {
+        p_entry->texture.p_pixels[2] += 4*area ;
+    } else {
+        p_entry->texture.p_columns[1] = (const T_hdColumn *)p_block ;
+        p_entry->texture.p_columns[2] =
+                p_entry->texture.p_columns[1] + 2*p_entry->b ;
+    }
+
+    for (at=G_numLoaded; (at > 0) &&
+            ((uintptr_t)G_loadedEntries[at-1]->p_block > (uintptr_t)p_block);
+            at--)
+        G_loadedEntries[at] = G_loadedEntries[at-1] ;
+    G_loadedEntries[at] = p_entry ;
+    G_numLoaded++ ;
+}
+
 /* Reads a picture's block, if it is not in memory yet. */
 static E_Boolean IFetch(T_hdEntry *p_entry)
 {
-    T_word32 area, size, at ;
+    T_word32 size ;
     T_byte8 *p_block ;
 
     if (p_entry->p_block != NULL)
@@ -125,24 +154,7 @@ static E_Boolean IFetch(T_hdEntry *p_entry)
         p_entry->failed = TRUE ;
         return FALSE ;
     }
-    p_entry->p_block = p_block ;
-    p_entry->texture.p_pixels[1] = p_block + p_entry->tableSize ;
-    p_entry->texture.p_pixels[2] = p_entry->texture.p_pixels[1] ;
-    area = (T_word32)p_entry->a * p_entry->b ;
-    if (p_entry->tableSize == 0)  {
-        p_entry->texture.p_pixels[2] += 4*area ;
-    } else {
-        p_entry->texture.p_columns[1] = (const T_hdColumn *)p_block ;
-        p_entry->texture.p_columns[2] =
-                p_entry->texture.p_columns[1] + 2*p_entry->b ;
-    }
-
-    for (at=G_numLoaded; (at > 0) &&
-            ((uintptr_t)G_loadedEntries[at-1]->p_block > (uintptr_t)p_block);
-            at--)
-        G_loadedEntries[at] = G_loadedEntries[at-1] ;
-    G_loadedEntries[at] = p_entry ;
-    G_numLoaded++ ;
+    IPlace(p_entry, p_block) ;
     return TRUE ;
 }
 
@@ -215,20 +227,14 @@ E_Boolean HdArtAvailable(T_void)
     return (G_numEntries != 0) ? TRUE : FALSE ;
 }
 
-T_void HdArtNote(const T_void *p_picture, const T_byte8 *p_name)
+/* The slot to fill for a picture, or NULL if nothing needs saying. */
+static T_hdSlot *IClaim(const T_void *p_picture, const T_hdEntry *p_entry)
 {
-    T_hdEntry *p_entry ;
-    T_hdSlot *p_slot ;
+    T_hdSlot *p_slot = ISlot(p_picture) ;
 
-    ILoad() ;
-    if (G_numEntries == 0)
-        return ;
-
-    p_entry = ISearch(p_name) ;
-    p_slot = ISlot(p_picture) ;
     if (p_slot->p_picture == NULL)  {
         if (p_entry == NULL)
-            return ;
+            return NULL ;
         if (G_usedSlots >= HD_SLOTS*3/4)  {
             /* Old addresses piled up; pictures register again when next
                locked, as every map does. */
@@ -239,6 +245,75 @@ T_void HdArtNote(const T_void *p_picture, const T_byte8 *p_name)
         p_slot->p_picture = p_picture ;
         G_usedSlots++ ;
     }
+    return p_slot ;
+}
+
+/* Fills the next free entry with a block that is already in memory. */
+static T_hdEntry *ITakeIn(
+              T_word16 a,
+              T_word16 b,
+              const T_byte8 *p_block,
+              T_word32 tableSize,
+              T_word32 colorSize)
+{
+    T_hdEntry *p_entry = G_added + G_numAdded++ ;
+
+    p_entry->a = a ;
+    p_entry->b = b ;
+    p_entry->tableSize = tableSize ;
+    p_entry->colorSize = colorSize ;
+    p_entry->texture.cover = 4*colorSize ;
+    IPlace(p_entry, (T_byte8 *)p_block) ;
+    return p_entry ;
+}
+
+T_sword32 HdArtAdd(
+              T_word16 a,
+              T_word16 b,
+              const T_byte8 *p_block,
+              T_word32 tableSize,
+              T_word32 colorSize,
+              const T_byte8 *p_iconBlock,
+              T_word32 iconTableSize,
+              T_word32 iconColorSize)
+{
+    T_hdEntry *p_entry ;
+
+    ILoad() ;
+    if (G_loadedEntries == NULL)
+        G_loadedEntries = calloc(HD_MOST_ADDED, sizeof(T_hdEntry *)) ;
+    if ((G_loadedEntries == NULL) || (G_numAdded + 2 > HD_MOST_ADDED) ||
+            (tableSize == 0) || (iconTableSize == 0))
+        return -1 ;
+    p_entry = ITakeIn(a, b, p_block, tableSize, colorSize) ;
+    p_entry->p_icon = ITakeIn(a, b, p_iconBlock, iconTableSize,
+            iconColorSize) ;
+    return (T_sword32)(p_entry - G_added) ;
+}
+
+T_void HdArtNoteAdded(const T_void *p_picture, T_word16 number)
+{
+    T_hdSlot *p_slot ;
+
+    if (number >= G_numAdded)
+        return ;
+    p_slot = IClaim(p_picture, G_added + number) ;
+    p_slot->p_entry = G_added + number ;
+}
+
+T_void HdArtNote(const T_void *p_picture, const T_byte8 *p_name)
+{
+    T_hdEntry *p_entry ;
+    T_hdSlot *p_slot ;
+
+    ILoad() ;
+    if (G_numEntries == 0)
+        return ;
+
+    p_entry = ISearch(p_name) ;
+    p_slot = IClaim(p_picture, p_entry) ;
+    if (p_slot == NULL)
+        return ;
     /* Memory gets reused: the newest picture at an address wins. */
     p_slot->p_entry = p_entry ;
 }
@@ -247,7 +322,8 @@ const T_hdTexture *HdArtFind(const T_void *p_picture, T_word16 a, T_word16 b)
 {
     const T_hdSlot *p_slot ;
 
-    if ((!G_enabled) || (G_numEntries == 0) || (p_picture == NULL))
+    if ((!G_enabled) || (G_numEntries + G_numAdded == 0) ||
+            (p_picture == NULL))
         return NULL ;
 
     p_slot = ISlot(p_picture) ;
@@ -264,12 +340,17 @@ const T_hdTexture *HdArtFindIcon(const T_void *p_picture, T_word16 a, T_word16 b
     T_hdEntry *p_entry ;
     char name[HD_NAME_SIZE+1] ;
 
-    if ((!G_enabled) || (G_numEntries == 0) || (p_picture == NULL))
+    if ((!G_enabled) || (G_numEntries + G_numAdded == 0) ||
+            (p_picture == NULL))
         return NULL ;
 
     p_slot = ISlot(p_picture) ;
-    if ((p_slot->p_picture == NULL) || (p_slot->p_entry == NULL) ||
-            (strncmp(p_slot->p_entry->name, "OBJS/", 5) != 0))
+    if ((p_slot->p_picture == NULL) || (p_slot->p_entry == NULL))
+        return NULL ;
+    if (p_slot->p_entry->p_icon != NULL)
+        return ((p_slot->p_entry->a == a) && (p_slot->p_entry->b == b)) ?
+                &p_slot->p_entry->p_icon->texture : NULL ;
+    if (strncmp(p_slot->p_entry->name, "OBJS/", 5) != 0)
         return NULL ;
     memcpy(name, p_slot->p_entry->name, sizeof(name)) ;
     memcpy(name, "ICON", 4) ;

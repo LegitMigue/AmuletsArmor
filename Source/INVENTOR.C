@@ -10,6 +10,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "NEWART.H"
 #include "LOOT.H"
 #include "SKILLS.H"
 #include "3D_COLLI.H"
@@ -2418,7 +2419,7 @@ static E_Boolean InventoryDrawElement (T_doubleLinkListElement element)
 		GrDrawCompressedBitmapAndColor( p_inv->p_bitmap,
                                         p_inv->locx+xoff,
                                         p_inv->locy+yoff,
-                                        ObjectGetColorizeTable(p_inv->object));
+                                        NewArtColorize(p_inv->object));
         /* place the number of inventory items here in the upper left corner */
         if (p_inv->numitems>1)
         {
@@ -2489,7 +2490,7 @@ T_void InventoryDrawEquipmentWindow (T_void)
 		    GrDrawCompressedBitmapAndColor(p_inv->p_bitmap,
                                            locx,
                                            locy,
-                                           ObjectGetColorizeTable(p_inv->object));
+                                           NewArtColorize(p_inv->object));
         }
     }
 
@@ -2591,7 +2592,7 @@ T_void InventoryDrawReadyArea (T_void)
 		GrDrawCompressedBitmapAndColor( p_inv->p_bitmap,
                                         x,
                                         y,
-                                        ObjectGetColorizeTable(p_inv->object));
+                                        NewArtColorize(p_inv->object));
     }
 
     /* check to see if what's in our hand is a weapon */

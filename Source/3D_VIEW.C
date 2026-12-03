@@ -13,6 +13,7 @@
 //#define NDEBUG
 #include <math.h>
 #define M_PI        3.14159265358979323846
+#include "NEWART.H"
 #include "3D_IO.H"
 #include "HDART.H"
 #include "TRUECOL.H"
@@ -4443,7 +4444,7 @@ T_byte8 c ;
 
             G_CurrentTexturePos = p_texture ;
 /* TESTING:  Make everything colored. */
-       if ((table = ObjectGetColorizeTable(p_runInfo->p_obj)) !=
+       if ((table = NewArtColorize(p_runInfo->p_obj)) !=
                COLORIZE_TABLE_NONE)  {
 /* TESTING for page faults */
 c = *((T_byte8 *)p_texture) ;

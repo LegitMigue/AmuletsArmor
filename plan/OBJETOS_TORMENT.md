@@ -16,9 +16,13 @@
 - **Tienda:** seis ofertas, de dificultades por debajo de la más alta superada (la mitad, de la inmediatamente
   inferior): desde que superas Brutal vende objetos de Difícil y Experto. Solo cambian al completar una misión; se
   venden por una décima parte. Ver `plan/JUGABILIDAD.md`.
-- Cada uno tiene un número propio (2000 en adelante) y toma prestado el dibujo de un objeto del juego, con un color
-  por nivel; no se toca ningún archivo de datos. Las capuchas de tela usan el dibujo de la cofia, porque el
-  sombrero de tela del juego no tiene.
+- Cada uno tiene un número propio (2000 en adelante) y **un dibujo propio**, en el suelo y en el inventario; los más
+  vistosos van a las dificultades altas. No se toca ningún archivo de datos del juego. La figura del personaje en la
+  pantalla de equipo y el arma en la mano siguen siendo las del objeto original del que parten, con un color por nivel.
+- **Dibujos:** son iconos de Dungeon Crawl Stone Soup (CC0, ver `Art/dcss/README.md`), pasados a los colores del
+  juego; cuando un icono se repite, cambia de tono. `tools/new_icons.py` (necesita Pillow, ffmpeg y Real-ESRGAN, como
+  `tools/hd_textures.py`) genera con ellos
+  `Exe/NEWART.DAT`. Sin ese archivo, los objetos se ven con el dibujo del objeto original.
 - **Armaduras:** la protección sube con el nivel: placas de 64 a 100, malla de 46 a 91, tela de 26 a 71 (la mejor
   del juego original: placas 80, malla 48, tela 20). Las de Difícil a Brutal quedan por debajo.
 - **Vida y maná:** la constitución de un objeto suma 2 puntos de vida máxima por punto y la magia 2 de
@@ -45,10 +49,10 @@ En el juego aparecen abreviados en inglés: *leech*, *life/kill*, *mana/kill*, *
 ## Para añadir otro
 
 Una línea **al final** de la tabla (el número de un objeto es su posición y los personajes lo guardan): nivel
-(1–10 de Torment, o `HARD_ITEMS`, `EXPERT_ITEMS`, `BRUTAL_ITEMS`),
-objeto cuyo dibujo toma, color (0–13), objeto modelo (de quien copia cómo se empuña y quién puede usarlo), tipo,
-daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta tres bonificaciones
-(las de siempre o las especiales de arriba).
+(1–10 de Torment, o `HARD_ITEMS`, `EXPERT_ITEMS`, `BRUTAL_ITEMS`), objeto original del que parte (su figura y, sin
+dibujo propio, su aspecto), color (0–13), objeto modelo (de quien copia cómo se empuña y quién puede usarlo), tipo,
+daño (hasta 127) o armadura (hasta 100), valor (hasta 65.535), nombre y hasta tres bonificaciones (las de siempre o
+las especiales de arriba). Después hay que volver a ejecutar `tools/new_icons.py ruta/a/realesrgan-ncnn-vulkan.exe`.
 
 ## Lista
 

@@ -14,6 +14,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "NEWART.H"
 #include "LOOT.H"
 #include "3D_COLLI.H"
 #include "3D_IO.H"
@@ -3051,7 +3052,7 @@ T_void ObjectDrawFrontScaled(
             (T_bitmap *)(&(((T_sword16 *)p_picture)[-2])),
             x,
             y,
-            ObjectGetColorizeTable(p_obj),
+            NewArtColorize(p_obj),
             width,
             height) ;
 

@@ -40,6 +40,8 @@ T_word16 LootValue(T_word16 objectType) ;
 /* How much an object has of a special property: one of these two, or 100
    plus an E_skillEffect. */
 T_word16 LootSpecial(T_word16 objectType, T_word16 special) ;
+/* The place of a new object in the table. */
+T_word16 LootIndex(T_word16 objectType) ;
 /* A monster's chance of dropping an object as things stand, in a thousand. */
 T_word32 LootDropChance(T_void) ;
 
