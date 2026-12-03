@@ -265,6 +265,7 @@ typedef struct {
                            /* not creature facing */
     E_Boolean canSeeTarget ;
     T_word16 health ;
+    T_word16 regenCarry ;
     T_creatureLogic *p_logic ;
     T_word16 objectID ;
     T_3dObject *p_obj ;
@@ -1225,6 +1226,10 @@ updateTime += (updateTime>>1) ;
                         }
                     }
 
+                    /* Monsters, but not missiles, hurry on the harder
+                       difficulties. */
+                    if (!p_logic->explodeOnCollision)
+                        updateTime = DifficultyCreatureUpdateTime(updateTime) ;
                     /* Fleeing creatures move twice as fast. */
                     if (p_creature->isFleeing)
                         updateTime -= (updateTime>>2) ;
@@ -1307,7 +1312,10 @@ updateTime += (updateTime>>1) ;
                             p_creature->lastUpdateTime = time ;
 
                             /* Regenerate the creature */
-                            regenValue = p_creature->health + p_logic->regenRate ;
+                            regenValue = p_creature->health +
+                                    DifficultyCreatureRegen(
+                                            p_logic->regenRate,
+                                            &p_creature->regenCarry) ;
                             if (regenValue > p_logic->hitPoints)
                                 regenValue = p_logic->hitPoints ;
                             p_creature->health = regenValue ;
@@ -4499,6 +4507,19 @@ E_Boolean CreatureIsMissile(T_3dObject *p_obj)
     DebugEnd() ;
 
     return isMissile ;
+}
+
+E_Boolean CreatureTypeIsMonster(T_word16 objectType)
+{
+    T_creatureLogic *p_logic = ICreatureLogicFind(objectType) ;
+
+    if ((p_logic == NULL) || p_logic->explodeOnCollision)
+        return FALSE ;
+    return ((p_logic->targetLogic ==
+                    TARGET_LOGIC_PACKAGE_STANDARD_HIT_OR_SHOOT) ||
+            (p_logic->targetLogic == TARGET_LOGIC_PACKAGE_SUICIDE_EXPLOSION) ||
+            (p_logic->targetLogic == TARGET_LOGIC_PACKAGE_SUMMON_CREATURE)) ?
+            TRUE : FALSE ;
 }
 
 static T_void CreatureDropTreasure(

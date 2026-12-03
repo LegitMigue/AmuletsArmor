@@ -2,7 +2,8 @@
 /*    FILE:  DIFFIC.H                                                       */
 /****************************************************************************/
 /* Optional difficulty levels.  Normal is the original game; the others make
-   the monsters tougher and pay for it with experience and quest gold. */
+   the monsters tougher and more numerous and pay for it with experience and
+   quest gold. */
 #ifndef _DIFFIC_H_
 #define _DIFFIC_H_
 
@@ -13,6 +14,8 @@ typedef enum {
     DIFFICULTY_HARD,
     DIFFICULTY_EXPERT,
     DIFFICULTY_BRUTAL,
+    DIFFICULTY_TORMENT_1,           /* and the nine that follow */
+    DIFFICULTY_TORMENT_10 = DIFFICULTY_TORMENT_1 + 9,
     DIFFICULTY_COUNT
 } E_difficulty ;
 
@@ -25,6 +28,16 @@ const char *DifficultyDescription(T_word16 level) ;
 
 /* Damage the player is about to take. */
 T_word16 DifficultyDamageTaken(T_word16 amount) ;
+
+/* Set while the damage to the player comes from a fall, lava and the like. */
+T_void DifficultyEnvironment(E_Boolean isEnvironment) ;
+
+/* Health a creature gets back, and how long it waits between actions. */
+T_word16 DifficultyCreatureRegen(T_word16 rate, T_word16 *p_carry) ;
+T_word32 DifficultyCreatureUpdateTime(T_word32 time) ;
+
+/* How many monsters there should be, as a % of the original's. */
+T_word16 DifficultyMonsters(T_void) ;
 
 /* Damage a creature is about to take from the player. */
 T_word32 DifficultyDamageDealt(T_word32 amount) ;

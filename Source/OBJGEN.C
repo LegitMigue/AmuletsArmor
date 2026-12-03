@@ -16,6 +16,7 @@
 #include "MAP.H"
 #include "MEMORY.H"
 #include "OBJECT.H"
+#include "HORDE.H"
 #include "OBJGEN.H"
 #include "SYNCMEM.H"
 #include "SYNCTIME.H"
@@ -154,6 +155,13 @@ T_void ObjectGeneratorLoad(T_word32 mapNumber)
                     &isActive,
                     &maxGenerate) ;
 #endif
+                HordeScaleGenerator(
+                    objectType,
+                    &timeBetween,
+                    &maxObjects,
+                    &maxLikeObjects,
+                    &maxGenerate) ;
+
                 IAddGenerator(
                     objectType,
                     x,

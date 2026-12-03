@@ -11,7 +11,7 @@
 typedef T_void *T_mapGroup ;
 #define MAP_GROUP_BAD NULL
 
-#define VIEW3D_MAX_OBJECTS 1000
+#define VIEW3D_MAX_OBJECTS 4000
 
 #define OBJ_COLLISION_GROUP_NONE        0xFFFF
 

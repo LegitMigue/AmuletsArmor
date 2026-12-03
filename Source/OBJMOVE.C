@@ -14,6 +14,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "DIFFIC.H"
 #include "3D_COLLI.H"
 #include "3D_IO.H"
 #include "3D_TRIG.H"
@@ -1701,9 +1702,13 @@ T_void ObjMoveUpdateZVel(
                             if (square > 50) {
                                 if (square > 32000)
                                     square = 32000 ;
-                                StatsTakeDamage (
-                                     EFFECT_DAMAGE_NORMAL,
-                                     square) ;
+                                {
+                                    DifficultyEnvironment(TRUE) ;
+                                    StatsTakeDamage (
+                                         EFFECT_DAMAGE_NORMAL,
+                                         square) ;
+                                    DifficultyEnvironment(FALSE) ;
+                                }
                             }
                         }
                     }

@@ -33,6 +33,9 @@ T_void CreatureAttachToObject(T_3dObject *p_obj) ;
 
 T_void CreatureDetachFromObject(T_3dObject *p_obj) ;
 
+/* A hostile creature, not a missile, a hazard or an animal. */
+E_Boolean CreatureTypeIsMonster(T_word16 objectType) ;
+
 E_Boolean CreatureIsMissile(T_3dObject *p_obj) ;
 
 T_void CreatureSetTarget(T_3dObject *p_obj, T_word16 targetID) ;

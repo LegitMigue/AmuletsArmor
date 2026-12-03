@@ -3,24 +3,46 @@
 ## Dificultad
 
 Opcional. Se elige durante la partida: **Escape → Difficulty** (primera página del menú). Se guarda en
-`config.ini` (`[options] difficulty = 0..3`) y vale para todos los personajes. Se puede cambiar en cualquier momento.
+`config.ini` (`[options] difficulty = 0..13`) y vale para todos los personajes. Los cambios de daño, aguante y
+experiencia valen al momento; **el número de monstruos se decide al entrar en un nivel**.
 
-| Nivel | Daño que recibes | Aguante de los monstruos | Experiencia | Oro de las misiones |
-|---|---|---|---|---|
-| NORMAL (el juego original) | 100 % | ×1 | ×1 | 100 % |
-| HARD | 135 % | ×1,33 | ×1,5 | 125 % |
-| EXPERT | 175 % | ×1,67 | ×2 | 150 % |
-| BRUTAL | 250 % | ×2 | ×3 | 200 % |
+| Nivel | Daño que recibes | Aguante de los monstruos | Monstruos | Rapidez de los monstruos | Experiencia por golpe | Oro de misiones |
+|---|---|---|---|---|---|---|
+| NORMAL (el original) | ×1 | ×1 | ×1 | ×1 | ×1 | ×1 |
+| HARD | ×1,35 | ×1,3 | ×1 | ×1 | ×1,5 | ×1,25 |
+| EXPERT | ×1,75 | ×1,7 | ×1,25 | ×1 | ×2 | ×1,5 |
+| BRUTAL | ×2,5 | ×2 | ×1,5 | ×1,05 | ×3 | ×2 |
+| TORMENT I | ×3 | ×3 | ×2 | ×1,10 | ×4 | ×2,5 |
+| TORMENT II | ×3,6 | ×4,5 | ×2 | ×1,13 | ×5 | ×3 |
+| TORMENT III | ×4,3 | ×6,5 | ×2,5 | ×1,16 | ×6,5 | ×3,5 |
+| TORMENT IV | ×5,2 | ×9 | ×2,5 | ×1,20 | ×8 | ×4 |
+| TORMENT V | ×6,2 | ×13 | ×3 | ×1,23 | ×10 | ×4,5 |
+| TORMENT VI | ×7,5 | ×18 | ×3 | ×1,26 | ×13 | ×5 |
+| TORMENT VII | ×9 | ×25 | ×3,5 | ×1,30 | ×16 | ×5,5 |
+| TORMENT VIII | ×11 | ×35 | ×3,5 | ×1,33 | ×20 | ×6 |
+| TORMENT IX | ×13,5 | ×50 | ×4 | ×1,36 | ×26 | ×6,5 |
+| TORMENT X | ×16 | ×70 | ×4 | ×1,40 | ×32 | ×7 |
 
-- La tabla está en `Source/DIFFIC.C`; cambiar un número y compilar.
-- El «aguante» se consigue haciendo que tus golpes cuenten menos. La experiencia por golpear sale del daño
-  hecho, así que cada monstruo da en total lo de siempre, multiplicado por la columna de experiencia.
+- La tabla está en `Source/DIFFIC.C`; cambiar un número (o añadir filas) y compilar.
+- El «aguante» se consigue haciendo que tus golpes cuenten menos y que los monstruos recuperen menos vida. La
+  experiencia por golpear sale del daño que cuenta, así que cada monstruo da lo de siempre multiplicado por la
+  columna de experiencia; además hay más monstruos.
 - El multiplicador de experiencia vale para toda la que se gana (golpes, misiones, objetos y guiones). La que se
   pierde no cambia.
-- El daño de más vale para todo lo que te hiere, caídas y lava incluidas (el veneno ya puesto no cambia).
+- El daño de más vale para lo que te hacen los monstruos. Caídas, lava, trampas de suelo y pared y aplastamientos
+  no pasan de ×2,5, para que un salto no te mate de golpe.
 - El oro de más se paga aparte, solo si te cabe sin pasar de 19.999 monedas de oro. El texto de la misión sigue
   diciendo la cantidad original.
-- Los monstruos no se mueven ni atacan más rápido y no hay más: eso queda para otra vuelta si se queda corto.
+
+### Hordas
+
+`Source/HORDE.C`. Al entrar en un nivel, cada monstruo hostil se rodea de copias suyas hasta llegar al
+multiplicador, solo donde caben, a las que podría llegar andando en línea recta y sin suelo peligroso; como mucho
+250 monstruos por nivel. Los generadores de monstruos sacan más y antes. No se copian animales, trampas, nubes ni
+proyectiles. Las copias sueltan botín como los originales.
+
+Probado fuera del juego con AddressSanitizer: los 30 mapas cargan en TORMENT X y aguantan 30 segundos de
+simulación. De 9–45 monstruos pasan a 35–179.
 
 ## Nivel y características
 

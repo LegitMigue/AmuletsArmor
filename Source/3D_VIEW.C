@@ -742,7 +742,7 @@ T_byte8 View3dOnRightByNodeWithXY(
 //#define MAX_WALL_RUNS     16000
 #define MAX_FLOOR_INDEXES 40
 //#define MAX_FLOOR_INDEXES 100
-#define MAX_OBJECTS       500
+#define MAX_OBJECTS       2000
 #define MAX_OBJECT_COLUMNS 50
 
 #define ZMIN            ((T_sword32) 10 << 16)
@@ -940,7 +940,7 @@ T_3dObjectRun G_objectRun[MAX_OBJECTS] ;
 /* 0xFFFF means no objects in that column. */
 T_word16 G_objectColStart[MAX_VIEW3D_WIDTH] ;
 T_word16 G_allocatedColRun = 0 ;
-#define MAX_OBJECT_COLUMN_RUNS  64000
+#define MAX_OBJECT_COLUMN_RUNS  65000   /* indices have 16 bits */
 T_3dObjectColRun G_objectColRunList[MAX_OBJECT_COLUMN_RUNS] ;
 
 T_word16 G_screenObjectPosition[MAX_VIEW3D_WIDTH] ;
@@ -4194,6 +4194,11 @@ E_Boolean IFindObject(T_3dObject *p_obj)
     }
 
 //printf("Found object: %d (%p) - %s\n", ObjectGetServerId(p_obj), p_obj, DebugGetCallerName()) ;
+    if (G_objectCount >= MAX_OBJECTS)  {
+        DebugEnd() ;
+        return FALSE ;
+    }
+
     /* Everything is fine.  Store the data. */
     G_objectRun[G_objectCount].scrLeft = screenLeftX ;
     G_objectRun[G_objectCount].scrRight = screenRightX ;
@@ -4549,15 +4554,7 @@ T_void IAddObjectSlice(
                     count = G_allocatedColRun++ ;
 
                     /* Make sure our depth of objects is not too long. */
-#ifndef NDEBUG
-if (count >= MAX_OBJECT_COLUMN_RUNS)  {
-    printf("Too deep on column %d!\n", x) ;
-    printf("Count = %d\n", count) ;
-    printf("Working object: (%d)\n", ObjectGetServerId(p_obj)) ;
-    ObjectPrint(stdout, p_obj) ;
-}
-#endif
-                    DebugCheck(count != MAX_OBJECT_COLUMN_RUNS) ;
+                    /* In a crowd the last slices are left out. */
                     if (count < MAX_OBJECT_COLUMN_RUNS)  {
                         p_run = &G_objectColRunList[count] ;
                         p_run->next = G_objectColStart[x] ;

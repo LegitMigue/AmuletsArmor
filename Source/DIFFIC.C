@@ -20,21 +20,49 @@ typedef struct {
     const char *name ;
     const char *description ;
     T_word16 damageTaken ;      /* % of the damage the player takes */
-    T_word16 damageDealt ;      /* % of the player's damage on creatures */
-    T_word16 experience ;       /* % of the experience gained */
+    T_word16 toughness ;        /* % of a monster's health */
+    T_word16 monsters ;         /* % of the number of monsters */
+    T_word16 speed ;            /* % of how fast monsters act */
+    T_word16 experience ;       /* % of the experience of each blow */
     T_word16 questGold ;        /* % of the gold paid for a quest */
 } T_difficultyLevel ;
 
 static const T_difficultyLevel G_levels[DIFFICULTY_COUNT] = {
+/*                                        taken tough  many speed    XP  gold */
     { "NORMAL", "The original game.",
-      100, 100, 100, 100 },
-    { "HARD", "Monsters: damage +35%, health x1.3. XP x1.5, quest gold +25%.",
-      135, 75, 150, 125 },
-    { "EXPERT", "Monsters: damage +75%, health x1.7. XP x2, quest gold +50%.",
-      175, 60, 200, 150 },
-    { "BRUTAL", "Monsters: damage x2.5, health x2. XP x3, quest gold x2.",
-      250, 50, 300, 200 },
+                                           100,   100, 100,  100,  100,  100 },
+    { "HARD", "Damage x1.35, health x1.3. XP x1.5, gold x1.25.",
+                                           135,   130, 100,  100,  150,  125 },
+    { "EXPERT", "Damage x1.75, health x1.7, monsters x1.25. XP x2.",
+                                           175,   170, 125,  100,  200,  150 },
+    { "BRUTAL", "Damage x2.5, health x2, monsters x1.5. XP x3.",
+                                           250,   200, 150,  105,  300,  200 },
+    { "TORMENT I", "Damage x3, health x3, monsters x2. XP x4.",
+                                           300,   300, 200,  110,  400,  250 },
+    { "TORMENT II", "Damage x3.6, health x4.5, monsters x2. XP x5.",
+                                           360,   450, 200,  113,  500,  300 },
+    { "TORMENT III", "Damage x4.3, health x6.5, monsters x2.5. XP x6.5.",
+                                           430,   650, 250,  116,  650,  350 },
+    { "TORMENT IV", "Damage x5.2, health x9, monsters x2.5. XP x8.",
+                                           520,   900, 250,  120,  800,  400 },
+    { "TORMENT V", "Damage x6.2, health x13, monsters x3. XP x10.",
+                                           620,  1300, 300,  123, 1000,  450 },
+    { "TORMENT VI", "Damage x7.5, health x18, monsters x3. XP x13.",
+                                           750,  1800, 300,  126, 1300,  500 },
+    { "TORMENT VII", "Damage x9, health x25, monsters x3.5. XP x16.",
+                                           900,  2500, 350,  130, 1600,  550 },
+    { "TORMENT VIII", "Damage x11, health x35, monsters x3.5. XP x20.",
+                                          1100,  3500, 350,  133, 2000,  600 },
+    { "TORMENT IX", "Damage x13.5, health x50, monsters x4. XP x26.",
+                                          1350,  5000, 400,  136, 2600,  650 },
+    { "TORMENT X", "Damage x16, health x70, monsters x4. XP x32.",
+                                          1600,  7000, 400,  140, 3200,  700 },
 } ;
+
+/* Falls, lava and the like grow no further than this. */
+#define MAX_ENVIRONMENT_DAMAGE 250
+
+static E_Boolean G_environment = FALSE ;
 
 static T_word16 G_level = DIFFICULTY_NORMAL ;
 
@@ -63,13 +91,21 @@ const char *DifficultyDescription(T_word16 level)
     return ILevel(level)->description ;
 }
 
+T_void DifficultyEnvironment(E_Boolean isEnvironment)
+{
+    G_environment = isEnvironment ;
+}
+
 T_word16 DifficultyDamageTaken(T_word16 amount)
 {
     T_word32 scaled ;
+    T_word32 percent = ILevel(G_level)->damageTaken ;
 
     if (G_level == DIFFICULTY_NORMAL)
         return amount ;
-    scaled = ((T_word32)amount * ILevel(G_level)->damageTaken) / 100 ;
+    if (G_environment && (percent > MAX_ENVIRONMENT_DAMAGE))
+        percent = MAX_ENVIRONMENT_DAMAGE ;
+    scaled = ((T_word32)amount * percent) / 100 ;
     if (scaled > MAX_DAMAGE_TAKEN)
         scaled = MAX_DAMAGE_TAKEN ;
     return (T_word16)scaled ;
@@ -77,15 +113,37 @@ T_word16 DifficultyDamageTaken(T_word16 amount)
 
 T_word32 DifficultyDamageDealt(T_word32 amount)
 {
-    T_word32 percent = ILevel(G_level)->damageDealt ;
+    T_word32 toughness = ILevel(G_level)->toughness ;
     T_word32 scaled ;
 
     /* In two parts, so that no amount overflows. */
-    scaled = (amount / 100) * percent + ((amount % 100) * percent) / 100 ;
+    scaled = (amount / toughness) * 100 +
+             ((amount % toughness) * 100) / toughness ;
     /* A hit that did something still does. */
     if ((scaled == 0) && (amount != 0))
         scaled = 1 ;
     return scaled ;
+}
+
+T_word16 DifficultyCreatureRegen(T_word16 rate, T_word16 *p_carry)
+{
+    T_word32 toughness = ILevel(G_level)->toughness ;
+    T_word32 total = (T_word32)rate * 100 + *p_carry ;
+
+    /* Health is counted in the original's units, so what comes back on its
+       own shrinks like the blows do. */
+    *p_carry = (T_word16)(total % toughness) ;
+    return (T_word16)(total / toughness) ;
+}
+
+T_word32 DifficultyCreatureUpdateTime(T_word32 time)
+{
+    return (time * 100) / ILevel(G_level)->speed ;
+}
+
+T_word16 DifficultyMonsters(T_void)
+{
+    return ILevel(G_level)->monsters ;
 }
 
 T_sword32 DifficultyExperience(T_sword32 amount)

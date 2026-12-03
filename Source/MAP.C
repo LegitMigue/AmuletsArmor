@@ -26,6 +26,7 @@
 #include "FILE.H"
 #include "HDART.H"
 #include "LIGHT.H"
+#include "HORDE.H"
 #include "MAP.H"
 #include "MAPANIM.H"
 #include "MEMORY.H"
@@ -291,6 +292,7 @@ MemFree(p_memTest) ;
 
     View3dResolveSpecialObjects() ;
     CreaturesCheck() ;
+    HordeSpawn() ;
 
     /* Get our lighting table. */
     G_mapLightTable = LightTableLoad(mapNumber) ;

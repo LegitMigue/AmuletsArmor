@@ -10,6 +10,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "DIFFIC.H"
 #include "3D_IO.H"
 #include "3D_TRIG.H"
 #include "3D_VIEW.H"
@@ -409,13 +410,21 @@ T_void ViewUpdatePlayer(T_void)
                                     G_3dSectorArray[PlayerGetAreaSector()].floorHt) {
                                 if (G_3dSectorInfoArray[areaSector].damageType ==
                                      EFFECT_DAMAGE_UNKNOWN)  {
-                                    StatsTakeDamage(
-                                        EFFECT_DAMAGE_FIRE,
-                                        G_3dSectorInfoArray[areaSector].damage) ;
+                                    {
+                                        DifficultyEnvironment(TRUE) ;
+                                        StatsTakeDamage(
+                                            EFFECT_DAMAGE_FIRE,
+                                            G_3dSectorInfoArray[areaSector].damage) ;
+                                        DifficultyEnvironment(FALSE) ;
+                                    }
                                 } else {
-                                    StatsTakeDamage(
-                                        G_3dSectorInfoArray[areaSector].damageType,
-                                        G_3dSectorInfoArray[areaSector].damage) ;
+                                    {
+                                        DifficultyEnvironment(TRUE) ;
+                                        StatsTakeDamage(
+                                            G_3dSectorInfoArray[areaSector].damageType,
+                                            G_3dSectorInfoArray[areaSector].damage) ;
+                                        DifficultyEnvironment(FALSE) ;
+                                    }
                                 }
                             }
                         }
@@ -434,7 +443,11 @@ T_void ViewUpdatePlayer(T_void)
                     PlayerGetObject(),
                     &damageAmount,
                     &damageType))
-                StatsTakeDamage(damageType, damageAmount) ;
+                {
+                    DifficultyEnvironment(TRUE) ;
+                    StatsTakeDamage(damageType, damageAmount) ;
+                    DifficultyEnvironment(FALSE) ;
+                }
         }
     } else {
         lastUpdate = TickerGet() ;
