@@ -439,6 +439,7 @@ T_void StatsInit (T_void)
    EffectRemoveAllPlayerEffects();
    InventoryRemoveEquippedEffects();
    SkillsReset();
+   DifficultyProgressReset();
 
 //   G_activeStats->HeartRate = 60;
    G_activeStats->MaxFallV = 31000;
@@ -3208,6 +3209,7 @@ E_Boolean StatsDeleteCharacter (T_byte8 selected)
         remove (stmp);
         StatsFileRemoveExtra (stmp);
         SkillsFileRemove (stmp);
+        DifficultyProgressRemove (stmp);
 
         G_savedCharacters[selected].status=CHARACTER_STATUS_UNDEFINED;
         strcpy (G_savedCharacters[selected].name,"<empty>");
@@ -4170,6 +4172,7 @@ E_Boolean StatsLoadCharacter (T_byte8 selected)
             /* get the statistics */
             StatsFileRead (fin, filename, G_activeStats);
             SkillsFileRead (filename);
+            DifficultyProgressRead (filename);
             /* get the inventory items */
             InventoryReadItemsList(fin);
             fclose (fin);
@@ -4239,6 +4242,7 @@ E_Boolean StatsSaveCharacter (T_byte8 selected)
             /* write player statistics */
             StatsFileWrite (fout, filename, G_activeStats);
             SkillsFileWrite (filename);
+            DifficultyProgressWrite (filename);
             /* write player inventory list */
             /* get up to 200 inventory items for player */
             /* and append each to file. */

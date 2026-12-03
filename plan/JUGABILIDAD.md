@@ -2,7 +2,7 @@
 
 ## Dificultad
 
-Opcional. Se elige **en el pueblo**, con las flechas de la barra de título del ayuntamiento (al pulsarlas, la barra
+Opcional. Hasta BRUTAL se elige libremente; Torment hay que ganárselo (ver «Progresión»). Se elige **en el pueblo**, con las flechas de la barra de título del ayuntamiento (al pulsarlas, la barra
 de mensajes dice lo que hace cada una), o durante la partida con **Escape → Difficulty** (primera página del menú). Se guarda en
 `config.ini` (`[options] difficulty = 0..13`) y vale para todos los personajes. Los cambios de daño, aguante y
 experiencia valen al momento; **el número de monstruos se decide al entrar en un nivel**.
@@ -34,6 +34,21 @@ experiencia valen al momento; **el número de monstruos se decide al entrar en u
   no pasan de ×2,5, para que un salto no te mate de golpe.
 - El oro de más se paga aparte, solo si te cabe sin pasar de 19.999 monedas de oro. El texto de la misión sigue
   diciendo la cantidad original.
+
+### Progresión
+
+Es de cada personaje y se guarda a su lado (`CHDATAnn.P`).
+
+- **Torment I** se abre al completar la séptima misión de la campaña.
+- Cada **Torment siguiente** se abre al completar con éxito una misión en el anterior.
+- Si al cargar un personaje la dificultad elegida no la tiene abierta, baja a la más alta que sí tenga.
+- La **tienda** vende objetos de Torment hasta un nivel por debajo del más alto superado, esté puesta la
+  dificultad que esté: seis ofertas, que solo cambian al completar una misión. La que compras no vuelve a salir
+  hasta entonces.
+- Los objetos de Torment se **venden por una décima parte** de su valor (el resto, por un tercio, como siempre).
+- Un personaje sin ese archivo (de antes de este cambio) empieza sin ningún Torment superado.
+
+La tienda y el banco originales no cambian: dependen de la misión más avanzada completada.
 
 ### Hordas
 

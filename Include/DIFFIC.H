@@ -51,4 +51,27 @@ T_sword32 DifficultyExperience(T_sword32 amount) ;
 /* Extra gold on top of a quest's reward. */
 T_word16 DifficultyGoldBonus(T_word16 reward) ;
 
+/* What the active character has earned, kept beside it (CHDATAnn.P).
+   Up to Brutal every level is open; Torment I opens with the seventh quest,
+   and each Torment after by finishing a mission in the one before. */
+T_word16 DifficultyHighestOpen(T_void) ;
+/* Lowers the level chosen to one that is open. */
+T_void DifficultyKeepOpen(T_void) ;
+/* A mission has been finished at the level chosen.  TRUE if that opened a
+   level. */
+E_Boolean DifficultyMissionDone(T_void) ;
+/* The highest Torment level whose objects the store may sell, 0 for none:
+   one below the highest beaten. */
+T_word16 DifficultyShopTier(T_void) ;
+/* The same until another mission is finished. */
+T_word32 DifficultyShopSeed(T_void) ;
+/* An offer bought is not offered again until then. */
+T_void DifficultyShopBought(T_word16 objectType) ;
+E_Boolean DifficultyShopWasBought(T_word16 objectType) ;
+
+T_void DifficultyProgressReset(T_void) ;
+T_void DifficultyProgressWrite(const T_byte8 *filename) ;
+T_void DifficultyProgressRead(const T_byte8 *filename) ;
+T_void DifficultyProgressRemove(const T_byte8 *filename) ;
+
 #endif

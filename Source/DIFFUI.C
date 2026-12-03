@@ -84,9 +84,19 @@ static T_void IChoose(T_word16 level)
     ISayWhatItDoes() ;
 }
 
+static T_void ISayWhyShut(T_void)
+{
+    if (DifficultyHighestOpen() < DIFFICULTY_TORMENT_1)
+        MessageAdd("^005Torment opens after the seventh quest.") ;
+    else
+        MessagePrintf("^005Finish a mission on %s to open more.",
+                DifficultyName(DifficultyHighestOpen())) ;
+}
+
 T_void DifficultyUITownStart(T_word32 formNum)
 {
     TownUIStart(formNum) ;
+    DifficultyKeepOpen() ;
     G_fontFile = ResourceOpen("sample.res") ;
     G_fontResource = ResourceFind(G_fontFile, "FontTiny") ;
     G_p_font = ResourceLock(G_fontResource) ;
@@ -114,7 +124,7 @@ T_void DifficultyUITownUpdate(T_void)
             (level >= DIFFICULTY_TORMENT_1) ? INK_TORMENT :
             ((level > DIFFICULTY_NORMAL) ? INK_HARDER : INK)) ;
     IBox(MORE_LEFT, MORE_RIGHT, SHADE_ARROW, ">",
-            (level + 1 < DIFFICULTY_COUNT) ? INK : INK_DIM) ;
+            (level < DifficultyHighestOpen()) ? INK : INK_DIM) ;
     MouseShow() ;
 }
 
@@ -135,8 +145,10 @@ T_void DifficultyUITownHandleMouse(
         if (level > DIFFICULTY_NORMAL)
             IChoose((T_word16)(level - 1)) ;
     } else if ((x >= MORE_LEFT) && (x <= MORE_RIGHT)) {
-        if (level + 1 < DIFFICULTY_COUNT)
+        if (level < DifficultyHighestOpen())
             IChoose((T_word16)(level + 1)) ;
+        else if (level + 1 < DIFFICULTY_COUNT)
+            ISayWhyShut() ;
     } else if ((x >= NAME_LEFT) && (x <= NAME_RIGHT)) {
         ISayWhatItDoes() ;
     }

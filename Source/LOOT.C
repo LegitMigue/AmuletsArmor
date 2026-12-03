@@ -15,6 +15,7 @@
 #include <string.h>
 #include "CRELOGIC.H"
 #include "DIFFIC.H"
+#include "INVENTOR.H"
 #include "EFFECT.H"
 #include "LOOT.H"
 #include "OBJECT.H"
@@ -25,7 +26,7 @@
 
 #define NUM_BONUSES         3
 #define NUM_TIERS           10
-#define STORE_OFFERS        12
+#define STORE_OFFERS        6
 #define FIRST_NUMBER        2000    /* no object of the game from here to 2999 */
 #define REGEN_UNIT          50      /* of the game's, for each point shown */
 #define BIG_MONSTER         10000       /* hit points; drops three times as often */
@@ -368,16 +369,51 @@ T_void LootScatter(T_void)
     }
 }
 
+/* The store's own throws of the dice, which come out the same until the
+   next mission is finished. */
+static T_word32 IThrow(T_word32 *p_state)
+{
+    T_word32 x = *p_state ;
+
+    x ^= x << 13 ;
+    x ^= x >> 17 ;
+    x ^= x << 5 ;
+    *p_state = x ;
+    return x >> 8 ;
+}
+
 T_void LootStockStore(T_void)
 {
-    T_word16 tier = ITier() ;
-    T_word16 i ;
+    T_word16 tier = DifficultyShopTier() ;
+    T_word32 state = DifficultyShopSeed() ;
+    T_word16 offers = 0, tries, wanted, i, count, chosen, type ;
 
-    /* The shop is a level behind: the newest are only found. */
-    if (tier < 2)
+    if (tier == 0)
         return ;
-    for (i=0; i<STORE_OFFERS; i++)
-        StoreAddItem(IPick((T_word16)(tier - 1)), 1) ;
+    for (tries=0; (tries<200) && (offers<STORE_OFFERS); tries++) {
+        wanted = (IThrow(&state) & 1) ? tier :
+                (T_word16)(1 + IThrow(&state) % tier) ;
+        for (i=0, count=0; i<NUM_ITEMS; i++)
+            if (G_items[i].tier == wanted)
+                count++ ;
+        if (count == 0)
+            continue ;
+        chosen = (T_word16)(IThrow(&state) % count) ;
+        for (i=0; i<NUM_ITEMS; i++)
+            if ((G_items[i].tier == wanted) && (chosen-- == 0))
+                break ;
+        type = ITEM_TYPE(i) ;
+        if (InventoryHasItem(INVENTORY_STORE, type))
+            continue ;
+        /* The store drops what the character cannot use. */
+        StoreAddItem(type, 1) ;
+        if (!InventoryHasItem(INVENTORY_STORE, type))
+            continue ;
+        offers++ ;
+        /* One bought leaves its place empty. */
+        if (DifficultyShopWasBought(type))
+            InventoryRemoveObjectFromInventory(INVENTORY_STORE, type, 1) ;
+    }
 }
 
 /** @} */

@@ -11,6 +11,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "DIFFIC.H"
 #include "LOOT.H"
 #include "SKILLS.H"
 #include "BANNER.H"
@@ -332,6 +333,14 @@ T_void StoreConfirmSellItem (T_void)
         else
         {
             MessageAdd ("^009Well... You're a god... it's free.");
+        }
+        /* a Torment object is sold once */
+        if (LootIsNew(ObjectGetType(G_itemToSell->object)))
+        {
+            T_word16 sold=ObjectGetType(G_itemToSell->object);
+
+            DifficultyShopBought(sold);
+            InventoryRemoveObjectFromInventory(INVENTORY_STORE,sold,1);
         }
 //        StoreUIUpdateGraphics();
 
@@ -1132,6 +1141,11 @@ T_word16 StoreGetBuyValue (T_inventoryItemStruct *p_inv)
         {
             /* won't buy runes */
             buyValue=0;
+        }
+        else if (LootIsNew(objtype))
+        {
+            /* plenty of these fall in Torment */
+            buyValue=(ObjectGetValue(p_inv->object))/10;
         }
         else
         {

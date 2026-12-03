@@ -4157,7 +4157,8 @@ T_void InventoryRemoveObjectFromInventory (E_inventoryType which,
     while (element != DOUBLE_LINK_LIST_ELEMENT_BAD)
     {
         p_inv=(T_inventoryItemStruct *)DoubleLinkListElementGetData(element);
-        if (p_inv->objecttype==objID)
+        /* object types are signed: the colours from 8 up come sign extended */
+        if ((T_word16)p_inv->objecttype==objID)
         {
             /* remove this inventory item or subtract one from the */
             /* number here */
@@ -4505,7 +4506,7 @@ T_word16 InventoryHasItem (E_inventoryType whichInventory, T_word16 objectType)
     {
         /* get this item structure */
         p_inv=(T_inventoryItemStruct *)DoubleLinkListElementGetData(element);
-        if (p_inv->objecttype==objectType)
+        if ((T_word16)p_inv->objecttype==objectType)
         {
             /* increment numFound counter */
             numFound+=p_inv->numitems;
@@ -4539,7 +4540,7 @@ E_Boolean InventoryDestroySpecificItem (E_inventoryType whichInventory,
 
         /* get this item structure */
         p_inv=(T_inventoryItemStruct *)DoubleLinkListElementGetData(element);
-        if (p_inv->objecttype==objectType)
+        if ((T_word16)p_inv->objecttype==objectType)
         {
             /* found some of objectType */
             /* destroy them */

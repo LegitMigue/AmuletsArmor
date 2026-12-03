@@ -12,7 +12,9 @@
  *
  *<!-----------------------------------------------------------------------*/
 #include <stdio.h>
+#include <string.h>
 #include "DIFFIC.H"
+#include "STATS.H"
 
 /* StatsChangePlayerHealth takes the damage as a signed 16 bit number. */
 #define MAX_DAMAGE_TAKEN 32767
@@ -182,6 +184,149 @@ T_sword32 DifficultyExperience(T_sword32 amount)
 T_word16 DifficultyGoldBonus(T_word16 reward)
 {
     return (T_word16)(((T_word32)reward * (ILevel(G_level)->questGold - 100)) / 100) ;
+}
+
+/* ---- What a character has earned ---- */
+
+#define PROGRESS_MAGIC      "AAP1"
+#define MOST_BOUGHT         16
+
+typedef struct {
+    T_word16 classType ;
+    T_word16 beaten ;           /* the highest level a mission was finished
+                                   in, from Torment on */
+    T_word32 missions ;         /* finished */
+    T_word16 numBought ;
+    T_word16 bought[MOST_BOUGHT] ;
+} T_progress ;
+
+static T_progress G_progress ;
+static E_Boolean G_haveCharacter = FALSE ;
+
+T_word16 DifficultyHighestOpen(T_void)
+{
+    if (!G_haveCharacter)
+        return DIFFICULTY_COUNT - 1 ;
+    if (G_progress.beaten >= DIFFICULTY_TORMENT_1)
+        return (G_progress.beaten < DIFFICULTY_TORMENT_10) ?
+                (T_word16)(G_progress.beaten + 1) :
+                (T_word16)DIFFICULTY_TORMENT_10 ;
+    return (StatsGetCompletedAdventure() >= ADVENTURE_7) ?
+            (T_word16)DIFFICULTY_TORMENT_1 : (T_word16)DIFFICULTY_BRUTAL ;
+}
+
+T_void DifficultyKeepOpen(T_void)
+{
+    if (G_level > DifficultyHighestOpen())
+        G_level = DifficultyHighestOpen() ;
+}
+
+E_Boolean DifficultyMissionDone(T_void)
+{
+    T_word16 open = DifficultyHighestOpen() ;
+
+    if ((G_level >= DIFFICULTY_TORMENT_1) && (G_level > G_progress.beaten))
+        G_progress.beaten = G_level ;
+    G_progress.missions++ ;
+    G_progress.numBought = 0 ;
+    return (DifficultyHighestOpen() > open) ? TRUE : FALSE ;
+}
+
+T_word16 DifficultyShopTier(T_void)
+{
+    return (G_progress.beaten > DIFFICULTY_TORMENT_1) ?
+            (T_word16)(G_progress.beaten - DIFFICULTY_TORMENT_1) : 0 ;
+}
+
+T_word32 DifficultyShopSeed(T_void)
+{
+    const T_byte8 *p_name = StatsGetName() ;
+    T_word32 seed = 2166136261UL ;
+    T_word16 i ;
+
+    for (i=0; (i<STATS_CHARACTER_NAME_MAX_LENGTH) && p_name[i]; i++)
+        seed = (seed ^ p_name[i]) * 16777619UL ;
+    seed = (seed ^ (T_word32)StatsGetPlayerClassType()) * 16777619UL ;
+    seed = (seed ^ G_progress.missions) * 16777619UL ;
+    return seed ? seed : 1 ;
+}
+
+T_void DifficultyShopBought(T_word16 objectType)
+{
+    if (!DifficultyShopWasBought(objectType) &&
+            (G_progress.numBought < MOST_BOUGHT))
+        G_progress.bought[G_progress.numBought++] = objectType ;
+}
+
+E_Boolean DifficultyShopWasBought(T_word16 objectType)
+{
+    T_word16 i ;
+
+    for (i=0; i<G_progress.numBought; i++)
+        if (G_progress.bought[i] == objectType)
+            return TRUE ;
+    return FALSE ;
+}
+
+T_void DifficultyProgressReset(T_void)
+{
+    memset(&G_progress, 0, sizeof(G_progress)) ;
+    G_haveCharacter = FALSE ;
+}
+
+static T_void IProgressName(char *p_name, size_t size, const T_byte8 *filename)
+{
+    snprintf(p_name, size, "%s.P", (const char *)filename) ;
+}
+
+T_void DifficultyProgressWrite(const T_byte8 *filename)
+{
+    char name[80] ;
+    FILE *fp ;
+
+    IProgressName(name, sizeof(name), filename) ;
+    fp = fopen(name, "wb") ;
+    if (fp == NULL)
+        return ;
+    /* a character just made is saved before it is ever loaded */
+    G_haveCharacter = TRUE ;
+    G_progress.classType = (T_word16)StatsGetPlayerClassType() ;
+    fwrite(PROGRESS_MAGIC, 1, 4, fp) ;
+    fwrite(&G_progress, sizeof(G_progress), 1, fp) ;
+    fclose(fp) ;
+}
+
+/* Called with the character read, as the class and the quests count. */
+T_void DifficultyProgressRead(const T_byte8 *filename)
+{
+    char name[80] ;
+    char magic[4] ;
+    T_progress progress ;
+    FILE *fp ;
+
+    DifficultyProgressReset() ;
+    G_haveCharacter = TRUE ;
+    IProgressName(name, sizeof(name), filename) ;
+    fp = fopen(name, "rb") ;
+    if (fp != NULL) {
+        if ((fread(magic, 1, 4, fp) == 4) &&
+                (memcmp(magic, PROGRESS_MAGIC, 4) == 0) &&
+                (fread(&progress, sizeof(progress), 1, fp) == 1) &&
+                (progress.classType == (T_word16)StatsGetPlayerClassType()) &&
+                (progress.beaten < DIFFICULTY_COUNT) &&
+                (progress.numBought <= MOST_BOUGHT))
+            G_progress = progress ;
+        fclose(fp) ;
+    }
+    DifficultyKeepOpen() ;
+}
+
+T_void DifficultyProgressRemove(const T_byte8 *filename)
+{
+    char name[80] ;
+
+    IProgressName(name, sizeof(name), filename) ;
+    remove(name) ;
 }
 
 /** @} */

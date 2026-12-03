@@ -1001,6 +1001,9 @@ E_Boolean TownUIFinishedQuest(T_word16 multiplayerStatus, T_byte8 numPlayers, T_
 						MessageAdd("More items are available in the store");
 					}
 				}
+				if (DifficultyMissionDone())
+					MessagePrintf("^009%s is now open!",
+							DifficultyName(DifficultyHighestOpen()));
 			}
         } else {
             /* Make sure they don't have the quest item. */

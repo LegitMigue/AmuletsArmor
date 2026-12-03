@@ -6,8 +6,8 @@
 - **Botín:** cada monstruo tiene un 3 % (Torment I) a 7,5 % (Torment X) de soltar uno; el triple los grandes. La
   mitad de las veces sale uno del nivel que juegas.
 - **En el mundo:** al entrar en un nivel aparecen de 2 a 5 junto a monstruos.
-- **Tienda:** desde Torment II ofrece doce de niveles anteriores (cambian cada vez que entras). Los del nivel actual
-  solo se encuentran.
+- **Tienda:** ofrece seis, de niveles por debajo del Torment más alto que hayas superado (la mitad, del inmediatamente
+  inferior). Solo cambian al completar una misión; se venden por una décima parte. Ver `plan/JUGABILIDAD.md`.
 - Fuera de Torment no aparece ninguno, pero los que ya tienes siguen funcionando.
 - Cada uno tiene un número propio (2000 en adelante) y toma prestado el dibujo de un objeto del juego,
   con un color por nivel; no se toca ningún archivo de datos.

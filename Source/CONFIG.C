@@ -278,6 +278,7 @@ void ConfigReadOptions(T_iniFile iniFile)
 
     p_value = INIFileGet(iniFile, "options", "difficulty");
     DifficultySet((T_word16)(p_value ? atoi(p_value) : DIFFICULTY_NORMAL));
+    DifficultyKeepOpen();
 
     p_value = INIFileGet(iniFile, "video", "truecolor");
     TrueColorSetEnabled((p_value && (atoi(p_value) == 1)) ? TRUE : FALSE);
