@@ -11,6 +11,7 @@
  *
  *<!-----------------------------------------------------------------------*/
 #include "LOOT.H"
+#include "SKILLS.H"
 #include "3D_COLLI.H"
 #include "BANNER.H"
 #include "BUTTON.H"
@@ -225,6 +226,7 @@ static E_Boolean InventoryDrawElement (T_doubleLinkListElement element);
 static E_Boolean InventoryFindOverlap (T_doubleLinkListElement element);
 static T_void InventorySetPlayerColor (E_equipLocations location);
 static E_Boolean InventoryDoItemEffect (T_inventoryItemStruct *p_inv, E_effectTriggerType trigger);
+static E_proficiency IInventoryProficiency (T_word16 type, T_word16 subtype);
 
 static T_void InventorySortByType(E_inventoryType which);
 static T_void InventoryGroupItems (E_inventoryType whichInv);
@@ -1265,11 +1267,13 @@ T_inventoryItemStruct* InventoryTakeObject (E_inventoryType which, T_3dObject *i
                 else if (p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_BOLT ||
                          p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_QUIVER)
                 {
-                    if (ourclass==CLASS_MAGE ||
-                        ourclass==CLASS_PRIEST ||
-                        ourclass==CLASS_PALADIN ||
-                        ourclass==CLASS_WARLOCK ||
-                        ourclass==CLASS_MAGICIAN) destroyme=TRUE;
+                    if ((ourclass==CLASS_MAGE ||
+                         ourclass==CLASS_PRIEST ||
+                         ourclass==CLASS_PALADIN ||
+                         ourclass==CLASS_WARLOCK ||
+                         ourclass==CLASS_MAGICIAN) &&
+                        !SkillsProficiencyBought(PROFICIENCY_CROSSBOWS))
+                        destroyme=TRUE;
                 }
 
                 if (destroyme==TRUE)
@@ -5368,6 +5372,93 @@ T_void InventoryGoThroughAll(T_inventoryGoThroughAllCallback callback)
 
 
 
+/* The proficiency that covers a weapon or a piece of armor, if any. */
+static E_proficiency IInventoryProficiency (T_word16 type, T_word16 subtype)
+{
+    if (type == EQUIP_OBJECT_TYPE_WEAPON)
+    {
+        switch (subtype)
+        {
+            case EQUIP_WEAPON_TYPE_DAGGER:     return PROFICIENCY_DAGGERS;
+            case EQUIP_WEAPON_TYPE_LONGSWORD:
+            case EQUIP_WEAPON_TYPE_SHORTSWORD: return PROFICIENCY_SWORDS;
+            case EQUIP_WEAPON_TYPE_AXE:        return PROFICIENCY_AXES;
+            case EQUIP_WEAPON_TYPE_MACE:       return PROFICIENCY_MACES;
+            case EQUIP_WEAPON_TYPE_CROSSBOW:   return PROFICIENCY_CROSSBOWS;
+            default:                           break;
+        }
+    }
+    else if (type == EQUIP_OBJECT_TYPE_ARMOR)
+    {
+        switch (subtype)
+        {
+            case EQUIP_ARMOR_TYPE_BRACING_CHAIN:
+            case EQUIP_ARMOR_TYPE_LEGGINGS_CHAIN:
+            case EQUIP_ARMOR_TYPE_HELMET_CHAIN:
+            case EQUIP_ARMOR_TYPE_BREASTPLATE_CHAIN:
+                return PROFICIENCY_CHAIN;
+            case EQUIP_ARMOR_TYPE_BRACING_PLATE:
+            case EQUIP_ARMOR_TYPE_LEGGINGS_PLATE:
+            case EQUIP_ARMOR_TYPE_HELMET_PLATE:
+            case EQUIP_ARMOR_TYPE_BREASTPLATE_PLATE:
+                return PROFICIENCY_PLATE;
+            default:
+                break;
+        }
+    }
+    return PROFICIENCY_UNKNOWN;
+}
+
+
+/* Takes off whatever is worn or readied that the character may no longer
+   use, into the backpack. */
+T_void InventoryPutAwayUnusable (T_void)
+{
+    T_word16 location;
+    T_inventoryItemStruct *p_inv;
+    E_Boolean allowed;
+
+    DebugRoutine ("InventoryPutAwayUnusable");
+
+    for (location=EQUIP_LOCATION_READY_HAND;
+         location<EQUIP_LOCATION_UNKNOWN;
+         location++)
+    {
+        if (G_inventoryLocations[location]==DOUBLE_LINK_LIST_ELEMENT_BAD)
+            continue;
+        p_inv=(T_inventoryItemStruct *)DoubleLinkListElementGetData(
+                G_inventoryLocations[location]);
+        allowed=TRUE;
+        if (p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_WEAPON)
+            allowed=InventoryCheckClassCanUseWeapon(p_inv,FALSE);
+        else if (p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_ARMOR)
+            allowed=InventoryCheckClassCanUseArmor(p_inv,FALSE);
+        /* What is held stays on if there is no free hand to move it. */
+        if (allowed || InventoryObjectIsInMouseHand())
+            continue;
+
+        InventoryDoEffect(EFFECT_TRIGGER_UNREADY,location);
+        InventoryDestroyOn(EFFECT_TRIGGER_UNREADY,location);
+        if (G_inventoryLocations[location]==DOUBLE_LINK_LIST_ELEMENT_BAD)
+            continue;
+        G_inventoryLocations[EQUIP_LOCATION_MOUSE_HAND]=
+                G_inventoryLocations[location];
+        G_inventoryLocations[location]=DOUBLE_LINK_LIST_ELEMENT_BAD;
+        InventorySetPlayerColor(location);
+        InventoryAutoStoreItemInMouseHand();
+        if (BannerButtonsOk())
+        {
+            if (location==EQUIP_LOCATION_READY_HAND)
+                InventoryDrawReadyArea();
+            if (BannerFormIsOpen(BANNER_FORM_EQUIPMENT))
+                InventoryDrawEquipmentWindow();
+        }
+    }
+
+    DebugEnd();
+}
+
+
 E_Boolean InventoryCheckClassCanUseWeapon (T_inventoryItemStruct *p_inv,
                                            E_Boolean showMessage)
 {
@@ -5380,6 +5471,15 @@ E_Boolean InventoryCheckClassCanUseWeapon (T_inventoryItemStruct *p_inv,
 
     DebugCheck (ourclass < CLASS_UNKNOWN);
     DebugCheck (p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_WEAPON);
+
+    /* Skill points can buy what the class lacks. */
+    if (SkillsProficiencyBought(
+            IInventoryProficiency(p_inv->itemdesc.type,
+                    p_inv->itemdesc.subtype)))
+    {
+        DebugEnd();
+        return (TRUE);
+    }
 
     switch (p_inv->itemdesc.subtype)
     {
@@ -5463,6 +5563,14 @@ E_Boolean InventoryCheckClassCanUseArmor (T_inventoryItemStruct *p_inv,
 
     DebugCheck (ourclass < CLASS_UNKNOWN);
     DebugCheck (p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_ARMOR);
+
+    if (SkillsProficiencyBought(
+            IInventoryProficiency(p_inv->itemdesc.type,
+                    p_inv->itemdesc.subtype)))
+    {
+        DebugEnd();
+        return (TRUE);
+    }
 
     /* check armor allowances */
     if (p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_ARMOR)

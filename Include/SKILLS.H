@@ -158,6 +158,30 @@ T_void SkillsNewMission(T_void) ;
 /* TRUE once a mission for a character that cannot be broken. */
 E_Boolean SkillsSurviveDeath(T_void) ;
 
+/* Proficiencies: the right to use what the class cannot, bought once with
+   points at the same price in every family.  A proficiency's place here is how
+   it is saved: add only at the end. */
+typedef enum {
+    PROFICIENCY_DAGGERS,
+    PROFICIENCY_SWORDS,
+    PROFICIENCY_AXES,
+    PROFICIENCY_MACES,
+    PROFICIENCY_CROSSBOWS,
+    PROFICIENCY_CHAIN,
+    PROFICIENCY_PLATE,          /* chain as well */
+    PROFICIENCY_UNKNOWN
+} E_proficiency ;
+
+const char *SkillsProficiencyName(E_proficiency which) ;
+const char *SkillsProficiencyDescription(E_proficiency which) ;
+T_word16 SkillsProficiencyCost(E_proficiency which) ;
+/* TRUE when the class has it without buying it. */
+E_Boolean SkillsProficiencyOfClass(E_proficiency which) ;
+/* TRUE when points have given it. */
+E_Boolean SkillsProficiencyBought(E_proficiency which) ;
+E_Boolean SkillsCanLearn(E_proficiency which) ;
+E_Boolean SkillsLearn(E_proficiency which) ;
+
 T_void SkillsReset(T_void) ;
 T_void SkillsFileWrite(const T_byte8 *filename) ;
 T_void SkillsFileRead(const T_byte8 *filename) ;

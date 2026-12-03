@@ -16,6 +16,7 @@
 #include "CLIENT.H"
 #include "GRAPHICS.H"
 #include "HARDFORM.H"
+#include "INVENTOR.H"
 #include "RESOURCE.H"
 #include "SKILLS.H"
 #include "SKILLUI.H"
@@ -50,6 +51,12 @@
 #define CLOSE_LEFT          196     /* the button HARDFORM puts there */
 #define CLOSE_RIGHT         206
 
+#define PAGE_PROFICIENCIES  SKILL_TREES     /* after the four trees */
+#define PAGES               (SKILL_TREES + 1)
+#define PROF_ROWS           5
+#define PROF_WIDTH          99
+#define PROF_STEP           100
+
 #define RESET_LEFT          138
 #define RESET_RIGHT         205
 
@@ -76,6 +83,7 @@ static T_resourceFile G_fontFile ;
 static T_resource G_fontResource ;
 static T_bitfont *G_p_font = NULL ;
 static T_word16 G_branch = 0 ;
+static T_word16 G_page = 0 ;            /* from the class's own tree on */
 static T_sword32 G_pointed = -1 ;       /* the skill under the pointer */
 static E_Boolean G_changed = TRUE ;
 static const char *G_notice = NULL ;    /* said until the pointer moves on */
@@ -146,10 +154,37 @@ static T_void IBoxPlace(const T_skill *p_skill, T_word16 *p_x, T_word16 *p_y)
     *p_y = (T_word16)(TREE_TOP + p_skill->tier * TIER_STEP) ;
 }
 
+static T_void IProfPlace(T_word16 index, T_word16 *p_x, T_word16 *p_y)
+{
+    *p_x = (T_word16)(TAB_LEFT + (index / PROF_ROWS) * PROF_STEP) ;
+    *p_y = (T_word16)(TREE_TOP + (index % PROF_ROWS) * TIER_STEP) ;
+}
+
+static T_void ITurnPage(T_sword16 step)
+{
+    T_word16 i ;
+
+    G_page = (T_word16)((G_page + PAGES + step) % PAGES) ;
+    SkillsShowOwnTree() ;
+    if (G_page != PAGE_PROFICIENCIES)
+        for (i=0; i<G_page; i++)
+            SkillsShowNextTree(1) ;
+}
+
 static T_sword32 ISkillAt(T_word16 x, T_word16 y)
 {
     T_word16 i, bx, by ;
     const T_skill *p_skill ;
+
+    if (G_page == PAGE_PROFICIENCIES) {
+        for (i=0; i<PROFICIENCY_UNKNOWN; i++) {
+            IProfPlace(i, &bx, &by) ;
+            if ((x >= bx) && (x < bx + PROF_WIDTH) &&
+                    (y >= by) && (y < by + BOX_HEIGHT))
+                return i ;
+        }
+        return -1 ;
+    }
 
     for (i=0; i<SkillsCount(); i++) {
         p_skill = SkillsGet(i) ;
@@ -192,6 +227,56 @@ static T_void IDrawSkill(T_word16 index)
     ITextCentred(x, (T_word16)(x + BOX_WIDTH), (T_word16)(y + 7), count,
             (p_skill->maxRank && (rank >= p_skill->maxRank)) ?
                     INK_GOOD : (open ? INK_TITLE : INK_DIM)) ;
+}
+
+static T_void IDrawProficiency(T_word16 index)
+{
+    E_proficiency which = (E_proficiency)index ;
+    T_word16 x, y ;
+    E_Boolean given = SkillsProficiencyOfClass(which) ;
+    E_Boolean bought = SkillsProficiencyBought(which) ;
+    char status[24] ;
+    T_color edge ;
+
+    IProfPlace(index, &x, &y) ;
+    edge = ((T_sword32)index == G_pointed) ? INK :
+            (SkillsCanLearn(which) ? SHADE_EDGE_LIT : SHADE_EDGE) ;
+    IBox(x, y, (T_word16)(x + PROF_WIDTH - 1), (T_word16)(y + BOX_HEIGHT - 1),
+            bought ? SHADE_BOX_TAKEN : (given ? SHADE_BOX : SHADE_BOX_OPEN),
+            edge) ;
+    ITextCentred(x, (T_word16)(x + PROF_WIDTH), (T_word16)(y + 1),
+            SkillsProficiencyName(which), given ? INK_DIM : INK) ;
+    if (given)
+        strcpy(status, "your class") ;
+    else if (bought)
+        strcpy(status, "learned") ;
+    else
+        sprintf(status, "%u points", SkillsProficiencyCost(which)) ;
+    ITextCentred(x, (T_word16)(x + PROF_WIDTH), (T_word16)(y + 7), status,
+            bought ? INK_GOOD : (given ? INK_DIM : INK_TITLE)) ;
+}
+
+static T_void IDrawProficiencyInfo(T_void)
+{
+    E_proficiency which = (E_proficiency)G_pointed ;
+
+    IBox(TAB_LEFT, INFO_TOP, RESET_RIGHT, INFO_BOTTOM, SHADE_BOX, SHADE_EDGE) ;
+    if (G_notice != NULL) {
+        ITextCentred(TAB_LEFT, RESET_RIGHT, INFO_TOP + 9, G_notice, INK_BAD) ;
+    } else if (G_pointed < 0) {
+        ITextCentred(TAB_LEFT, RESET_RIGHT, INFO_TOP + 5,
+                "Learn to use what your class cannot.", INK) ;
+        ITextCentred(TAB_LEFT, RESET_RIGHT, INFO_TOP + 13,
+                "Click one to buy it with points.", INK_DIM) ;
+    } else {
+        ITextCentred(TAB_LEFT, RESET_RIGHT, INFO_TOP + 2,
+                SkillsProficiencyName(which), INK_TITLE) ;
+        ITextCentred(TAB_LEFT, RESET_RIGHT, INFO_TOP + 9,
+                SkillsProficiencyDescription(which), INK) ;
+        if (SkillsProficiencyOfClass(which))
+            ITextCentred(TAB_LEFT, RESET_RIGHT, INFO_TOP + 16,
+                    "Your class can do this already.", INK_DIM) ;
+    }
 }
 
 static T_void IDrawInfo(T_void)
@@ -252,7 +337,9 @@ static T_void IDraw(T_void)
             SHADE_EDGE) ;
     IBox(TAB_LEFT, TITLE_TOP, TITLE_RIGHT, TITLE_BOTTOM, SHADE_BOX_OPEN,
             SHADE_EDGE) ;
-    if (SkillsTreeIsForeign())
+    if (G_page == PAGE_PROFICIENCIES)
+        strcpy(line, "Proficiencies") ;
+    else if (SkillsTreeIsForeign())
         sprintf(line, "%s (%u points a rank)", SkillsTreeName(),
                 SkillsRankCost()) ;
     else
@@ -284,7 +371,7 @@ static T_void IDraw(T_void)
         ITextCentred(RESET_LEFT, RESET_RIGHT, POINTS_TOP + 2, line,
                 SkillsPointsSpent() ? INK : INK_DIM) ;
 
-        for (i=0; i<SKILL_BRANCHES; i++) {
+        for (i=0; (G_page != PAGE_PROFICIENCIES) && (i<SKILL_BRANCHES); i++) {
             x = (T_word16)(TAB_LEFT + i * TAB_STEP) ;
             IBox(x, TAB_TOP, (T_word16)(x + TAB_WIDTH - 1), TAB_BOTTOM,
                     (i == G_branch) ? SHADE_BOX_TAKEN : SHADE_BOX,
@@ -295,10 +382,16 @@ static T_void IDraw(T_void)
                     (i == G_branch) ? INK_TITLE : INK_DIM) ;
         }
 
-        for (i=0; i<SkillsCount(); i++)
-            if (SkillsGet(i)->branch == G_branch)
-                IDrawSkill(i) ;
-        IDrawInfo() ;
+        if (G_page == PAGE_PROFICIENCIES) {
+            for (i=0; i<PROFICIENCY_UNKNOWN; i++)
+                IDrawProficiency(i) ;
+            IDrawProficiencyInfo() ;
+        } else {
+            for (i=0; i<SkillsCount(); i++)
+                if (SkillsGet(i)->branch == G_branch)
+                    IDrawSkill(i) ;
+            IDrawInfo() ;
+        }
     }
 
     MouseShow() ;
@@ -308,6 +401,7 @@ T_void SkillUIStart(T_word32 formNum)
 {
     IOpenFont() ;
     SkillsShowOwnTree() ;
+    G_page = 0 ;
     G_pointed = -1 ;
     G_notice = NULL ;
     G_changed = TRUE ;
@@ -356,7 +450,13 @@ T_void SkillUIHandleMouse(
     G_notice = NULL ;
     G_changed = TRUE ;
     at = ISkillAt(x, y) ;
-    if (at >= 0) {
+    if ((at >= 0) && (G_page == PAGE_PROFICIENCIES)) {
+        G_pointed = at ;
+        if (!SkillsLearn((E_proficiency)at) &&
+                !SkillsProficiencyOfClass((E_proficiency)at) &&
+                !SkillsProficiencyBought((E_proficiency)at))
+            G_notice = "You don't have enough points." ;
+    } else if (at >= 0) {
         G_pointed = at ;
         if (!SkillsRaise((T_word16)at) && !SkillsReserved((T_word16)at) &&
                 (SkillsPointsFree() < SkillsRankCost()))
@@ -366,17 +466,20 @@ T_void SkillUIHandleMouse(
     } else if ((y >= TITLE_TOP) && (y <= TITLE_BOTTOM) && (x >= TAB_LEFT) &&
             (x <= TITLE_RIGHT)) {
         if (x <= TAB_LEFT + ARROW_WIDTH)
-            SkillsShowNextTree(-1) ;
+            ITurnPage(-1) ;
         else if (x >= TITLE_RIGHT - ARROW_WIDTH)
-            SkillsShowNextTree(1) ;
+            ITurnPage(1) ;
         G_pointed = -1 ;
-    } else if ((y >= TAB_TOP) && (y <= TAB_BOTTOM) && (x >= TAB_LEFT)) {
+    } else if ((G_page != PAGE_PROFICIENCIES) && (y >= TAB_TOP) &&
+            (y <= TAB_BOTTOM) && (x >= TAB_LEFT)) {
         branch = (T_word16)((x - TAB_LEFT) / TAB_STEP) ;
         if (branch < SKILL_BRANCHES)
             G_branch = branch ;
     } else if ((y >= POINTS_TOP) && (y <= POINTS_BOTTOM) &&
             (x >= RESET_LEFT) && (x <= RESET_RIGHT) && SkillsPointsSpent()) {
-        if (!SkillsRespec())
+        if (InventoryObjectIsInMouseHand())
+            G_notice = "Put down what you are holding first." ;
+        else if (!SkillsRespec())
             G_notice = "You can't afford that!" ;
     }
 }

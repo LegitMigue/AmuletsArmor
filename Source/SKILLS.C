@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "DIFFIC.H"
+#include "INVENTOR.H"
 #include "SKILLS.H"
 #include "STATS.H"
 #include "SYNCTIME.H"
@@ -53,7 +54,39 @@ static const T_tree G_trees[SKILL_TREES] = {
     TREE("Sacred Skills", sacred),
 } ;
 
+#define CLASS_BIT(name)     (1 << CLASS_##name)
+
+typedef struct {
+    const char *name ;
+    const char *description ;
+    T_word16 cost ;
+    T_word16 lacking ;          /* the classes that have to buy it */
+} T_proficiency ;
+
+/* Who lacks what is the original rule, as INVENTOR.C tests it. */
+static const T_proficiency G_proficiencies[PROFICIENCY_UNKNOWN] = {
+    { "Daggers", "Use daggers", 3, CLASS_BIT(PRIEST) },
+    { "Swords", "Use short and long swords", 3,
+            CLASS_BIT(MAGE) | CLASS_BIT(PRIEST) | CLASS_BIT(ROGUE) |
+            CLASS_BIT(MAGICIAN) },
+    { "Axes", "Use axes", 3,
+            CLASS_BIT(MAGE) | CLASS_BIT(PRIEST) | CLASS_BIT(ROGUE) |
+            CLASS_BIT(MAGICIAN) },
+    { "Maces", "Use maces", 3,
+            CLASS_BIT(MAGE) | CLASS_BIT(MERCENARY) | CLASS_BIT(MAGICIAN) },
+    { "Crossbows", "Use crossbows and buy bolts", 3,
+            CLASS_BIT(MAGE) | CLASS_BIT(WARLOCK) | CLASS_BIT(PRIEST) |
+            CLASS_BIT(PALADIN) | CLASS_BIT(MAGICIAN) },
+    { "Chain Armor", "Wear chain armor", 3,
+            CLASS_BIT(MAGE) | CLASS_BIT(ROGUE) | CLASS_BIT(MAGICIAN) },
+    { "Plate Armor", "Wear plate and chain armor", 5,
+            CLASS_BIT(WARLOCK) | CLASS_BIT(PRIEST) | CLASS_BIT(ARCHER) |
+            CLASS_BIT(SAILOR) | CLASS_BIT(MAGE) | CLASS_BIT(ROGUE) |
+            CLASS_BIT(MAGICIAN) },
+} ;
+
 static T_word16 G_ranks[SKILL_TREES][SKILLS_MAX] ;
+static T_word16 G_learned = 0 ;         /* a bit for each proficiency bought */
 static T_sword16 G_shown = NO_TREE ;    /* none chosen: the class's own */
 static E_Boolean G_survived = FALSE ;
 static E_Boolean G_rushing = FALSE ;
@@ -172,6 +205,9 @@ T_word32 SkillsPointsSpent(T_void)
     for (tree=0; tree<SKILL_TREES; tree++)
         for (i=0; i<G_trees[tree].count; i++)
             spent += (T_word32)G_ranks[tree][i] * ICost(tree) ;
+    for (i=0; i<PROFICIENCY_UNKNOWN; i++)
+        if (G_learned & (1 << i))
+            spent += G_proficiencies[i].cost ;
     return spent ;
 }
 
@@ -238,6 +274,66 @@ E_Boolean SkillsRespec(T_void)
         return FALSE ;
     StatsChangePlayerTotalCarriedWealth(-(T_sword32)cost) ;
     memset(G_ranks, 0, sizeof(G_ranks)) ;
+    G_learned = 0 ;
+    InventoryPutAwayUnusable() ;
+    StatsRecalculate() ;
+    return TRUE ;
+}
+
+const char *SkillsProficiencyName(E_proficiency which)
+{
+    return (which < PROFICIENCY_UNKNOWN) ? G_proficiencies[which].name : "" ;
+}
+
+const char *SkillsProficiencyDescription(E_proficiency which)
+{
+    return (which < PROFICIENCY_UNKNOWN) ?
+            G_proficiencies[which].description : "" ;
+}
+
+T_word16 SkillsProficiencyCost(E_proficiency which)
+{
+    return (which < PROFICIENCY_UNKNOWN) ? G_proficiencies[which].cost : 0 ;
+}
+
+E_Boolean SkillsProficiencyOfClass(E_proficiency which)
+{
+    if ((which >= PROFICIENCY_UNKNOWN) || (IOwnTree() == NO_TREE))
+        return FALSE ;
+    return (G_proficiencies[which].lacking &
+            (1 << StatsGetPlayerClassType())) ? FALSE : TRUE ;
+}
+
+E_Boolean SkillsProficiencyBought(E_proficiency which)
+{
+    T_word16 mask ;
+
+    if (which >= PROFICIENCY_UNKNOWN)
+        return FALSE ;
+    mask = (T_word16)(1 << which) ;
+    /* Whoever can wear plate can wear chain. */
+    if (which == PROFICIENCY_CHAIN)
+        mask |= (1 << PROFICIENCY_PLATE) ;
+    return (G_learned & mask) ? TRUE : FALSE ;
+}
+
+E_Boolean SkillsCanLearn(E_proficiency which)
+{
+    if ((which >= PROFICIENCY_UNKNOWN) || (IOwnTree() == NO_TREE) ||
+            SkillsProficiencyOfClass(which) || SkillsProficiencyBought(which))
+        return FALSE ;
+    return (SkillsPointsFree() >= SkillsProficiencyCost(which)) ?
+            TRUE : FALSE ;
+}
+
+E_Boolean SkillsLearn(E_proficiency which)
+{
+    if (!SkillsCanLearn(which))
+        return FALSE ;
+    G_learned |= (T_word16)(1 << which) ;
+    /* Plate gives chain too: what chain cost comes back. */
+    if (which == PROFICIENCY_PLATE)
+        G_learned &= (T_word16)~(1 << PROFICIENCY_CHAIN) ;
     StatsRecalculate() ;
     return TRUE ;
 }
@@ -402,6 +498,7 @@ E_Boolean SkillsSurviveDeath(T_void)
 T_void SkillsReset(T_void)
 {
     memset(G_ranks, 0, sizeof(G_ranks)) ;
+    G_learned = 0 ;
     G_shown = NO_TREE ;
     G_survived = FALSE ;
     G_rushing = FALSE ;
@@ -413,8 +510,9 @@ static T_void IFileName(char *p_name, size_t size, const T_byte8 *filename)
     snprintf(p_name, size, "%s.K", (const char *)filename) ;
 }
 
-/* magic, class, number of trees, and for each its number of ranks and ranks.
-   The old files held the class's own tree only, with no number of trees. */
+/* magic, class, number of trees, for each its number of ranks and ranks, and
+   the proficiencies.  Files from before the proficiencies end without them;
+   the oldest held the class's own tree only, with no number of trees. */
 T_void SkillsFileWrite(const T_byte8 *filename)
 {
     char name[80] ;
@@ -438,7 +536,22 @@ T_void SkillsFileWrite(const T_byte8 *filename)
         fwrite(&G_trees[tree].count, sizeof(T_word16), 1, fp) ;
         fwrite(G_ranks[tree], sizeof(T_word16), G_trees[tree].count, fp) ;
     }
+    fwrite(&G_learned, sizeof(G_learned), 1, fp) ;
     fclose(fp) ;
+}
+
+/* The proficiencies at the end of a file, those the class has no need of
+   left out. */
+static T_void IReadProficiencies(FILE *fp)
+{
+    T_word16 mask ;
+    T_word16 i ;
+
+    if (fread(&mask, sizeof(mask), 1, fp) != 1)
+        return ;
+    for (i=0; i<PROFICIENCY_UNKNOWN; i++)
+        if ((mask & (1 << i)) && !SkillsProficiencyOfClass((E_proficiency)i))
+            G_learned |= (T_word16)(1 << i) ;
 }
 
 /* Reads a number of ranks of a tree, keeping those the tree can hold. */
@@ -490,6 +603,8 @@ T_void SkillsFileRead(const T_byte8 *filename)
             for (tree=0; good && (tree<header[1]); tree++)
                 good = ((fread(&count, sizeof(count), 1, fp) == 1) &&
                         IReadRanks(fp, tree, count)) ? TRUE : FALSE ;
+            if (good)
+                IReadProficiencies(fp) ;
         }
     }
     fclose(fp) ;

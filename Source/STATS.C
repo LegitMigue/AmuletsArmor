@@ -4147,6 +4147,8 @@ E_Boolean StatsLoadCharacter (T_byte8 selected)
             /* LES: 06/25/96 */
             /* Restore equipped effects. */
             InventoryRestoreEquippedEffects();
+            /* A skills file that was lost takes the proficiencies along. */
+            InventoryPutAwayUnusable();
 
             if (SkillsPointsSpent() != 0)
                 StatsRecalculate();
