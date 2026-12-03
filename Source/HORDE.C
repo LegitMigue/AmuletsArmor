@@ -34,6 +34,28 @@ static const T_sword16 G_circle[NUM_DIRECTIONS][2] = {
     {    0, -256 }, {   98, -237 }, {  181, -181 }, {  237,  -98 },
 } ;
 
+/* The named foes, some with an object of the story: one of each is enough. */
+static E_Boolean IIsUnique(T_word16 objectType)
+{
+    static const T_word16 uniques[] = {
+        1010,       /* Apollo */
+        1015,       /* Mighty Hunter */
+        1032,       /* Exiguus */
+        1036,       /* Elmore */
+        1037,       /* Momma Dragon */
+        37883,      /* Vitorix */
+        46075,      /* Jugurtha */
+        50158,      /* Elymas */
+        54268,      /* Mattan */
+    } ;
+    T_word16 i ;
+
+    for (i=0; i<sizeof(uniques)/sizeof(uniques[0]); i++)
+        if (uniques[i] == objectType)
+            return TRUE ;
+    return FALSE ;
+}
+
 /* A line creatures may not cross but which can be seen through. */
 static E_Boolean ICrossesCreatureLine(
                      T_sword16 x1, T_sword16 y1,
@@ -146,7 +168,8 @@ T_void HordeSpawn(T_void)
     for (p_obj = ObjectsGetFirst(); p_obj; p_obj = ObjectGetNext(p_obj))
         if ((count < MAX_MONSTERS) &&
                 !(ObjectGetAttributes(p_obj) & OBJECT_ATTR_INVISIBLE) &&
-                CreatureTypeIsMonster(ObjectGetType(p_obj)))
+                CreatureTypeIsMonster(ObjectGetType(p_obj)) &&
+                !IIsUnique(ObjectGetType(p_obj)))
             monsters[count++] = p_obj ;
 
     total = count ;
@@ -178,7 +201,8 @@ T_void HordeScaleGenerator(
 {
     T_word16 multiplier = DifficultyMonsters() ;
 
-    if ((multiplier <= 100) || !CreatureTypeIsMonster(objectType))
+    if ((multiplier <= 100) || !CreatureTypeIsMonster(objectType) ||
+            IIsUnique(objectType))
         return ;
     if (*p_timeBetween > 1) {
         *p_timeBetween = (T_word16)(((T_word32)*p_timeBetween * 100) /
