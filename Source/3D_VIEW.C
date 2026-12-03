@@ -4269,6 +4269,10 @@ T_word16 G_objColumnEnd ;
 /* COLORIZE: */
 static T_byte8 G_colorizedObject[2*MAX_VIEW3D_HEIGHT] ;
 
+/* For the object column about to be drawn, from an enlarged copy: how much of
+   each of its rows it covers.  NULL for the original picture. */
+static const T_byte8 *G_objColumnCover = NULL ;
+
 /* Switches the column about to be drawn to the enlarged copy of its picture,
    when there is one worth using: gives its first and last row, the texels
    (indexed by row) and the rows' offset and step at that size. */
@@ -4309,8 +4313,32 @@ static T_void IUseLargerColumn(
     G_objColumnEnd = p_column->last ;
     *pp_texture = (T_byte8 *)p_hd->p_pixels[level] +
             (T_sword32)(p_column->position - p_column->first) ;
+    if (p_hd->cover != 0)
+        G_objColumnCover = *pp_texture + p_hd->cover ;
     *p_line <<= level ;
     *p_delta <<= level ;
+}
+
+/* A see-through column of an enlarged copy: pixels covered at least half. */
+static T_void IDrawTranslucentCovered(
+           const T_byte8 *p_shade,
+           T_sword32 count,
+           T_sword32 step,
+           T_sword32 offset,
+           T_byte8 *p_pixel)
+{
+    for (; count>0; count--, offset+=step, p_pixel+=SCREEN_SIZE_X)  {
+        T_sword32 row = offset >> 16 ;
+        T_byte8 c ;
+
+        if (row < (T_sword32)G_objColumnStart)
+            continue ;
+        if (row > (T_sword32)G_objColumnEnd)
+            break ;
+        c = G_CurrentTexturePos[row] ;
+        if (c && (G_objColumnCover[row] >= 128))
+            *p_pixel = G_translucentTable[p_shade[c]][*p_pixel] ;
+    }
 }
 
 /* True color light for the part of an object column just drawn. */
@@ -4398,6 +4426,7 @@ T_byte8 c ;
             bottom = clipBottom;
 
         if (bottom > top)  {
+            G_objColumnCover = NULL ;
             IUseLargerColumn(p_run, &p_texture, &line, &delta) ;
             if (G_objColumnStart == HD_EMPTY)
                 return ;
@@ -4440,12 +4469,20 @@ DebugCheck(((T_word32)p_pixel) >= ((T_word32)P_doubleBuffer)) ;
             if (ObjectGetAttributes(p_run->p_runInfo->p_obj) &
                     OBJECT_ATTR_TRANSLUCENT)  {
                 /* transparent and translucent. */
-                DrawTranslucentObjectColumnAsm(
-                    p_shade,
-                    bottom-top,
-                    delta,
-                    line,
-                    p_pixel) ;
+                if (G_objColumnCover != NULL)
+                    IDrawTranslucentCovered(p_shade, bottom-top, delta, line,
+                            p_pixel) ;
+                else
+                    DrawTranslucentObjectColumnAsm(
+                        p_shade,
+                        bottom-top,
+                        delta,
+                        line,
+                        p_pixel) ;
+            } else if (G_objColumnCover != NULL)  {
+                TrueColorCoveredColumn(p_shade, bottom-top, line, delta,
+                        p_pixel, G_CurrentTexturePos, G_objColumnCover,
+                        G_objColumnStart, G_objColumnEnd) ;
             } else {
                 /* transparently opaque. */
                 DrawObjectColumnAsm(

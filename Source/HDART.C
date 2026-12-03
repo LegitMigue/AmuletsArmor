@@ -75,7 +75,7 @@ static T_void ILoad(T_void)
     if (G_file == NULL)
         return ;
     if ((fread(header, 1, sizeof(header), G_file) != sizeof(header)) ||
-            (memcmp(header, "AAHD5", 6) != 0))
+            (memcmp(header, "AAHD6", 6) != 0))
         return ;
     count = IRead(header+8, 4) ;
     if ((count == 0) || (count > 0xFFFF))
@@ -112,7 +112,8 @@ static E_Boolean IFetch(T_hdEntry *p_entry)
         return FALSE ;
 
     size = p_entry->tableSize + 4*p_entry->colorSize ;
-    if (strncmp(p_entry->name, "ICON/", 5) == 0)  {
+    if ((strncmp(p_entry->name, "OBJS/", 5) == 0) ||
+            (strncmp(p_entry->name, "ICON/", 5) == 0))  {
         p_entry->texture.cover = 4*p_entry->colorSize ;
         size += p_entry->colorSize ;
     }

@@ -30,7 +30,7 @@ typedef struct {
        and p_columns tells them apart. */
     const T_byte8 *p_pixels[HD_MAX_LEVEL+1] ;
     const T_hdColumn *p_columns[HD_MAX_LEVEL+1] ;    /* NULL for textures */
-    /* Interface copies of objects only: this far after a pixel is the byte
+    /* Objects only: this far after a pixel is the byte
        telling how much of it the object covers.  Zero otherwise. */
     T_word32 cover ;
 } T_hdTexture ;

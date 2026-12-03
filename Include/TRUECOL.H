@@ -78,6 +78,23 @@ T_void TrueColorBlend(
            const T_byte8 *p_detail,
            T_byte8 cover) ;
 
+/* Draws a column of an object whose copy says how much of each pixel it
+   covers: rows first to last of p_colors and p_cover, from the row at offset
+   (16.16), step apart, lit through the shade table row p_shade, count screen
+   pixels from p_pixel downward.  A partly covered pixel is blended, when the
+   frame is shown, with what was there; without true color it is drawn when
+   covered at least half. */
+T_void TrueColorCoveredColumn(
+           const T_byte8 *p_shade,
+           T_sword32 count,
+           T_sword32 offset,
+           T_sword32 step,
+           T_byte8 *p_pixel,
+           const T_byte8 *p_colors,
+           const T_byte8 *p_cover,
+           T_sword32 first,
+           T_sword32 last) ;
+
 /* Called by the platform layer to show a frame.  TrueColorPrepare takes
    the current palette (256 times 6 bit red, green, blue) and says whether
    there is anything to light; then each line is converted to 32 bit pixels

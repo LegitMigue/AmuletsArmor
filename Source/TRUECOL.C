@@ -20,6 +20,8 @@
 #define NOTES           (LEVELS*256)
 #define UNSHADED        LEVELS  /* the extra "level" of glowing colors */
 #define ANIMATED_COLORS 224     /* from here on, colors change while running */
+/* Added to a note: the pixel only partly covers what G_under describes. */
+#define BLENDED         0x8000
 #define BASE_PALETTE    "VIEW00.PAL"
 
 static E_Boolean G_enabled = FALSE ;
@@ -27,6 +29,14 @@ static T_word16 *G_notes = NULL ;
 /* Beside each note, the detail of an enlarged texel: red, green and blue in
    the low three bytes, as signed values.  Zero means none. */
 static T_word32 *G_details = NULL ;
+/* For blended pixels: how much they cover, and what was there before. */
+typedef struct {
+    T_word32 detail ;
+    T_word16 note ;
+    T_byte8 pixel ;
+    T_byte8 cover ;
+} T_under ;
+static T_under *G_under = NULL ;
 static T_word32 G_width = 0, G_height = 0 ; /* of the frame buffer noted */
 static E_Boolean G_haveView = FALSE ;
 
@@ -160,11 +170,15 @@ static E_Boolean IPrepareNotes(T_void)
                 (T_word32)MAX_SCREEN_SIZE_X * MAX_SCREEN_SIZE_Y) ;
         G_details = malloc(sizeof(T_word32) *
                 (T_word32)MAX_SCREEN_SIZE_X * MAX_SCREEN_SIZE_Y) ;
-        if ((G_notes == NULL) || (G_details == NULL))  {
+        G_under = malloc(sizeof(T_under) *
+                (T_word32)MAX_SCREEN_SIZE_X * MAX_SCREEN_SIZE_Y) ;
+        if ((G_notes == NULL) || (G_details == NULL) || (G_under == NULL))  {
             free(G_notes) ;
             free(G_details) ;
+            free(G_under) ;
             G_notes = NULL ;
             G_details = NULL ;
+            G_under = NULL ;
             return FALSE ;
         }
         G_width = 0 ;
@@ -324,7 +338,8 @@ T_void TrueColorBlend(
     }
 
     behind = *p_pixel ;
-    if ((*p_note >= NOTES) && (behind == (T_byte8)(*p_note - NOTES)))
+    if (((*p_note & BLENDED) == 0) && (*p_note >= NOTES) &&
+            (behind == (T_byte8)(*p_note - NOTES)))
         under = G_details[p_note - G_notes] ;
     own = IDetail(p_detail, 0) ;
     for (part=0; part<3; part++)
@@ -395,6 +410,71 @@ T_void TrueColorColumn(
             *p_note = (T_word16)(row + c) ;
             *p_noteDetail = IDetail(p_detail, texel) ;
         }
+    }
+}
+
+T_void TrueColorCoveredColumn(
+           const T_byte8 *p_shade,
+           T_sword32 count,
+           T_sword32 offset,
+           T_sword32 step,
+           T_byte8 *p_pixel,
+           const T_byte8 *p_colors,
+           const T_byte8 *p_cover,
+           T_sword32 first,
+           T_sword32 last)
+{
+    T_word16 *p_note = NULL ;
+    const T_byte8 *p_detail ;
+    T_word32 row = 0, at = 0 ;
+
+    for (; (count > 0) && ((offset >> 16) < first); count--, offset+=step)
+        p_pixel += SCREEN_SIZE_X ;
+    if ((count <= 0) || (step <= 0) || (last < first))
+        return ;
+    if ((offset >> 16) > last)
+        return ;
+    /* Only the rows there are, so that all of them can be noted. */
+    if (count > ((((last+1) << 16) - 1 - offset) / step) + 1)
+        count = ((((last+1) << 16) - 1 - offset) / step) + 1 ;
+
+    p_note = INoteAt(p_pixel, (T_word32)count, SCREEN_SIZE_X) ;
+    if (p_note != NULL)  {
+        row = (T_word32)(p_shade - P_shadeIndex) ;
+        if (row > NOTES-256)
+            p_note = NULL ;
+        else
+            at = (T_word32)(p_note - G_notes) ;
+    }
+    p_detail = HdArtDetail(p_colors + first) ;
+
+    for (; count--; offset+=step, p_pixel+=SCREEN_SIZE_X, at+=SCREEN_SIZE_X)  {
+        T_sword32 texel = offset >> 16 ;
+        T_byte8 c = p_colors[texel] ;
+        T_byte8 cover = p_cover[texel] ;
+
+        if (!c)
+            continue ;
+        if (p_note == NULL)  {
+            if (cover >= 128)
+                *p_pixel = p_shade[c] ;
+            continue ;
+        }
+        if (cover < 255)  {
+            T_under *p_under = G_under + at ;
+
+            /* What shows now stays underneath; of two blended pixels, the
+               one that shows most. */
+            if (((G_notes[at] & BLENDED) == 0) || (p_under->cover >= 128))  {
+                p_under->note = (T_word16)(G_notes[at] & ~BLENDED) ;
+                p_under->detail = G_details[at] ;
+                p_under->pixel = *p_pixel ;
+            }
+            p_under->cover = cover ;
+        }
+        *p_pixel = p_shade[c] ;
+        G_notes[at] = (T_word16)((row + c) | ((cover < 255) ? BLENDED : 0)) ;
+        G_details[at] = IDetail(p_detail, (T_word32)(texel - first)) ;
     }
 }
 
@@ -481,6 +561,32 @@ static T_word32 IColor(T_word16 note, T_word32 detail)
             G_glows[note & 255] ? UNSHADED : (T_word32)(note >> 8)) ;
 }
 
+/* The 32 bit color of a pixel with the given note and detail. */
+static T_word32 IShow(
+           T_word16 note,
+           T_word32 detail,
+           T_byte8 pixel,
+           const T_word32 *p_palette32)
+{
+    if (note >= NOTES)
+        return (pixel == (T_byte8)(note-NOTES)) ?
+                IDetailed(p_palette32[pixel], detail, UNSHADED) :
+                p_palette32[pixel] ;
+    return (note && (P_shadeIndex[note] == pixel)) ?
+            IColor(note, detail) : p_palette32[pixel] ;
+}
+
+static T_word32 IBlend(T_word32 over, T_word32 under, T_word32 cover)
+{
+    T_word32 color = 0xFF000000u ;
+    int shift ;
+
+    for (shift=0; shift<24; shift+=8)
+        color |= ((cover*((over >> shift) & 255) +
+                (255-cover)*((under >> shift) & 255) + 127) / 255) << shift ;
+    return color ;
+}
+
 T_void TrueColorLine(
            T_word32 *p_destination,
            const T_byte8 *p_screen,
@@ -490,18 +596,26 @@ T_void TrueColorLine(
     const T_byte8 *p_from = p_screen + line*G_width ;
     const T_word16 *p_note = G_notes + line*G_width ;
     const T_word32 *p_detail = G_details + line*G_width ;
+    const T_under *p_under = G_under + line*G_width ;
     T_word32 x ;
 
     for (x=0; x<G_width; x++)  {
         T_word16 note = p_note[x] ;
         T_byte8 pixel = p_from[x] ;
 
-        if (note >= NOTES)
-            p_destination[x] = (pixel == (T_byte8)(note-NOTES)) ?
-                    IDetailed(p_palette32[pixel], p_detail[x], UNSHADED) :
-                    p_palette32[pixel] ;
-        else
-            p_destination[x] = (note && (P_shadeIndex[note] == pixel)) ?
-                    IColor(note, p_detail[x]) : p_palette32[pixel] ;
+        if (!(note & BLENDED))  {
+            p_destination[x] = IShow(note, p_detail[x], pixel, p_palette32) ;
+        } else {
+            note = (T_word16)(note & ~BLENDED) ;
+            /* Drawn over since?  Then there is nothing to blend. */
+            if (P_shadeIndex[note] != pixel)
+                p_destination[x] = p_palette32[pixel] ;
+            else
+                p_destination[x] = IBlend(
+                        IColor(note, p_detail[x]),
+                        IShow(p_under[x].note, p_under[x].detail,
+                                p_under[x].pixel, p_palette32),
+                        p_under[x].cover) ;
+        }
     }
 }

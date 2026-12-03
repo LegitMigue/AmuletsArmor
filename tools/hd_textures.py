@@ -8,7 +8,7 @@ Real-ESRGAN: https://github.com/xinntao/Real-ESRGAN/releases (the
 "realesrgan-ncnn-vulkan" package).  ffmpeg must be on the PATH.  It takes a
 good while: there are some eleven thousand pictures.
 
-File layout, little endian: "AAHD5\\0\\0\\0", u32 count, then per picture
+File layout, little endian: "AAHD6\\0\\0\\0", u32 count, then per picture
 (sorted by name) char name[32], u16 a, u16 b (the sizes in the picture's
 header), u32 offset, u32 table size, u32 color size; then one block per
 picture: the column table, the pixels in the game's colors, and three signed
@@ -28,9 +28,12 @@ a share of the photo model over the original, which keeps their grain: the
 smoothing and the drawing model outline them too much.  For the same reason
 items and the pieces of the equipment figure have a second copy for the
 interface, "ICON/..." instead of "OBJS/...": a smaller share of the photo
-model, and an outline with the stairs taken out (ffmpeg's xBR on the shape
-alone).  After their details comes one more byte per pixel, how much of it the
-object covers, for the game to blend the edge into what is behind.  Weapons are stored like objects; their sizes reach
+model.
+
+Objects, in both copies, have an outline with the stairs taken out (ffmpeg's
+xBR on the shape alone).  After their details comes one more byte per pixel,
+how much of it the object covers, for the game to blend the edge into what is
+behind.  Weapons are stored like objects; their sizes reach
 from the picture's origin to its farthest pixel.
 """
 import os
@@ -41,6 +44,7 @@ import subprocess
 import sys
 import tempfile
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PICS = os.path.join(ROOT, 'Exe', 'PICS.RES')
@@ -292,6 +296,30 @@ class Picture:
         self.width, self.height, self.upright = width, height, upright
         self.wraps = wraps      # a texture, repeating; otherwise an object
         self.model = model
+        # objects only: blended into what is behind them
+        self.blends = name.startswith(('OBJS/', 'ICON/'))
+        self.outlines = None    # by factor, when made beforehand
+
+    def outline(self, factor):
+        """How much of each enlarged pixel the object covers, 0 to 255."""
+        w, h, m = self.width, self.height, 2
+        W, H = w + 2 * m, h + 2 * m
+        shape = bytearray(W * H * 3)
+        for y in range(h):
+            for x in range(w):
+                if self.upright[y * w + x]:
+                    at = ((y + m) * W + x + m) * 3
+                    shape[at:at + 3] = b'\xff\xff\xff'
+        work = tempfile.mkdtemp(prefix='aaicon')
+        try:
+            path = os.path.join(work, 'shape.png')
+            write_png(path, W, H, bytes(shape))
+            big = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-vf', 'format=rgb32,xbr=%d' % factor,
+                                  '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], check=True, capture_output=True).stdout
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        return bytes(big[((y + m * factor) * factor * W + x + m * factor) * 3]
+                     for y in range(h * factor) for x in range(w * factor))
 
     def source(self, palette):
         """The picture to enlarge, with its surroundings."""
@@ -326,13 +354,15 @@ class Picture:
             among = tuple(sorted({p for p in upright if 0 < p < FIXED_COLORS})) or tuple(range(1, FIXED_COLORS))
             filled = fill_holes(w, h, upright)
             solid = [1 if p else 0 for p in upright]
-        table, pixels, details = bytearray(), bytearray(), bytearray()
+        table, pixels, details, covers = bytearray(), bytearray(), bytearray(), bytearray()
 
         for factor in (2, 4):
             step = 4 // factor
             n = step * step
             W, H = w * factor, h * factor
-            if not self.wraps:
+            if self.blends:
+                outline = self.outlines[factor] if self.outlines else self.outline(factor)
+            elif not self.wraps:
                 # Round off the outline: half way between solid and clear.
                 near = []
                 for i in range(H):
@@ -342,8 +372,9 @@ class Picture:
             for x in range(W):
                 column = bytearray(H)
                 detail = bytearray(H * 3)
+                cover = bytearray(H)
                 sx = x // factor
-                if not self.wraps:
+                if not self.wraps and not self.blends:
                     u = (x + 0.5) / factor - 0.5
                     low = int(u // 1)
                     left, right, fx = low, low + 1, u - low
@@ -353,7 +384,12 @@ class Picture:
                 for y in range(H):
                     sy = y // factor
                     old = upright[sy * w + sx]
-                    if not self.wraps:
+                    if self.blends:
+                        if outline[y * W + x] < 6:
+                            continue
+                        cover[y] = outline[y * W + x]
+                        old = filled[sy * w + sx] or among[0]
+                    elif not self.wraps:
                         top, bottom, fy = near[y]
                         covered = 0.0
                         for row, wy in ((top, 1 - fy), (bottom, fy)):
@@ -395,7 +431,9 @@ class Picture:
                 table += struct.pack('<HHI', first, last, len(pixels))
                 pixels += column[first:last + 1]
                 details += detail[first * 3:(last + 1) * 3]
-        return bytes(table), bytes(pixels), bytes(details)
+                if self.blends:
+                    covers += cover[first:last + 1]
+        return bytes(table), bytes(pixels), bytes(details + covers)
 
 
 class Icon(Picture):
@@ -410,7 +448,7 @@ class Icon(Picture):
         for factor in (2, 4):
             step = 4 // factor
             W, H = w * factor, h * factor
-            outline = self.outline(factor)
+            outline = self.outlines[factor] if self.outlines else self.outline(factor)
             for x in range(W):
                 column, detail, cover = bytearray(H), bytearray(H * 3), bytearray(H)
                 for y in range(H):
@@ -442,27 +480,6 @@ class Icon(Picture):
                 details += detail[first * 3:(last + 1) * 3]
                 covers += cover[first:last + 1]
         return bytes(table), bytes(pixels), bytes(details + covers)
-
-    def outline(self, factor):
-        """How much of each enlarged pixel the object covers, 0 to 255."""
-        w, h, m = self.width, self.height, 2
-        W, H = w + 2 * m, h + 2 * m
-        shape = bytearray(W * H * 3)
-        for y in range(h):
-            for x in range(w):
-                if self.upright[y * w + x]:
-                    at = ((y + m) * W + x + m) * 3
-                    shape[at:at + 3] = b'\xff\xff\xff'
-        work = tempfile.mkdtemp(prefix='aaicon')
-        try:
-            path = os.path.join(work, 'shape.png')
-            write_png(path, W, H, bytes(shape))
-            big = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-vf', 'format=rgb32,xbr=%d' % factor,
-                                  '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], check=True, capture_output=True).stdout
-        finally:
-            shutil.rmtree(work, ignore_errors=True)
-        return bytes(big[((y + m * factor) * factor * W + x + m * factor) * 3]
-                     for y in range(h * factor) for x in range(w * factor))
 
 
 def is_shown_in_interface(name):
@@ -538,6 +555,12 @@ def main():
                             '-n', model, '-s', '4', '-f', 'png', '-m', os.path.join(os.path.dirname(esrgan), 'models')],
                            check=True, capture_output=True)
 
+        print('Outlining...', flush=True)
+        blended = [p for p in pictures if getattr(p, 'blends', False)]
+        with ThreadPoolExecutor(os.cpu_count()) as pool:
+            for picture, made in zip(blended, pool.map(lambda p: {2: p.outline(2), 4: p.outline(4)}, blended)):
+                picture.outlines = made
+
         print('Converting...', flush=True)
         records = bytearray()
         with open(OUTPUT + '.new', 'wb') as f:
@@ -555,7 +578,7 @@ def main():
                     print(' ', number + 1, flush=True)
             assert at < 2 ** 31
             f.seek(0)
-            f.write(b'AAHD5\0\0\0' + struct.pack('<I', len(pictures)) + records)
+            f.write(b'AAHD6\0\0\0' + struct.pack('<I', len(pictures)) + records)
         os.replace(OUTPUT + '.new', OUTPUT)
         print('Wrote', OUTPUT, os.path.getsize(OUTPUT), 'bytes')
     finally:
