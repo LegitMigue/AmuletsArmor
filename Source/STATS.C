@@ -2337,6 +2337,59 @@ T_word32 StatsScaleProjectileDamage (T_word32 damage, E_Boolean isBolt)
 }
 
 
+/* Healing grows with magic past 100 and with level, slower than damage, so
+   that the greater healing keeps filling about a whole bar. */
+T_void StatsAddSpellHealing (T_word32 original)
+{
+    unsigned long long extra;
+
+    extra = ((unsigned long long)original * IPast(ATTRIBUTE_MAGIC, 100) *
+            (15 + (T_word32)G_activeStats->Level)) / 1500;
+    if (extra > STATS_MAX_HEALTH)
+        extra = STATS_MAX_HEALTH;
+
+    G_activeStats->Health += (T_sword32)extra;
+    if (G_activeStats->Health > StatsGetPlayerMaxHealth())
+        G_activeStats->Health = StatsGetPlayerMaxHealth();
+    BannerStatusBarUpdate();
+}
+
+
+/* The lasting effects with a figure grow in step with magic past 100.  The
+   others are had or not. */
+T_word32 StatsScaleSpellBuff (T_word16 type, T_word32 power)
+{
+    T_word32 limit = MAX_EFFECT_POWER;
+    unsigned long long scaled;
+
+    switch (type)
+    {
+        case PLAYER_EFFECT_SHIELD:
+        limit = 90;     /* the most a shield counts for */
+        break;
+
+        case PLAYER_EFFECT_STRENGTH_MOD:
+        case PLAYER_EFFECT_ACCURACY_MOD:
+        case PLAYER_EFFECT_SPEED_MOD:
+        case PLAYER_EFFECT_CONSTITUTION_MOD:
+        case PLAYER_EFFECT_MAGIC_MOD:
+        case PLAYER_EFFECT_STEALTH_MOD:
+        case PLAYER_EFFECT_HEALTH_REGEN_MOD:
+        case PLAYER_EFFECT_MANA_REGEN_MOD:
+        break;
+
+        default:
+        return power;
+    }
+
+    scaled = ((unsigned long long)power *
+            (100 + IPast(ATTRIBUTE_MAGIC, 100))) / 100;
+    if (scaled > limit)
+        scaled = (power > limit) ? power : limit;
+    return (T_word32)scaled;
+}
+
+
 T_word32 StatsGetPlayerAttackDamage (T_void)
 {
     T_word32 retvalue;

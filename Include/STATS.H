@@ -347,6 +347,11 @@ T_word32 StatsGetPlayerAttackDamage(T_void);
 /* What a spell's or a crossbow's projectile does to a creature, given what
    it did in the original. */
 T_word32 StatsScaleProjectileDamage(T_word32 damage, E_Boolean isBolt);
+/* The rest of what a healing spell gives, once the original amount is. */
+T_void StatsAddSpellHealing(T_word32 original);
+/* How strong a spell's lasting effect is, given what it was in the original. */
+/* The type is an E_playerEffectType. */
+T_word32 StatsScaleSpellBuff(T_word16 type, T_word32 power);
 
 T_void   StatsChangePlayerAttributeMod(E_statsAttributeType attribute, T_sword16 value);
 T_void   StatsClearPlayerAttributeMod(E_statsAttributeType attribute);

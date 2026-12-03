@@ -633,6 +633,11 @@ T_void SpellsCastSpell (T_buttonID buttonID)
                         /* do a color effect */
                         ColorAddGlobal ((T_sbyte8)p_spell->filtr>>1,(T_sbyte8)p_spell->filtg>>1,(T_sbyte8)p_spell->filtb>>1);
 
+                        if (p_spell->type == EFFECT_ADD_PLAYER_EFFECT)
+                            spellpower = StatsScaleSpellBuff(
+                                    p_spell->subtype,
+                                    (T_word16)spellpower);
+
                         /* create spell effect */
                         Effect (p_spell->type,
                             EFFECT_TRIGGER_CAST,
@@ -640,6 +645,10 @@ T_void SpellsCastSpell (T_buttonID buttonID)
                             (T_word16)spellduration,
                             (T_word16)spellpower,
                             p_spell);
+
+                        if ((p_spell->type == EFFECT_MOD_PLAYER_HEALTH) &&
+                                ((T_sword16)spellpower > 0))
+                            StatsAddSpellHealing((T_word16)spellpower);
 
                         /* trigger the spell sound */
                         if (p_spell->sound != 0)

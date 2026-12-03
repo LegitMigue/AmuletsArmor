@@ -96,6 +96,20 @@ Comparación estimada (equipo con lo mejor de cada Torment; puntos de daño por 
 
 La bola de fuego daña en área y de lejos, y los hechizos mayores (plasma, bola de muerte) pegan unas 2,7 veces más.
 
+#### Curaciones y mejoras
+
+- **Hechizos de curación:** `curación × (100 % + (magia − 100) × (15 + nivel) / 15 %)`.
+
+  | Situación | Curación pequeña | Curación grande |
+  |---|---|---|
+  | Magia 100 o menos | 5 | 50 |
+  | Nivel 25, magia 150 | 11 | 116 |
+  | Nivel 60, magia 600 | 130 | 1.300 |
+
+- **Mejoras con cifra** (fuerza, precisión, velocidad, sigilo, magia, regeneración de vida y maná, escudo): se
+  multiplican por `magia / 100` cuando la magia pasa de 100. El escudo no pasa de 90.
+- **Mejoras de sí o no** (volar, invisibilidad, resistencias...) y **pociones:** como en el original.
+
 ### Protecciones
 
 | Efecto | Cuenta como mucho | Motivo |
@@ -108,7 +122,7 @@ La bola de fuego daña en área y de lejos, y los hechizos mayores (plasma, bola
 | Empujón de un golpe | el de los golpes más fuertes del original | si no, los monstruos saldrían volando |
 | Regeneración | vida: máximo/4; maná: máximo | si no, se rellenaría sola casi al instante |
 
-Las curaciones y las mejoras de los hechizos no crecen con el nivel; con más nivel fallan menos.
+Las mejoras de sí o no de los hechizos no cambian con el nivel; con más nivel fallan menos.
 
 ### Cómo queda un personaje
 
