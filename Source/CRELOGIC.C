@@ -4021,8 +4021,12 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
                         (G_playerProjectile != PROJECTILE_NOT_THE_PLAYERS) &&
                         (!(type & EFFECT_DAMAGE_SPECIAL)) &&
                         (ownerID == ObjectGetServerId(PlayerGetObject())))
-                        damageAmt = StatsScaleProjectileDamage(
-                                damageAmt,
+                        damageAmt = StatsProjectileCritical(
+                                StatsScaleProjectileDamage(
+                                        damageAmt,
+                                        (G_playerProjectile ==
+                                                PROJECTILE_BOLT) ?
+                                                TRUE : FALSE),
                                 (G_playerProjectile == PROJECTILE_BOLT) ?
                                         TRUE : FALSE) ;
 
@@ -4079,6 +4083,7 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
                                     SkillsValue(SKILL_LIFE_ON_KILL)) ;
                                 StatsRestoreMana(
                                     SkillsValue(SKILL_MANA_ON_KILL)) ;
+                                SkillsKill() ;
                             }
                         }
 

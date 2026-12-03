@@ -366,6 +366,11 @@ T_word32 StatsGetPlayerAttackDamage(T_void);
    it did in the original. */
 /* What the weapon or crossbow in hand multiplies them by, and what ten more
    points of magic or accuracy add, both in percent. */
+/* What the skills add to an attribute's total. */
+T_sword16 StatsGetPlayerAttributeFromSkills(E_statsAttributeType attribute);
+/* A bolt or spell of the player's that may land a critical hit. */
+T_word32 StatsProjectileCritical(T_word32 damage, E_Boolean isBolt);
+
 T_word32 StatsProjectileFocus(E_Boolean isBolt);
 T_word32 StatsProjectileGain(E_Boolean isBolt);
 

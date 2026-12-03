@@ -69,6 +69,10 @@ static T_word32 G_serverID=0;
 
 /* local routines */
 static T_void StatsCalcClassStats (T_void);
+static T_sword32 G_healingWasted = 0;
+static T_word32 ISituation (T_word32 damage, E_skillAttack attack);
+static T_void IGainMana (unsigned long long mana);
+static T_word32 IAttributePercent (E_statsAttributeType attribute);
 
 /* Past 100, each point of magic or accuracy adds this much percent to the
    damage of spells or bolts. */
@@ -373,17 +377,34 @@ static T_sword32 IFromModifier(E_statsAttributeType attribute)
     return (mod > 0) ? mod * STATS_POINTS_PER_MODIFIER : 0;
 }
 
+/* What the skills add for each level, in hundredths. */
+static T_sword32 IFromLevels(E_skillEffect effect)
+{
+    return (T_sword32)(SkillsValue(effect) * G_activeStats->Level * 100);
+}
+
 T_sword32 StatsGetPlayerMaxHealth (T_void)
 {
-    return (T_sword32)SkillsRaised(
-            G_activeStats->MaxHealth + IFromModifier(ATTRIBUTE_CONSTITUTION),
-            SKILL_MAX_HEALTH);
+    T_word32 health, percent;
+
+    health = G_activeStats->MaxHealth +
+            IFromModifier(ATTRIBUTE_CONSTITUTION) +
+            IFromLevels(SKILL_LEVEL_HEALTH);
+    percent = 100 + SkillsValue(SKILL_MAX_HEALTH);
+    if (SkillsValue(SKILL_CON_HEALTH) != 0)
+        percent += (StatsGetPlayerAttribute(ATTRIBUTE_CONSTITUTION) *
+                SkillsValue(SKILL_CON_HEALTH)) / 100;
+    health = (T_word32)(((unsigned long long)health * percent) / 100);
+    health -= (T_word32)(((unsigned long long)health *
+            SkillsValue(SKILL_LESS_HEALTH)) / 100);
+    return (T_sword32)health;
 }
 
 T_sword32 StatsGetPlayerMaxMana (T_void)
 {
     return (T_sword32)SkillsRaised(
-            G_activeStats->MaxMana + IFromModifier(ATTRIBUTE_MAGIC),
+            G_activeStats->MaxMana + IFromModifier(ATTRIBUTE_MAGIC) +
+                    IFromLevels(SKILL_LEVEL_MANA),
             SKILL_MAX_MANA);
 }
 
@@ -743,7 +764,12 @@ T_void StatsChangePlayerHealth (T_sword16 amt)
         MessageAdd ("^009You feel healthier!");
 
         G_activeStats->Health += amt;
-		if (G_activeStats->Health>StatsGetPlayerMaxHealth()) G_activeStats->Health=StatsGetPlayerMaxHealth();
+        /* What did not fit, for the skills that turn it into mana. */
+        G_healingWasted = 0;
+        if (G_activeStats->Health > StatsGetPlayerMaxHealth()) {
+            G_healingWasted = G_activeStats->Health - StatsGetPlayerMaxHealth();
+            G_activeStats->Health = StatsGetPlayerMaxHealth();
+        }
     }
     else if (amt < 0)
     {
@@ -1235,6 +1261,20 @@ T_void StatsTakeDamage (T_word16 type, T_word16 amt)
 
     //    printf ("final amt=%d\n",amt);
     //    fflush (stdout);
+        /* Part of the blow may be paid with mana, and pain may give some. */
+        {
+            T_sword32 paid = (T_sword32)(((T_word32)amt *
+                    SkillsValue(SKILL_MANA_SHIELD)) / 100);
+
+            if (paid > G_activeStats->Mana)
+                paid = G_activeStats->Mana;
+            if (paid > 0) {
+                G_activeStats->Mana -= paid;
+                amt = (T_word16)(amt - paid);
+            }
+            IGainMana(((T_word32)amt * SkillsValue(SKILL_PAIN_MANA)) / 100);
+        }
+
         /* take damage specified by amt */
         StatsChangePlayerHealth (-amt);
 
@@ -1398,6 +1438,9 @@ T_void StatsChangePlayerExperience (T_sword32 amt)
 
             /* update attack speed */
             StatsCalcPlayerAttackSpeed();
+
+            if (SkillsValue(SKILL_MAGIC_ARMOR))
+                StatsCalcAverageArmorValue();
 
             /* update movement speed */
             StatsCalcPlayerMovementSpeed();
@@ -1615,11 +1658,13 @@ T_void StatsGetFigures(T_statsFigures *p_figures)
     float health, mana;
     T_word32 blow;
 
-    blow = SkillsRaised(G_activeStats->AttackDamage, SKILL_MELEE_DAMAGE);
+    blow = ISituation(
+            SkillsRaised(G_activeStats->AttackDamage, SKILL_MELEE_DAMAGE),
+            SKILL_ATTACK_BLOW);
     p_figures->blowLeast = (blow > STATS_MAX_BLOW) ? STATS_MAX_BLOW : blow;
     blow = G_activeStats->AttackDamage ?
-            SkillsRaised(2 * G_activeStats->AttackDamage - 1,
-                    SKILL_MELEE_DAMAGE) : 0;
+            ISituation(SkillsRaised(2 * G_activeStats->AttackDamage - 1,
+                    SKILL_MELEE_DAMAGE), SKILL_ATTACK_BLOW) : 0;
     p_figures->blowMost = (blow > STATS_MAX_BLOW) ? STATS_MAX_BLOW : blow;
 
     p_figures->criticalChance = ICriticalIn200() / 2;
@@ -2276,7 +2321,9 @@ T_void StatsCalcAverageArmorValue (T_void)
 
     if (Alev < 100)
     {
-        Alev += (T_word16)SkillsValue(SKILL_ARMOR);
+        Alev += (T_word16)(SkillsValue(SKILL_ARMOR) +
+                (StatsGetPlayerAttribute(ATTRIBUTE_MAGIC) *
+                        SkillsValue(SKILL_MAGIC_ARMOR)) / 100);
         if (Alev > 100)
             Alev = 100;
     }
@@ -2473,9 +2520,54 @@ T_word32 StatsScaleProjectileDamage (T_word32 damage, E_Boolean isBolt)
     scaled = (scaled * StatsProjectileFocus(isBolt)) / 100;
     scaled += (scaled *
             SkillsValue(isBolt ? SKILL_BOLT_DAMAGE : SKILL_SPELL_DAMAGE)) / 100;
+    scaled += (scaled * SkillsSituationDamage(
+            isBolt ? SKILL_ATTACK_BOLT : SKILL_ATTACK_SPELL)) / 100;
     if (scaled > STATS_MAX_BLOW)
         scaled = STATS_MAX_BLOW;
     return (T_word32)scaled;
+}
+
+
+static T_word32 ISituation (T_word32 damage, E_skillAttack attack)
+{
+    unsigned long long more;
+
+    more = damage + ((unsigned long long)damage *
+            SkillsSituationDamage(attack)) / 100;
+    return (more > 0x7FFFFFFFUL) ? 0x7FFFFFFFUL : (T_word32)more;
+}
+
+
+T_word32 StatsProjectileCritical (T_word32 damage, E_Boolean isBolt)
+{
+    unsigned long long hard = damage;
+
+    if (isBolt) {
+        T_word32 chance = (ICriticalIn200() *
+                SkillsValue(SKILL_BOLT_CRITICAL)) / 100;
+
+        if ((chance != 0) && ((T_word32)(rand() % 200) < chance))
+            hard = (hard * ICriticalPercent()) / 100;
+    } else {
+        T_word32 chance = SkillsValue(SKILL_SPELL_CRITICAL);
+
+        if ((chance != 0) && ((T_word32)(rand() % 100) < chance))
+            hard *= 2;
+    }
+    return (hard > STATS_MAX_BLOW) ? STATS_MAX_BLOW : (T_word32)hard;
+}
+
+
+/* Mana that comes without a word, up to the most. */
+static T_void IGainMana (unsigned long long mana)
+{
+    unsigned long long now = (unsigned long long)G_activeStats->Mana + mana;
+    T_sword32 most = StatsGetPlayerMaxMana();
+
+    if (mana == 0)
+        return;
+    G_activeStats->Mana = (now > (unsigned long long)most) ?
+            most : (T_sword32)now;
 }
 
 
@@ -2483,7 +2575,7 @@ T_word32 StatsScaleProjectileDamage (T_word32 damage, E_Boolean isBolt)
    that the greater healing keeps filling about a whole bar. */
 T_void StatsAddSpellHealing (T_word32 original)
 {
-    unsigned long long extra;
+    unsigned long long extra, surplus;
 
     extra = ((unsigned long long)original * IPast(ATTRIBUTE_MAGIC, 100) *
             (15 + (T_word32)G_activeStats->Level)) / 1500;
@@ -2492,9 +2584,15 @@ T_void StatsAddSpellHealing (T_word32 original)
     if (extra > STATS_MAX_HEALTH)
         extra = STATS_MAX_HEALTH;
 
+    /* What did not fit of the spell itself, and of what the magic adds. */
+    surplus = G_healingWasted;
+    G_healingWasted = 0;
     G_activeStats->Health += (T_sword32)extra;
-    if (G_activeStats->Health > StatsGetPlayerMaxHealth())
+    if (G_activeStats->Health > StatsGetPlayerMaxHealth()) {
+        surplus += G_activeStats->Health - StatsGetPlayerMaxHealth();
         G_activeStats->Health = StatsGetPlayerMaxHealth();
+    }
+    IGainMana((surplus * SkillsValue(SKILL_OVERHEAL)) / 100);
     BannerStatusBarUpdate();
 }
 
@@ -2600,6 +2698,9 @@ static T_word32 ICriticalPercent(T_void)
 
     if (percent > 300)
         percent = 300;
+    if (SkillsValue(SKILL_STEALTH_CRITICAL) != 0)
+        percent += (StatsGetPlayerAttribute(ATTRIBUTE_STEALTH) *
+                SkillsValue(SKILL_STEALTH_CRITICAL)) / 100;
     return 200 + percent + SkillsValue(SKILL_CRITICAL_DAMAGE);
 }
 
@@ -2613,6 +2714,7 @@ T_word32 StatsGetPlayerAttackDamage (T_void)
     retvalue=G_activeStats->AttackDamage +
             IRandomBelow(G_activeStats->AttackDamage);
     retvalue = SkillsRaised(retvalue, SKILL_MELEE_DAMAGE);
+    retvalue = ISituation(retvalue, SKILL_ATTACK_BLOW);
 
     /* check for critical hit */
     if ((T_word32)(rand()%200) < ICriticalIn200())
@@ -2688,6 +2790,10 @@ T_void StatsChangePlayerAttributeMod (E_statsAttributeType attribute, T_sword16 
 
     G_activeStats->AttributeMods[attribute]+=value;
 
+    /* The armor that the skills draw from magic. */
+    if ((attribute == ATTRIBUTE_MAGIC) && SkillsValue(SKILL_MAGIC_ARMOR))
+        StatsCalcAverageArmorValue();
+
     /* display a message */
     /* and recalc any effects */
     switch (attribute)
@@ -2749,6 +2855,33 @@ T_void StatsClearPlayerAttributeMod (E_statsAttributeType attribute)
 }
 
 
+/* The % the skills make an attribute count for more. */
+static T_word32 IAttributePercent(E_statsAttributeType attribute)
+{
+    switch (attribute) {
+        case ATTRIBUTE_STRENGTH:    return SkillsValue(SKILL_STRENGTH);
+        case ATTRIBUTE_ACCURACY:    return SkillsValue(SKILL_ACCURACY);
+        case ATTRIBUTE_SPEED:       return SkillsValue(SKILL_SPEED);
+        case ATTRIBUTE_MAGIC:       return SkillsValue(SKILL_MAGIC);
+        default:                    return 0;
+    }
+}
+
+
+/* What the skills add to an attribute as it stands. */
+T_sword16 StatsGetPlayerAttributeFromSkills (E_statsAttributeType attribute)
+{
+    T_sword16 plain = G_activeStats->Attributes[attribute] +
+            G_activeStats->AttributeMods[attribute];
+
+    if (plain < 10)
+        plain = 10;
+    if (plain > STATS_MAX_ATTRIBUTE_MODDED)
+        plain = STATS_MAX_ATTRIBUTE_MODDED;
+    return (T_sword16)(StatsGetPlayerAttribute(attribute) - plain);
+}
+
+
 /* routine returns the total value (with attribute mod) for attribute specified */
 T_word16  StatsGetPlayerAttribute (E_statsAttributeType attribute)
 {
@@ -2758,6 +2891,9 @@ T_word16  StatsGetPlayerAttribute (E_statsAttributeType attribute)
     DebugCheck (attribute < ATTRIBUTE_UNKNOWN);
 
     temp=G_activeStats->Attributes[attribute]+G_activeStats->AttributeMods[attribute];
+    if (temp > 0)
+        temp += (T_sword16)(((T_sword32)temp *
+                (T_sword32)IAttributePercent(attribute)) / 100);
 
     /* clip calculation */
     if (temp < 10) temp = 10;

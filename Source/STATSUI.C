@@ -72,6 +72,7 @@ typedef enum {
     PAGE_MAGIC,
     PAGE_BODY,
     PAGE_CAMPAIGN,
+    PAGE_SPECIAL,           /* what the special skills give */
     PAGE_EFFECTS,
     PAGE_COUNT
 } E_page ;
@@ -153,12 +154,17 @@ static T_void IAttributes(T_void)
     for (i=0; i<NUM_CARDS; i++) {
         int total = StatsGetPlayerAttribute(G_attributes[i].attribute) ;
         int mod = StatsGetPlayerAttributeMod(G_attributes[i].attribute) ;
+        int skills = StatsGetPlayerAttributeFromSkills(
+                G_attributes[i].attribute) ;
 
         ILine(G_attributes[i].name,
                 (mod > 0) ? INK_GOOD : ((mod < 0) ? INK_BAD : INK),
                 "%d", total) ;
-        snprintf(detail, sizeof(detail), "  own %d", total - mod) ;
-        ILine(detail, INK_LABEL, "worn %+d", mod) ;
+        snprintf(detail, sizeof(detail), "  own %d", total - mod - skills) ;
+        if (skills)
+            ILine(detail, INK_LABEL, "%+d sk %+d", mod, skills) ;
+        else
+            ILine(detail, INK_LABEL, "worn %+d", mod) ;
     }
     ILine("Level", INK, "%d", (int)StatsGetPlayerLevel()) ;
     ILine("Click one to learn more", INK_TITLE, "%s", "") ;
@@ -545,6 +551,65 @@ static T_void ICampaign(T_void)
             (unsigned long)(SkillsHaveTree() ? SkillsPointsFree() : 0)) ;
 }
 
+/* Only the specialities the character has. */
+static T_void ISpecial(T_void)
+{
+    static const struct {
+        E_skillEffect effect ;
+        const char *name ;
+        const char *format ;
+    } list[] = {
+        { SKILL_STRENGTH,           "Strength",         "+%lu%%" },
+        { SKILL_ACCURACY,           "Accuracy",         "+%lu%%" },
+        { SKILL_SPEED,              "Speed",            "+%lu%%" },
+        { SKILL_MAGIC,              "Magic",            "+%lu%%" },
+        { SKILL_LEVEL_HEALTH,       "Health a level",   "+%lu" },
+        { SKILL_LEVEL_MANA,         "Mana a level",     "+%lu" },
+        { SKILL_CON_HEALTH,         "Health/100 con",   "+%lu%%" },
+        { SKILL_ARMOR_DAMAGE,       "Armour to melee",  "%lu/10%%" },
+        { SKILL_MAGIC_DAMAGE,       "Melee/100 mag",    "+%lu%%" },
+        { SKILL_MAGIC_ARMOR,        "Armour/100 mag",   "+%lu" },
+        { SKILL_STEALTH_CRITICAL,   "Crit/100 stealth", "+%lu%%" },
+        { SKILL_RAGE,               "Rage, at most",    "+%lu%%" },
+        { SKILL_HALE_DAMAGE,        "When hale",        "+%lu%%" },
+        { SKILL_MANA_DAMAGE,        "Full mana",        "+%lu%%" },
+        { SKILL_TORMENT_DAMAGE,     "Per Torment",      "+%lu%%" },
+        { SKILL_RUSH_DAMAGE,        "After a kill",     "+%lu%%" },
+        { SKILL_BOLT_CRITICAL,      "Bolt criticals",   "%lu%%" },
+        { SKILL_SPELL_CRITICAL,     "Spell criticals",  "%lu%%" },
+        { SKILL_FRAGILE,            "Damage taken",     "+%lu%%" },
+        { SKILL_LESS_HEALTH,        "Most health",      "-%lu%%" },
+        { SKILL_MANA_SHIELD,        "Paid with mana",   "%lu%%" },
+        { SKILL_PAIN_MANA,          "Pain to mana",     "%lu%%" },
+        { SKILL_OVERHEAL,           "Overheal to mana", "%lu%%" },
+        { SKILL_POTIONS,            "Potions",          "+%lu%%" },
+        { SKILL_SAVE_BOLT,          "Bolts spared",     "%lu%%" },
+        { SKILL_GOLD,               "Mission gold",     "+%lu%%" },
+    } ;
+    T_word16 i, more = 0 ;
+
+    for (i=0; i<sizeof(list)/sizeof(list[0]); i++) {
+        T_word32 value = SkillsValue(list[i].effect) ;
+
+        if (value == 0)
+            continue ;
+        if (G_numLines >= MAX_LINES - 1) {
+            more++ ;
+            continue ;
+        }
+        ILine(list[i].name,
+                ((list[i].effect == SKILL_FRAGILE) ||
+                        (list[i].effect == SKILL_LESS_HEALTH)) ?
+                                INK_BAD : INK_GOOD,
+                list[i].format, (unsigned long)value) ;
+    }
+    if (more)
+        ILine("and more", INK_LABEL, "%d", (int)more) ;
+    if (G_numLines == 0) {
+        ILine("No special skills.", INK_LABEL, "%s", "") ;
+    }
+}
+
 static T_void IEffects(T_void)
 {
     static const struct {
@@ -639,6 +704,7 @@ static const char *IBuild(T_void)
         case PAGE_MAGIC:        IMagic(&figures) ;      return "Magic" ;
         case PAGE_BODY:         IBody() ;               return "Body" ;
         case PAGE_CAMPAIGN:     ICampaign() ;           return "Campaign" ;
+        case PAGE_SPECIAL:      ISpecial() ;            return "Specials" ;
         case PAGE_EFFECTS:      IEffects() ;            return "Effects" ;
         default:                                        return "" ;
     }

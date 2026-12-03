@@ -30,6 +30,7 @@
 #include "PEOPHERE.H"
 #include "PROMPT.H"
 #include "SOUND.H"
+#include "SKILLS.H"
 #include "STATS.H"
 #include "TICKER.H"
 #include "TOWNUI.H"
@@ -939,13 +940,15 @@ E_Boolean TownUIFinishedQuest(T_word16 multiplayerStatus, T_byte8 numPlayers, T_
                 StatsAddCoin(COIN_TYPE_GOLD, rewardGold);
                 {
                     /* Harder difficulties pay more, while it fits. */
-                    T_word16 bonus = DifficultyGoldBonus(rewardGold);
+                    T_word16 bonus = (T_word16)(DifficultyGoldBonus(rewardGold) +
+                            ((T_word32)rewardGold *
+                                    SkillsValue(SKILL_GOLD)) / 100);
 
                     if ((bonus != 0) &&
                         ((T_sword32)StatsGetPlayerCoins(COIN_TYPE_GOLD) +
                          bonus <= STATS_MAX_COINS)) {
                         StatsAddCoin(COIN_TYPE_GOLD, bonus);
-                        MessageAdd("^009That includes your difficulty bonus.");
+                        MessageAdd("^009That includes your gold bonus.");
                     }
                 }
                 GraphicUpdateAllGraphicsForced();

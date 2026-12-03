@@ -86,6 +86,22 @@ static const T_skill G_warriorSkills[] = {
     { "Legend", "+10% damage, health and experience", CAMPAIGN, 4, 1, 1,
         { { SKILL_MELEE_DAMAGE, 10 }, { SKILL_MAX_HEALTH, 10 },
           { SKILL_EXPERIENCE, 10 } } },
+
+    /* Specialities */
+    { "Titan", "+3% strength", FURY, 3, 1, 5,
+        { { SKILL_STRENGTH, 3 } } },
+    { "Berserker", "Up to +15% melee as health drops", FURY, 4, 0, 3,
+        { { SKILL_RAGE, 15 } } },
+    { "Reckless", "+40% melee, but +15% damage taken", FURY, 4, 2, 1,
+        { { SKILL_MELEE_DAMAGE, 40 }, { SKILL_FRAGILE, 15 } } },
+    { "Giant Blood", "+1 maximum health per level", GUARD, 3, 1, 5,
+        { { SKILL_LEVEL_HEALTH, 1 } } },
+    { "Iron Fist", "+0.3% melee per armor point", GUARD, 4, 0, 3,
+        { { SKILL_ARMOR_DAMAGE, 3 } } },
+    { "Plunderer", "+10% gold from missions", CAMPAIGN, 3, 1, 5,
+        { { SKILL_GOLD, 10 } } },
+    { "Hellwalker", "+1% damage per Torment level", CAMPAIGN, 4, 0, 3,
+        { { SKILL_TORMENT_DAMAGE, 1 } } },
 } ;
 
 static const char *G_explorerBranches[SKILL_BRANCHES] = {
@@ -164,6 +180,22 @@ static const T_skill G_explorerSkills[] = {
         { { SKILL_MOVEMENT, 3 } } },
     { "Trailblazer", "+10% speed, experience and finds", 2, 4, 1, 1,
         { { SKILL_MOVEMENT, 10 }, { SKILL_EXPERIENCE, 10 }, { SKILL_LOOT, 10 } } },
+
+    /* Specialities */
+    { "Eagle Eye", "+3% accuracy", 0, 3, 1, 5,
+        { { SKILL_ACCURACY, 3 } } },
+    { "Deadly Bolts", "Bolts crit at 33% of your chance", 0, 4, 0, 3,
+        { { SKILL_BOLT_CRITICAL, 33 } } },
+    { "Thrifty Quiver", "20% not to spend a bolt", 0, 4, 2, 3,
+        { { SKILL_SAVE_BOLT, 20 } } },
+    { "Predator", "+5% crit damage per 100 stealth", 1, 3, 1, 5,
+        { { SKILL_STEALTH_CRITICAL, 5 } } },
+    { "Glass Shadow", "+15% dodge, but -20% health", 1, 4, 0, 1,
+        { { SKILL_DODGE, 15 }, { SKILL_LESS_HEALTH, 20 } } },
+    { "Fleet Foot", "+3% speed", 2, 3, 1, 5,
+        { { SKILL_SPEED, 3 } } },
+    { "Bloodrush", "+10% damage 10 s after a kill", 2, 4, 0, 3,
+        { { SKILL_RUSH_DAMAGE, 10 } } },
 } ;
 
 static const char *G_mageBranches[SKILL_BRANCHES] = {
@@ -242,6 +274,22 @@ static const T_skill G_mageSkills[] = {
         { { SKILL_DODGE, 2 } } },
     { "Sage", "+10% spell damage, mana, experience", 2, 4, 1, 1,
         { { SKILL_SPELL_DAMAGE, 10 }, { SKILL_MAX_MANA, 10 }, { SKILL_EXPERIENCE, 10 } } },
+
+    /* Specialities */
+    { "Brilliance", "+3% magic", 0, 3, 1, 5,
+        { { SKILL_MAGIC, 3 } } },
+    { "Spellstrike", "8% for spells to hit twice as hard", 0, 4, 0, 3,
+        { { SKILL_SPELL_CRITICAL, 8 } } },
+    { "Overcharge", "Up to +15% spell damage on full mana", 0, 4, 2, 3,
+        { { SKILL_MANA_DAMAGE, 15 } } },
+    { "Mana Barrier", "5% of damage is paid with mana", 1, 3, 1, 5,
+        { { SKILL_MANA_SHIELD, 5 } } },
+    { "Ancient Mind", "+2 maximum mana per level", 1, 4, 0, 3,
+        { { SKILL_LEVEL_MANA, 2 } } },
+    { "Alchemist", "+20% from health and mana potions", 2, 3, 1, 5,
+        { { SKILL_POTIONS, 20 } } },
+    { "Glass Cannon", "+35% spell damage, but -20% health", 2, 4, 0, 1,
+        { { SKILL_SPELL_DAMAGE, 35 }, { SKILL_LESS_HEALTH, 20 } } },
 } ;
 
 static const char *G_sacredBranches[SKILL_BRANCHES] = {
@@ -320,6 +368,22 @@ static const T_skill G_sacredSkills[] = {
         { { SKILL_PRICES, 3 } } },
     { "Champion", "+20% melee, kills heal 3% health", 2, 4, 1, 1,
         { { SKILL_MELEE_DAMAGE, 20 }, { SKILL_LIFE_ON_KILL, 30 } } },
+
+    /* Specialities */
+    { "Overflow", "10% of surplus healing becomes mana", 0, 3, 1, 5,
+        { { SKILL_OVERHEAL, 10 } } },
+    { "Sacred Body", "+2% health per 100 constitution", 0, 4, 0, 3,
+        { { SKILL_CON_HEALTH, 2 } } },
+    { "Offering", "10% of damage taken returns as mana", 0, 4, 2, 3,
+        { { SKILL_PAIN_MANA, 10 } } },
+    { "Divine Aegis", "+1 armor per 100 magic", 1, 3, 1, 5,
+        { { SKILL_MAGIC_ARMOR, 1 } } },
+    { "Blessed Blood", "+1 health and mana per level", 1, 4, 0, 3,
+        { { SKILL_LEVEL_HEALTH, 1 }, { SKILL_LEVEL_MANA, 1 } } },
+    { "Holy Might", "+2% melee per 100 magic", 2, 3, 1, 5,
+        { { SKILL_MAGIC_DAMAGE, 2 } } },
+    { "Zealot", "+12% damage above 90% health", 2, 4, 0, 3,
+        { { SKILL_HALE_DAMAGE, 12 } } },
 } ;
 
 /****************************************************************************/

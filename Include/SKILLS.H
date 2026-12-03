@@ -57,6 +57,37 @@ typedef enum {
     SKILL_MANA_ON_KILL,         /* thousandths of the most mana */
     SKILL_HIDE,                 /* points of % of going unnoticed */
     SKILL_LOCKPICK,             /* points of % with locks and pockets */
+    /* The attributes counting for more, items and spells included */
+    SKILL_STRENGTH,             /* % */
+    SKILL_ACCURACY,             /* % */
+    SKILL_SPEED,                /* % */
+    SKILL_MAGIC,                /* % */
+    /* One figure feeding another */
+    SKILL_LEVEL_HEALTH,         /* points of health for each level */
+    SKILL_LEVEL_MANA,           /* points of mana for each level */
+    SKILL_CON_HEALTH,           /* % of health for each 100 constitution */
+    SKILL_ARMOR_DAMAGE,         /* tenths of % of blows for each armor point */
+    SKILL_MAGIC_DAMAGE,         /* % of blows for each 100 magic */
+    SKILL_MAGIC_ARMOR,          /* armor for each 100 magic */
+    SKILL_STEALTH_CRITICAL,     /* % critical damage for each 100 stealth */
+    /* Damage that depends on how things stand */
+    SKILL_RAGE,                 /* % of blows, in step with health missing */
+    SKILL_HALE_DAMAGE,          /* %, above 90 % of health */
+    SKILL_MANA_DAMAGE,          /* % of spells, in step with mana held */
+    SKILL_TORMENT_DAMAGE,       /* %, for each Torment level */
+    SKILL_RUSH_DAMAGE,          /* %, for a while after a kill */
+    SKILL_BOLT_CRITICAL,        /* % of the blows' chance, for bolts */
+    SKILL_SPELL_CRITICAL,       /* % that a spell hits twice as hard */
+    /* The price of a keystone */
+    SKILL_FRAGILE,              /* % more damage taken */
+    SKILL_LESS_HEALTH,          /* % less most health */
+    /* Odds and ends */
+    SKILL_MANA_SHIELD,          /* % of damage paid with mana */
+    SKILL_PAIN_MANA,            /* % of damage taken coming back as mana */
+    SKILL_OVERHEAL,             /* % of healing past the most, as mana */
+    SKILL_POTIONS,              /* % more from potions of health and mana */
+    SKILL_SAVE_BOLT,            /* % that a bolt is not spent */
+    SKILL_GOLD,                 /* % more gold from missions */
     SKILL_EFFECT_UNKNOWN
 } E_skillEffect ;
 
@@ -109,6 +140,15 @@ T_word32 SkillsValue(E_skillEffect effect) ;
 T_word32 SkillsRaised(T_word32 figure, E_skillEffect effect) ;
 
 T_word32 SkillsDamageTaken(T_word32 damage, E_Boolean elemental) ;
+/* The % more that damage does as things stand now. */
+typedef enum {
+    SKILL_ATTACK_BLOW,
+    SKILL_ATTACK_BOLT,
+    SKILL_ATTACK_SPELL
+} E_skillAttack ;
+T_word32 SkillsSituationDamage(E_skillAttack attack) ;
+/* The player has killed a monster. */
+T_void SkillsKill(T_void) ;
 T_word32 SkillsManaCost(T_word32 cost) ;
 T_word32 SkillsDuration(T_word32 duration, T_word32 most) ;
 T_word32 SkillsPrice(T_word32 price) ;

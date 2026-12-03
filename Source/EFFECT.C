@@ -29,6 +29,7 @@
 #include "SOUND.H"
 #include "SOUNDS.H"
 #include "SPELLS.H"
+#include "SKILLS.H"
 #include "STATS.H"
 #include "TICKER.H"
 #include "VIEW.H"
@@ -64,6 +65,18 @@ static E_Boolean G_effectSoundOn=TRUE;
  *  Initializes variables for player effects
  *
  *<!-----------------------------------------------------------------------*/
+/* What a potion or the like restores; spells have their own skills. */
+static T_sword16 IFromPotion(T_sword16 amount, T_word16 trigger)
+{
+    T_word32 more;
+
+    if ((amount <= 0) || (trigger == EFFECT_TRIGGER_CAST))
+        return amount;
+    more = SkillsRaised((T_word32)amount, SKILL_POTIONS);
+    return (T_sword16)((more > 0x7FFF) ? 0x7FFF : more);
+}
+
+
 T_void EffectInit (T_void)
 {
     T_word16 i;
@@ -240,11 +253,11 @@ E_Boolean Effect(E_effectType effecttype,
         break;
 
         case EFFECT_MOD_PLAYER_HEALTH:
-        StatsChangePlayerHealth ((T_sword16)power);
+        StatsChangePlayerHealth (IFromPotion((T_sword16)power, triggertype));
         break;
 
         case EFFECT_MOD_PLAYER_MANA:
-        StatsChangePlayerMana ((T_sword16)power);
+        StatsChangePlayerMana (IFromPotion((T_sword16)power, triggertype));
         break;
 
         case EFFECT_MOD_PLAYER_EXPERIENCE:
@@ -371,11 +384,15 @@ E_Boolean Effect(E_effectType effecttype,
         break;
 
         case EFFECT_MOD_PLAYER_HEALTH_RANDOM:
-        StatsChangePlayerHealth ((T_sword16)power + (T_sword16) rand()%power);
+        StatsChangePlayerHealth (IFromPotion(
+                (T_sword16)((T_sword16)power + (T_sword16) rand()%power),
+                triggertype));
         break;
 
         case EFFECT_MOD_PLAYER_MANA_RANDOM:
-        StatsChangePlayerMana ((T_sword16)power + (T_sword16) rand()%power);
+        StatsChangePlayerMana (IFromPotion(
+                (T_sword16)((T_sword16)power + (T_sword16) rand()%power),
+                triggertype));
         break;
 
         case EFFECT_MOD_PLAYER_POISON_LEVEL:
@@ -559,8 +576,9 @@ E_Boolean Effect(E_effectType effecttype,
             if (StatsGetPlayerBolts(bolttype)>0)
             {
                 /* we have a bolt */
-                /* remove one of this type */
-                if (StatsAddBolt (bolttype,-1))
+                /* remove one of this type, unless the skills spare it */
+                if (((T_word32)(rand() % 100) < SkillsValue(SKILL_SAVE_BOLT)) ||
+                        StatsAddBolt (bolttype,-1))
                 {
                     Effect (EFFECT_CREATE_PROJECTILE,
                             EFFECT_TRIGGER_USE,

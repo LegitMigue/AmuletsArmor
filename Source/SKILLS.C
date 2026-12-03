@@ -11,8 +11,10 @@
  *<!-----------------------------------------------------------------------*/
 #include <stdio.h>
 #include <string.h>
+#include "DIFFIC.H"
 #include "SKILLS.H"
 #include "STATS.H"
+#include "SYNCTIME.H"
 
 /* A skill's place in its table is how it is saved: add only at the end. */
 #include "SKILLDATA.H"
@@ -25,6 +27,7 @@
 #define MOST_REDUCTION      75      /* % of a blow */
 
 #define MOST_MANA_SAVED     50      /* % of a spell's cost */
+#define RUSH_TICKS          700     /* ten seconds */
 
 typedef struct {
     const char *name ;
@@ -53,6 +56,8 @@ static const T_tree G_trees[SKILL_TREES] = {
 static T_word16 G_ranks[SKILL_TREES][SKILLS_MAX] ;
 static T_sword16 G_shown = NO_TREE ;    /* none chosen: the class's own */
 static E_Boolean G_survived = FALSE ;
+static E_Boolean G_rushing = FALSE ;
+static T_word32 G_rushStart = 0 ;
 static T_word32 G_rations = 0 ;
 
 /* The tree of the active character's family, or none. */
@@ -251,6 +256,8 @@ static T_word32 IMost(E_skillEffect effect)
         case SKILL_RATIONS:         return 75 ;
         case SKILL_EXPERIENCE:      return 60 ;
         case SKILL_LIFE_ON_HIT:     return 40 ;
+        case SKILL_MANA_SHIELD:     return 50 ;
+        case SKILL_SAVE_BOLT:       return 75 ;
         default:                    return 0 ;
     }
 }
@@ -298,7 +305,49 @@ T_word32 SkillsDamageTaken(T_word32 damage, E_Boolean elemental)
         less += SkillsValue(SKILL_WOUNDED_REDUCTION) ;
     if (less > MOST_REDUCTION)
         less = MOST_REDUCTION ;
-    return damage - (damage * less) / 100 ;
+    damage -= (damage * less) / 100 ;
+    return damage + (damage * SkillsValue(SKILL_FRAGILE)) / 100 ;
+}
+
+T_void SkillsKill(T_void)
+{
+    G_rushing = TRUE ;
+    G_rushStart = SyncTimeGet() ;
+}
+
+T_word32 SkillsSituationDamage(E_skillAttack attack)
+{
+    T_sword32 health = StatsGetPlayerHealth() ;
+    T_sword32 most = StatsGetPlayerMaxHealth() ;
+    T_word32 more = 0 ;
+    T_word16 difficulty = (T_word16)DifficultyGet() ;
+
+    if (health < 0)
+        health = 0 ;
+    if (difficulty >= DIFFICULTY_TORMENT_1)
+        more += SkillsValue(SKILL_TORMENT_DAMAGE) *
+                (difficulty - DIFFICULTY_TORMENT_1 + 1) ;
+    if (G_rushing && (SyncTimeGet() - G_rushStart < RUSH_TICKS))
+        more += SkillsValue(SKILL_RUSH_DAMAGE) ;
+    if ((most > 0) && (health >= (most * 9) / 10))
+        more += SkillsValue(SKILL_HALE_DAMAGE) ;
+    if (attack == SKILL_ATTACK_BLOW) {
+        if ((most > 0) && (health < most))
+            more += (T_word32)(((unsigned long long)(most - health) *
+                    SkillsValue(SKILL_RAGE)) / most) ;
+        more += ((T_word32)StatsGetPlayerArmorValue() *
+                SkillsValue(SKILL_ARMOR_DAMAGE)) / 10 ;
+        more += ((T_word32)StatsGetPlayerAttribute(ATTRIBUTE_MAGIC) *
+                SkillsValue(SKILL_MAGIC_DAMAGE)) / 100 ;
+    } else if (attack == SKILL_ATTACK_SPELL) {
+        T_sword32 mana = StatsGetPlayerMana() ;
+        T_sword32 full = StatsGetPlayerMaxMana() ;
+
+        if ((full > 0) && (mana > 0))
+            more += (T_word32)(((unsigned long long)mana *
+                    SkillsValue(SKILL_MANA_DAMAGE)) / full) ;
+    }
+    return more ;
 }
 
 T_word32 SkillsManaCost(T_word32 cost)
@@ -339,6 +388,7 @@ E_Boolean SkillsSpareRations(T_void)
 T_void SkillsNewMission(T_void)
 {
     G_survived = FALSE ;
+    G_rushing = FALSE ;
 }
 
 E_Boolean SkillsSurviveDeath(T_void)
@@ -354,6 +404,7 @@ T_void SkillsReset(T_void)
     memset(G_ranks, 0, sizeof(G_ranks)) ;
     G_shown = NO_TREE ;
     G_survived = FALSE ;
+    G_rushing = FALSE ;
     G_rations = 0 ;
 }
 

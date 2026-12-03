@@ -10,6 +10,18 @@ Habilidades pasivas que se compran con puntos: **1 punto por nivel** (un persona
 - Se guardan en `CHDATAnn.K`, junto al personaje; el archivo del personaje no cambia de formato. Los archivos de la versión
   anterior se siguen leyendo.
 
+## Habilidades especiales (★)
+
+Cada árbol tiene 7 más, marcadas con ★: cambian cómo funciona el personaje en lugar de sumar un porcentaje fijo.
+
+- Las de la **fila 4** las puede comprar cualquier familia; las de la **fila 5**, solo la suya.
+- Las que quitan algo (*Reckless*, *Glass Shadow*, *Glass Cannon*) son de un solo rango.
+- «Cuenta un 3 % más» sube el total de la característica, hasta el máximo de 1.200.
+- Las de vida y maná por nivel valen también para los niveles ya subidos.
+- La página **Specials** de la hoja de estadísticas (STS) muestra las que tengas; en **Attributes**, `sk` es lo que
+  dan las habilidades.
+- Límites: pago con maná 50 %, virotes ahorrados 75 %.
+
 ## Árboles de otras familias
 
 Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del título de la pantalla pasan de uno a otro.
@@ -59,7 +71,10 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | 3 | Might | sin límite | +1 % daño cuerpo a cuerpo |
 | 4 | Rampage | 5 | cada muerte recupera un 2 % de la vida |
 | 4 | Frenzy | 3 | +4 % velocidad de ataque |
+| 4 | Titan ★ | 5 | tu **fuerza** cuenta un 3 % más (objetos y hechizos incluidos) |
 | 5 | Butcher | 1 | +25 % daño y los críticos recuperan un 2 % de la vida |
+| 5 | Berserker ★ | 3 | hasta +15 % de daño cuerpo a cuerpo cuanta menos vida te quede |
+| 5 | Reckless ★ | 1 | +40 % daño cuerpo a cuerpo, **pero** recibes un 15 % más de daño |
 
 ### Guard (defensa)
 
@@ -75,7 +90,9 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | 3 | Fortitude | sin límite | +1 % vida máxima |
 | 4 | Last Stand | 5 | −5 % daño recibido por debajo del 30 % de vida |
 | 4 | Bulwark | 3 | −3 % daño recibido |
+| 4 | Giant Blood ★ | 5 | **+1 de vida máxima por cada nivel** que tengas |
 | 5 | Unbreakable | 1 | una vez por misión sobrevives a un golpe mortal, con el 30 % de vida |
+| 5 | Iron Fist ★ | 3 | cada punto de **armadura** da un +0,3 % de daño cuerpo a cuerpo |
 
 ### Campaign (aventura)
 
@@ -91,7 +108,9 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | 3 | Endurance | sin límite | +2 % regeneración de vida y maná |
 | 4 | Battle Lore | 5 | +8 % maná máximo y regeneración de maná |
 | 4 | Weapon Lore | 5 | +4 % daño cuerpo a cuerpo |
+| 4 | Plunderer ★ | 5 | +10 % de **oro** en las recompensas de misión |
 | 5 | Legend | 1 | +10 % daño, vida y experiencia |
+| 5 | Hellwalker ★ | 3 | +1 % de todo el daño por cada **nivel Torment** en el que juegues |
 
 ## Exploradores
 
@@ -109,7 +128,10 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | 3 | Deadeye | sin límite | +1 % daño de virotes y flechas |
 | 4 | Duelist | 5 | +4 % daño cuerpo a cuerpo |
 | 4 | Rapid Fire | 3 | +4 % velocidad de ataque |
+| 4 | Eagle Eye ★ | 5 | tu **precisión** cuenta un 3 % más |
 | 5 | Master Hunter | 1 | +30 % daño de virotes y flechas, +15 % daño cuerpo a cuerpo |
+| 5 | Deadly Bolts ★ | 3 | los **virotes pueden dar críticos**: un 33 % de tu probabilidad de crítico |
+| 5 | Thrifty Quiver ★ | 3 | 20 % de no gastar el virote al disparar |
 
 ### Shadows
 
@@ -125,7 +147,9 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | 3 | Grit | sin límite | +1 % vida máxima |
 | 4 | Antivenom | 5 | −4 % daño de fuego, ácido, electricidad y veneno |
 | 4 | Slippery | 3 | −3 % daño recibido |
+| 4 | Predator ★ | 5 | +5 % de daño crítico por cada 100 de **sigilo** |
 | 5 | Cheat Death | 1 | una vez por misión sobrevives a un golpe mortal |
+| 5 | Glass Shadow ★ | 1 | +15 % de esquivar, **pero** −20 % de vida máxima |
 
 ### Campaign
 
@@ -141,7 +165,9 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | 3 | Endurance | sin límite | +2 % regeneración de vida, +2 % regeneración de maná |
 | 4 | Field Medic | 5 | +15 % regeneración de vida |
 | 4 | Pathfinder | 3 | +3 % velocidad de movimiento |
+| 4 | Fleet Foot ★ | 5 | tu **velocidad** cuenta un 3 % más |
 | 5 | Trailblazer | 1 | +10 % velocidad de movimiento, +10 % experiencia, +10 % de probabilidad de objetos de Torment |
+| 5 | Bloodrush ★ | 3 | durante 10 s tras matar, +10 % de todo el daño |
 
 ## Magos
 
@@ -159,7 +185,10 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | 3 | Annihilation | sin límite | +1 % daño de los hechizos |
 | 4 | Devour | 5 | cada muerte recupera un 1,5 % de la vida |
 | 4 | Conduit | 3 | los hechizos cuestan un 5 % menos de maná |
+| 4 | Brilliance ★ | 5 | tu **magia** cuenta un 3 % más |
 | 5 | Archmage | 1 | +35 % daño de los hechizos |
+| 5 | Spellstrike ★ | 3 | 8 % de que un **hechizo pegue el doble** |
+| 5 | Overcharge ★ | 3 | hasta +15 % de daño de hechizos cuanto más lleno tengas el maná |
 
 ### Arcana
 
@@ -175,7 +204,9 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | 3 | Reservoir | sin límite | +1 % maná máximo |
 | 4 | Clarity | 3 | +5 a la tirada para que el hechizo no falle |
 | 4 | Flux | 3 | +20 % regeneración de maná |
+| 4 | Mana Barrier ★ | 5 | un 5 % del daño que recibes se paga con **maná** en vez de vida |
 | 5 | Phoenix | 1 | una vez por misión sobrevives a un golpe mortal |
+| 5 | Ancient Mind ★ | 3 | **+2 de maná máximo por cada nivel** que tengas |
 
 ### Campaign
 
@@ -191,7 +222,9 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | 3 | Endurance | sin límite | +2 % regeneración de vida, +2 % regeneración de maná |
 | 4 | Recovery | 5 | +15 % regeneración de vida |
 | 4 | Blur | 5 | +2 % de esquivar un golpe |
+| 4 | Alchemist ★ | 5 | las **pociones** de vida y maná recuperan un 20 % más |
 | 5 | Sage | 1 | +10 % daño de los hechizos, +10 % maná máximo, +10 % experiencia |
+| 5 | Glass Cannon ★ | 1 | +35 % de daño de hechizos, **pero** −20 % de vida máxima |
 
 ## Sagrados
 
@@ -209,7 +242,10 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | 3 | Miracle | sin límite | +2 % curación de los hechizos |
 | 4 | Certainty | 5 | +4 a la tirada para que el hechizo no falle |
 | 4 | Renewal | 3 | +20 % regeneración de vida |
+| 4 | Overflow ★ | 5 | un 10 % de la **curación sobrante** de tus hechizos se vuelve maná |
 | 5 | Saint | 1 | +30 % curación de los hechizos, +20 % fuerza de los hechizos de mejora |
+| 5 | Sacred Body ★ | 3 | +2 % de vida máxima por cada 100 de **constitución** |
+| 5 | Offering ★ | 3 | un 10 % del daño que recibes vuelve como maná |
 
 ### Faith
 
@@ -225,7 +261,9 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | 3 | Fortitude | sin límite | +1 % vida máxima |
 | 4 | Sanctuary | 5 | +2 % de esquivar un golpe |
 | 4 | Bastion | 3 | −3 % daño recibido |
+| 4 | Divine Aegis ★ | 5 | +1 de **armadura por cada 100 de magia** |
 | 5 | Guardian Angel | 1 | una vez por misión sobrevives a un golpe mortal |
+| 5 | Blessed Blood ★ | 3 | **+1 de vida y +1 de maná máximos por cada nivel** |
 
 ### Crusade
 
@@ -241,7 +279,9 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | 3 | Righteousness | sin límite | +1 % daño cuerpo a cuerpo |
 | 4 | Absolution | 5 | cada muerte recupera un 2 % de la vida |
 | 4 | Tithe | 5 | pagas un 3 % menos al comprar |
+| 4 | Holy Might ★ | 5 | +2 % de daño cuerpo a cuerpo por cada 100 de **magia** |
 | 5 | Champion | 1 | +20 % daño cuerpo a cuerpo, cada muerte recupera un 3 % de la vida |
+| 5 | Zealot ★ | 3 | +12 % de todo el daño mientras tengas la vida al 90 % o más |
 
 Límites comunes: los hechizos nunca cuestan menos de la mitad, el daño recibido no baja más de un 75 % y el
 escudo mágico sigue contando 90 como mucho. Las mejoras a hechizos no afectan a pociones.
