@@ -16,6 +16,7 @@
 #include "CLI_SEND.H"
 #include "CSYNCPCK.H"
 #include "DBLLINK.H"
+#include "DIFFIC.H"
 #include "DITALK.H"
 #include "FILE.H"
 #include "GRAPHIC.H"
@@ -936,6 +937,17 @@ E_Boolean TownUIFinishedQuest(T_word16 multiplayerStatus, T_byte8 numPlayers, T_
                 PromptDisplayMessage(stmp);
                 FormPop();
                 StatsAddCoin(COIN_TYPE_GOLD, rewardGold);
+                {
+                    /* Harder difficulties pay more, while it fits. */
+                    T_word16 bonus = DifficultyGoldBonus(rewardGold);
+
+                    if ((bonus != 0) &&
+                        ((T_sword32)StatsGetPlayerCoins(COIN_TYPE_GOLD) +
+                         bonus <= STATS_MAX_COINS)) {
+                        StatsAddCoin(COIN_TYPE_GOLD, bonus);
+                        MessageAdd("^009That includes your difficulty bonus.");
+                    }
+                }
                 GraphicUpdateAllGraphicsForced();
             }
 
@@ -956,7 +968,7 @@ E_Boolean TownUIFinishedQuest(T_word16 multiplayerStatus, T_byte8 numPlayers, T_
              */
             if (rewardExp != 0) {				
                 sprintf(stmp, "^009You have gained ^018%d ^009experience!",
-                        rewardExp);
+                        DifficultyExperience(rewardExp));
                 FormPush();
                 SoundPlayByNumber(2014, 255);
                 PromptDisplayMessage(stmp);

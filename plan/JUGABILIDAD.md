@@ -1,5 +1,27 @@
 # Jugabilidad: nivel, características y dificultad
 
+## Dificultad
+
+Opcional. Se elige durante la partida: **Escape → Difficulty** (primera página del menú). Se guarda en
+`config.ini` (`[options] difficulty = 0..3`) y vale para todos los personajes. Se puede cambiar en cualquier momento.
+
+| Nivel | Daño que recibes | Aguante de los monstruos | Experiencia | Oro de las misiones |
+|---|---|---|---|---|
+| NORMAL (el juego original) | 100 % | ×1 | ×1 | 100 % |
+| HARD | 135 % | ×1,33 | ×1,5 | 125 % |
+| EXPERT | 175 % | ×1,67 | ×2 | 150 % |
+| BRUTAL | 250 % | ×2 | ×3 | 200 % |
+
+- La tabla está en `Source/DIFFIC.C`; cambiar un número y compilar.
+- El «aguante» se consigue haciendo que tus golpes cuenten menos. La experiencia por golpear sale del daño
+  hecho, así que cada monstruo da en total lo de siempre, multiplicado por la columna de experiencia.
+- El multiplicador de experiencia vale para toda la que se gana (golpes, misiones, objetos y guiones). La que se
+  pierde no cambia.
+- El daño de más vale para todo lo que te hiere, caídas y lava incluidas (el veneno ya puesto no cambia).
+- El oro de más se paga aparte, solo si te cabe sin pasar de 19.999 monedas de oro. El texto de la misión sigue
+  diciendo la cantidad original.
+- Los monstruos no se mueven ni atacan más rápido y no hay más: eso queda para otra vuelta si se queda corto.
+
 ## Nivel y características
 
 Los topes están juntos en `Include/STATS.H`; cambiarlos es cambiar un número y compilar.

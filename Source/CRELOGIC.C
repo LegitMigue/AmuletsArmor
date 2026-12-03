@@ -16,6 +16,7 @@
 #include "AREASND.H"
 #include "CLIENT.H"
 #include "CRELOGIC.H"
+#include "DIFFIC.H"
 #include "DOOR.H"
 #include "EFFECT.H"
 #include "EFX.H"
@@ -3991,6 +3992,12 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
                     } else {
                         damageAmt = 0 ;
                     }
+
+                    /* On harder difficulties the player's blows count */
+                    /* for less, as if the creature had more health. */
+                    if ((damageAmt) &&
+                        (ownerID == ObjectGetServerId(PlayerGetObject())))
+                        damageAmt = DifficultyDamageDealt(damageAmt) ;
 
                     /* Can only do true damage up to the creatures health. */
                     if (damageAmt > p_creature->health)

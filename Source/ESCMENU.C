@@ -4,6 +4,7 @@
 #include "CLIENT.H"
 #include "CONFIG.H"
 #include "CSYNCPCK.H"
+#include "DIFFIC.H"
 #include "ESCMENU.H"
 #include "FORM.H"
 #include "INIFILE.H"
@@ -37,7 +38,11 @@
 #define ESC_MENU_VIEW_SCALE                 11
 #define ESC_MENU_HD_TEXTURES                12
 #define ESC_MENU_TRUE_COLOR                 13
-#define ESC_MENU_NUM_OPTIONS                14
+#define ESC_MENU_DIFFICULTY                 14
+#define ESC_MENU_NUM_OPTIONS                15
+
+/* Text on the first page that says what the chosen difficulty does. */
+#define ESC_MENU_DIFFICULTY_TEXT            5003
 
 /*---------------------------------------------------------------------------
  * Types:
@@ -380,6 +385,11 @@ T_void EscapeMenuFormControl(
                 if (G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW] > 110)
                     G_escMenuToggleOptions[ESC_MENU_FIELD_OF_VIEW] = 60;
                 EscapeMenuSetOptions();
+            } else if (objID == 7000+ESC_MENU_DIFFICULTY) {
+                G_escMenuToggleOptions[ESC_MENU_DIFFICULTY] = (T_byte8)
+                        ((G_escMenuToggleOptions[ESC_MENU_DIFFICULTY] + 1) %
+                        DIFFICULTY_COUNT);
+                EscapeMenuSetOptions();
             } else if (objID == 7000+ESC_MENU_VIEW_SCALE) {
                 // Rows rendered per interface row: 2, 3 or 5
                 T_byte8 *p_scale = &G_escMenuToggleOptions[ESC_MENU_VIEW_SCALE];
@@ -582,6 +592,8 @@ static T_void EscMenuSaveSettings(void)
     INIFilePut(G_iniFile, "options", "keyturnspeed", value);
     INIFilePut(G_iniFile, "options", "dyingdropsitems",
             G_escMenuToggleOptions[ESC_MENU_DYING_DROPS_ALL_ITEMS] ? "1" : "0");
+    sprintf(value, "%d", G_escMenuToggleOptions[ESC_MENU_DIFFICULTY]);
+    INIFilePut(G_iniFile, "options", "difficulty", value);
     INIFilePut(G_iniFile, "video", "truecolor",
             G_escMenuToggleOptions[ESC_MENU_TRUE_COLOR] ? "1" : "0");
     INIFilePut(G_iniFile, "video", "hdtextures",
@@ -641,6 +653,10 @@ static T_void EscMenuLoadSettings(void)
     p = (char *)INIFileGet(G_iniFile, "options", "dyingdropsitems");
     if (p)
         G_escMenuToggleOptions[ESC_MENU_DYING_DROPS_ALL_ITEMS] = (atoi(p)==1)?1:0;
+
+    p = (char *)INIFileGet(G_iniFile, "options", "difficulty");
+    if (p && (atoi(p) > 0) && (atoi(p) < DIFFICULTY_COUNT))
+        G_escMenuToggleOptions[ESC_MENU_DIFFICULTY] = (T_byte8)atoi(p);
 
     p = (char *)INIFileGet(G_iniFile, "video", "truecolor");
     if (p)
@@ -731,6 +747,19 @@ static void EscapeMenuSetOptions(void)
             G_escMenuToggleOptions[ESC_MENU_FILL_SCREEN] ? "YES" : "NO", 31);
     EscapeMenuSetOptionButtonText(ESC_MENU_ORIGINAL_MUSIC,
             G_escMenuToggleOptions[ESC_MENU_ORIGINAL_MUSIC] ? "YES" : "NO", 31);
+    /* Only the first page has the difficulty. */
+    if (G_escMenuState == 0) {
+        T_byte8 line[100];
+        T_byte8 level = G_escMenuToggleOptions[ESC_MENU_DIFFICULTY];
+        T_TxtboxID text;
+
+        EscapeMenuSetOptionButtonText(ESC_MENU_DIFFICULTY,
+                DifficultyName(level), 31);
+        sprintf((char *)line, "^007%s", DifficultyDescription(level));
+        text = FormFindObjID(ESC_MENU_DIFFICULTY_TEXT);
+        if (text)
+            TxtboxSetData(text, line);
+    }
     EscapeMenuSetOptionButtonText(ESC_MENU_TRUE_COLOR,
             G_escMenuToggleOptions[ESC_MENU_TRUE_COLOR] ? "YES" : "NO", 31);
     EscapeMenuSetOptionButtonText(ESC_MENU_HD_TEXTURES,

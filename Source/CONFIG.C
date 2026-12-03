@@ -12,6 +12,7 @@
  *
  *<!-----------------------------------------------------------------------*/
 #include "CONFIG.H"
+#include "DIFFIC.H"
 #include "3D_VIEW.H"
 #include "GENERAL.H"
 #include "KEYMAP.H"
@@ -274,6 +275,9 @@ void ConfigReadOptions(T_iniFile iniFile)
     } else {
         G_dyingdropsitems = FALSE ;
     }
+
+    p_value = INIFileGet(iniFile, "options", "difficulty");
+    DifficultySet((T_word16)(p_value ? atoi(p_value) : DIFFICULTY_NORMAL));
 
     p_value = INIFileGet(iniFile, "video", "truecolor");
     TrueColorSetEnabled((p_value && (atoi(p_value) == 1)) ? TRUE : FALSE);

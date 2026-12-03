@@ -15,6 +15,7 @@
 #include "CLIENT.H"
 #include "COLOR.H"
 #include "COMWIN.H"
+#include "DIFFIC.H"
 #include "FILE.H"
 #include "INVENTOR.H"
 #include "MEMORY.H"
@@ -928,6 +929,8 @@ T_void StatsTakeDamage (T_word16 type, T_word16 amt)
                 break ;
         }
     } else if (EffectPlayerEffectIsActive(PLAYER_EFFECT_INVULNERABLE)==FALSE) {
+        amt = DifficultyDamageTaken(amt) ;
+
         /* first, cause the effect specified */
         if (type & EFFECT_DAMAGE_NORMAL)
         {
@@ -1193,6 +1196,7 @@ T_void StatsChangePlayerExperience (T_sword32 amt)
     DebugRoutine ("StatsChangePlayerExperience");
     if (amt > 0)
     {
+        amt = DifficultyExperience(amt) ;
         if ((T_word32)amt > 0xFFFFFFFFUL - G_activeStats->Experience)
             G_activeStats->Experience = 0xFFFFFFFFUL;
         else
