@@ -2235,14 +2235,26 @@ T_void StatsCalcPlayerAttackDamage (T_void)
 }
 
 
-T_word16 StatsGetPlayerAttackDamage (T_void)
+/* A number below limit.  rand() alone stops at 32767. */
+static T_word32 IRandomBelow(T_word32 limit)
+{
+    if (limit == 0)
+        return 0;
+    if (limit <= RAND_MAX)
+        return rand() % limit;
+    return ((((T_word32)rand()) << 15) | (T_word32)rand()) % limit;
+}
+
+
+T_word32 StatsGetPlayerAttackDamage (T_void)
 {
     T_word32 retvalue;
     T_word16 accuracy;
     DebugRoutine ("StatsGetPlayerAttackDamage");
 
     /* figure base damage + random modifer */
-    retvalue=G_activeStats->AttackDamage + (rand()%G_activeStats->AttackDamage);
+    retvalue=G_activeStats->AttackDamage +
+            IRandomBelow(G_activeStats->AttackDamage);
 
     /* check for critical hit */
     accuracy = StatsGetPlayerAttribute (ATTRIBUTE_ACCURACY);
@@ -2256,8 +2268,9 @@ T_word16 StatsGetPlayerAttackDamage (T_void)
     }
     else G_hitWasCritical=FALSE;
 
-    /* A creature's health has 16 bits: more than that is of no use. */
-    if (retvalue > 0xFFFF) retvalue = 0xFFFF;
+    /* On Torment a creature's health counts many times over, so a blow may
+       be far more than its 16 bits. */
+    if (retvalue > STATS_MAX_BLOW) retvalue = STATS_MAX_BLOW;
 
     DebugEnd();
     return (retvalue);

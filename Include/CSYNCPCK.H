@@ -19,7 +19,7 @@ T_void ClientSyncSendActionChangeSelf(
            T_word16 newPart) ;
 
 T_void ClientSyncSendActionMeleeAttack(
-           T_word16 damageAmount,
+           T_word32 damageAmount,
            E_effectDamageType damageType,
            T_word16 target) ;
 

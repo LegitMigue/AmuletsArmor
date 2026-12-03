@@ -6,7 +6,7 @@
 
 typedef struct {
     T_word16 ownerID ;
-    T_word16 damage ;
+    T_word32 damage ;
     T_byte8 type ;
 } T_damageObjInfo ;
 

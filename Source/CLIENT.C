@@ -478,7 +478,8 @@ static E_Boolean IClientGainExperienceIfHit(
                 /* No walls are in the way. */
 
                 /* change experience */
-                StatsChangePlayerExperience((T_sword16) damage) ;
+                StatsChangePlayerExperience(
+                        (T_sword16)((damage > 16383) ? 16383 : damage)) ;
                 InventoryPlayWeaponHitSound();
                 stopSearch = TRUE ;
 

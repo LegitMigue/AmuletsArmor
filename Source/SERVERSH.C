@@ -26,7 +26,7 @@
 /* How hard a blow pushes.  It stops growing where the strongest blows of the
    original did, or strong characters would send creatures flying. */
 #define MAX_PUSH 80
-static T_sword16 IPush(T_word16 damage)
+static T_sword16 IPush(T_word32 damage)
 {
     return (T_sword16)(((damage / 90) > MAX_PUSH) ? MAX_PUSH : (damage / 90)) ;
 }

@@ -36,6 +36,7 @@
    do not break movement, critical hits or aiming. */
 #define STATS_SPEED_FOR_MOVEMENT    120
 #define STATS_ACCURACY_FOR_CRITICAL 120
+#define STATS_MAX_BLOW              1000000UL  /* was 65535 */
 #define STATS_ACCURACY_FOR_AIM      100
 #define STATS_STEALTH_FOR_HIDING    150
 
@@ -334,7 +335,7 @@ T_void StatsSetWeaponBaseSpeed(T_sbyte8 speed);
 T_void StatsCalcPlayerAttackSpeed(T_void);
 T_void StatsCalcPlayerAttackDamage(T_void);
 
-T_word16 StatsGetPlayerAttackDamage(T_void);
+T_word32 StatsGetPlayerAttackDamage(T_void);
 
 T_void   StatsChangePlayerAttributeMod(E_statsAttributeType attribute, T_sword16 value);
 T_void   StatsClearPlayerAttributeMod(E_statsAttributeType attribute);

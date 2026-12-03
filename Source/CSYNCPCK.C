@@ -621,7 +621,8 @@ static T_void IClientSyncDoPlayerAction(
                 G_sourceX = ObjectGetX16(p_playerObj) << 16 ;
                 G_sourceY = ObjectGetY16(p_playerObj) << 16 ;
                 G_sourceZ = ObjectGetZ16(p_playerObj) << 16 ;
-                damageInfo.damage = p_actionData[0] /* amount of damage. */ ;
+                damageInfo.damage = p_actionData[0] /* amount of damage, */
+                        | (((T_word32)p_actionData[3]) << 16) ;
                 damageInfo.type = (T_byte8)p_actionData[1] /* damage type */ ;
                 damageInfo.ownerID = ObjectGetServerId(p_playerObj) ;
 #if defined(TARGET_UNIX) || defined(_WIN64)
@@ -1037,7 +1038,7 @@ T_void ClientSyncSendActionChangeSelf(
 }
 
 T_void ClientSyncSendActionMeleeAttack(
-           T_word16 damageAmount,
+           T_word32 damageAmount,
            E_effectDamageType damageType,
            T_word16 targetId)
 {
@@ -1045,10 +1046,10 @@ T_void ClientSyncSendActionMeleeAttack(
 
     IClientSyncSendAction(
         PLAYER_ACTION_MELEE_ATTACK,
-        damageAmount,
+        (T_word16)(damageAmount & 0xFFFF),
         (T_word16)damageType,
         targetId,
-        0) ;
+        (T_word16)(damageAmount >> 16)) ;
 
     DebugEnd() ;
 }
