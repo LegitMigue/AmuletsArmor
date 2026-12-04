@@ -3560,7 +3560,8 @@ static E_Boolean ITargetSummonCreature(
             /* Time to attempt a summoning. */
 
             /* Don't summon if too many creatures. */
-            if (DoubleLinkListGetNumberElements(G_creatureList) <
+            if (DoubleLinkListGetNumberElements(G_creatureList) -
+                    CreaturesCountLingeringBodies(0, FALSE) <
                 MAX_CREATURES_FOR_SUMMON)  {
                 /* There appears to be room.  Let's try adding another */
                 p_summoned = ObjectCreate() ;
@@ -4715,9 +4716,9 @@ static E_Boolean IDeathFastDisappear(
 #define DEATH_LOGIC_TIME_TO_DECAY      (5*60*70)  /* Five minutes to
                                           decay; one in the original */
 
-/* Bodies that by now would be gone in the original.  What counts the objects
-   of a kind, to make no more than so many, leaves them out, so that the
-   longer stay holds nothing back. */
+/* Bodies that by now would be gone in the original, of one kind or, with 0,
+   of any.  What counts creatures, to make no more than so many, leaves them
+   out, so that the longer stay holds nothing back. */
 T_word32 CreaturesCountLingeringBodies(
              T_word16 objectType,
              E_Boolean basicType)
@@ -4738,8 +4739,9 @@ T_word32 CreaturesCountLingeringBodies(
         if ((p_creature->timeOfDeath != 0) &&
                 ((now - p_creature->timeOfDeath) >=
                         DEATH_LOGIC_ORIGINAL_DECAY) &&
-                ((basicType ? ObjectGetBasicType(p_creature->p_obj) :
-                        ObjectGetType(p_creature->p_obj)) == objectType))
+                ((objectType == 0) ||
+                 ((basicType ? ObjectGetBasicType(p_creature->p_obj) :
+                        ObjectGetType(p_creature->p_obj)) == objectType)))
             count++ ;
     }
 
