@@ -506,7 +506,7 @@ T_void StatsInit (T_void)
    G_activeStats->SavedCoins[COIN_TYPE_PLATINUM]=0;
 
    /* set armor values */
-   for (i=0;i<EQUIP_NUMBER_OF_LOCATIONS;i++)
+   for (i=0;i<EQUIP_SAVED_LOCATIONS;i++)
    {
      G_activeStats->ArmorValues[i]=0;
    }
@@ -3330,6 +3330,7 @@ E_Boolean StatsDeleteCharacter (T_byte8 selected)
         StatsFileRemoveExtra (stmp);
         SkillsFileRemove (stmp);
         DifficultyProgressRemove (stmp);
+        InventoryExtraRemove (stmp);
 
         G_savedCharacters[selected].status=CHARACTER_STATUS_UNDEFINED;
         strcpy (G_savedCharacters[selected].name,"<empty>");
@@ -4296,6 +4297,7 @@ E_Boolean StatsLoadCharacter (T_byte8 selected)
             /* get the inventory items */
             InventoryReadItemsList(fin);
             fclose (fin);
+            InventoryExtraRead (filename);
             G_activeCharacter=selected;
             G_lastLoadedCharacter = selected ;
 
@@ -4369,6 +4371,7 @@ E_Boolean StatsSaveCharacter (T_byte8 selected)
             InventoryWriteItemsList(fout);
 
             fclose (fout);
+            InventoryExtraWrite (filename);
             strncpy (G_savedCharacters[selected].name,G_activeStats->Name,30);
             G_savedCharacters[selected].status=CHARACTER_STATUS_OK;
             success=TRUE;

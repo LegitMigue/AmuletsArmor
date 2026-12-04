@@ -171,6 +171,10 @@ T_void InventoryPlayWeaponHitSound(T_void);
 
 T_void InventoryReadItemsList(FILE *fp);
 T_void InventoryWriteItemsList(FILE *fp);
+/* The rings and amulet the character file has no places for. */
+T_void InventoryExtraWrite(const T_byte8 *filename);
+T_void InventoryExtraRead(const T_byte8 *filename);
+T_void InventoryExtraRemove(const T_byte8 *filename);
 
 /* LES: 03/28/96  Routine to update all the weapons and items */
 /* on a character. */

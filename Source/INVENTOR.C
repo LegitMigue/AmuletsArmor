@@ -234,6 +234,21 @@ static E_Boolean IInventoryRuneFits (E_spellsSpellSystemType book,
 static T_void InventorySortByType(E_inventoryType which);
 static T_void InventoryGroupItems (E_inventoryType whichInv);
 static T_void InventoryClearCurrentLocations(E_inventoryType which);
+static T_void IExtraInBackpack(E_Boolean in) ;
+
+static E_Boolean IIsRingLocation(T_word16 location)
+{
+    return (((location >= EQUIP_LOCATION_RING_1) &&
+             (location <= EQUIP_LOCATION_RING_4)) ||
+            ((location >= EQUIP_LOCATION_RING_5) &&
+             (location <= EQUIP_LOCATION_RING_8))) ? TRUE : FALSE ;
+}
+
+static E_Boolean IIsAmuletLocation(T_word16 location)
+{
+    return ((location == EQUIP_LOCATION_NECK) ||
+            (location == EQUIP_LOCATION_NECK_2)) ? TRUE : FALSE ;
+}
 static T_void InventorySetWindowSizeDefaults(T_void);
 static T_doubleLinkListElement InventoryFindElement(E_inventoryType whichinv,
                                                     T_inventoryItemStruct *p_inv);
@@ -352,6 +367,26 @@ T_void InventoryInit (T_void)
     G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_4][EQUIP_LOC_Y1]=72;
     G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_4][EQUIP_LOC_X2]=304;
     G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_4][EQUIP_LOC_Y2]=80;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_5][EQUIP_LOC_X1]=276;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_5][EQUIP_LOC_Y1]=36;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_5][EQUIP_LOC_X2]=286;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_5][EQUIP_LOC_Y2]=44;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_6][EQUIP_LOC_X1]=276;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_6][EQUIP_LOC_Y1]=48;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_6][EQUIP_LOC_X2]=286;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_6][EQUIP_LOC_Y2]=56;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_7][EQUIP_LOC_X1]=276;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_7][EQUIP_LOC_Y1]=60;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_7][EQUIP_LOC_X2]=286;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_7][EQUIP_LOC_Y2]=68;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_8][EQUIP_LOC_X1]=276;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_8][EQUIP_LOC_Y1]=72;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_8][EQUIP_LOC_X2]=286;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_RING_8][EQUIP_LOC_Y2]=80;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_NECK_2][EQUIP_LOC_X1]=273;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_NECK_2][EQUIP_LOC_Y1]=20;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_NECK_2][EQUIP_LOC_X2]=288;
+    G_inventoryBoxCoordinates[EQUIP_LOCATION_NECK_2][EQUIP_LOC_Y2]=32;
     G_inventoryBoxCoordinates[EQUIP_LOCATION_HEAD][EQUIP_LOC_X1]=242;
     G_inventoryBoxCoordinates[EQUIP_LOCATION_HEAD][EQUIP_LOC_Y1]=19;
     G_inventoryBoxCoordinates[EQUIP_LOCATION_HEAD][EQUIP_LOC_X2]=258;
@@ -1548,19 +1583,22 @@ E_Boolean InventoryAutoEquipItemInMouseHand (T_void)
                 break;
 
                 case EQUIP_OBJECT_TYPE_AMULET:
-                if (G_inventoryLocations[EQUIP_LOCATION_NECK]==DOUBLE_LINK_LIST_ELEMENT_BAD)
+                if ((G_inventoryLocations[EQUIP_LOCATION_NECK]==DOUBLE_LINK_LIST_ELEMENT_BAD) ||
+                    (G_inventoryLocations[EQUIP_LOCATION_NECK_2]==DOUBLE_LINK_LIST_ELEMENT_BAD))
                 {
                     /* stick the amulet here */
-                    location=EQUIP_LOCATION_NECK;
+                    location=(G_inventoryLocations[EQUIP_LOCATION_NECK]==DOUBLE_LINK_LIST_ELEMENT_BAD) ?
+                            EQUIP_LOCATION_NECK : EQUIP_LOCATION_NECK_2;
                     wasEquipped=TRUE;
                     MessageAdd("^007Amulet worn");
                 }
                 break;
 
                 case EQUIP_OBJECT_TYPE_RING:
-                for (i=EQUIP_LOCATION_RING_1;i<=EQUIP_LOCATION_RING_4;i++)
+                for (i=EQUIP_LOCATION_RING_1;i<=EQUIP_LOCATION_RING_8;i++)
                 {
-                    if (G_inventoryLocations[i]==DOUBLE_LINK_LIST_ELEMENT_BAD)
+                    if (IIsRingLocation(i) &&
+                        G_inventoryLocations[i]==DOUBLE_LINK_LIST_ELEMENT_BAD)
                     {
                         /* put the ring here */
                         location=i;
@@ -2110,7 +2148,7 @@ T_void InventoryTransferToEquipment (T_word16 x, T_word16 y)
                 else if (p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_RING ||
                          p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_AMULET)
                 {
-                    for (i=EQUIP_LOCATION_NECK;i<=EQUIP_LOCATION_RING_4;i++)
+                    for (i=EQUIP_LOCATION_NECK;i<EQUIP_LOCATION_UNKNOWN;i++)
                     {
                         if (x >= G_inventoryBoxCoordinates[i][EQUIP_LOC_X1] &&
                             x <= G_inventoryBoxCoordinates[i][EQUIP_LOC_X2] &&
@@ -2118,10 +2156,9 @@ T_void InventoryTransferToEquipment (T_word16 x, T_word16 y)
                             y <= G_inventoryBoxCoordinates[i][EQUIP_LOC_Y2])
                         {
                             location=i;
-                            if (location==EQUIP_LOCATION_NECK &&
+                            if (IIsAmuletLocation(location) &&
                                 p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_AMULET) canstore=TRUE;
-                            else if (location>=EQUIP_LOCATION_RING_1 &&
-                                     location<=EQUIP_LOCATION_RING_4 &&
+                            else if (IIsRingLocation(location) &&
                                      p_inv->itemdesc.type==EQUIP_OBJECT_TYPE_RING) canstore=TRUE;
                             break;
                         }
@@ -2150,7 +2187,7 @@ T_void InventoryTransferToEquipment (T_word16 x, T_word16 y)
             else
             {
                 /* we have nothing in our hand, find a location */
-                for (i=EQUIP_LOCATION_HEAD;i<=EQUIP_LOCATION_RING_4;i++)
+                for (i=EQUIP_LOCATION_HEAD;i<EQUIP_LOCATION_UNKNOWN;i++)
                 {
                     if (x >= G_inventoryBoxCoordinates[i][EQUIP_LOC_X1] &&
                         x <= G_inventoryBoxCoordinates[i][EQUIP_LOC_X2] &&
@@ -2462,8 +2499,17 @@ T_void InventoryDrawEquipmentWindow (T_void)
     PlayerDraw (217,19);
 
     /* draw amulets and rings */
-    for (i=EQUIP_LOCATION_NECK;i<=EQUIP_LOCATION_RING_4;i++)
+    for (i=EQUIP_LOCATION_NECK;i<EQUIP_LOCATION_UNKNOWN;i++)
     {
+        if (!IIsRingLocation(i) && !IIsAmuletLocation(i))
+            continue;
+        /* the panel's picture has frames only for the first five */
+        if (i>=EQUIP_LOCATION_RING_5)
+            GrDrawFrame (G_inventoryBoxCoordinates[i][EQUIP_LOC_X1]-1,
+                         G_inventoryBoxCoordinates[i][EQUIP_LOC_Y1]-1,
+                         G_inventoryBoxCoordinates[i][EQUIP_LOC_X2]+1,
+                         G_inventoryBoxCoordinates[i][EQUIP_LOC_Y2]+1,
+                         INVENTORY_GRID_COLOR);
         /* erase previous contents */
         GrDrawRectangle (G_inventoryBoxCoordinates[i][EQUIP_LOC_X1],
                          G_inventoryBoxCoordinates[i][EQUIP_LOC_Y1],
@@ -3536,7 +3582,7 @@ T_void InventoryReadItemsList(FILE *fp)
 
     /* now, read in our 'equipped' item list, and add them */
     /* to our items list if they are not null */
-    for (i=0;i<EQUIP_NUMBER_OF_LOCATIONS;i++)
+    for (i=0;i<EQUIP_SAVED_LOCATIONS;i++)
     {
         /* allocate a new chunk for read */
         p_inv=(T_inventoryItemStruct *)MemAlloc(size);
@@ -3627,11 +3673,15 @@ T_void InventoryWriteItemsList (FILE *fp)
 
     /* first, write out our 'equipped' items in order */
     /* and pad empty spots with 'blank' items */
-    for (i=0;i<EQUIP_NUMBER_OF_LOCATIONS;i++)
+    for (i=0;i<EQUIP_SAVED_LOCATIONS;i++)
     {
         /* write the item associated with the equip slot */
         IInventoryWriteItem(fp, G_inventoryLocations[i]) ;
     }
+
+    /* The rest go with the backpack, in a free place of it, so that they */
+    /* are not lost from sight should their own file be. */
+    IExtraInBackpack(TRUE) ;
 
     /* now, traverse through the entire list and write out all items *
     /* except for the 'equipped' ones */
@@ -3644,7 +3694,7 @@ T_void InventoryWriteItemsList (FILE *fp)
 
         /* has this element already been written ? */
         beenwritten=FALSE;
-        for (i=0;i<EQUIP_NUMBER_OF_LOCATIONS;i++)
+        for (i=0;i<EQUIP_SAVED_LOCATIONS;i++)
         {
             if (element==G_inventoryLocations[i])
             {
@@ -3663,7 +3713,135 @@ T_void InventoryWriteItemsList (FILE *fp)
         element=DoubleLinkListElementGetNext (element);
     }
 
+    IExtraInBackpack(FALSE) ;
+
     DebugEnd();
+}
+
+/* Gives what is worn past the places of the character file somewhere in the
+   backpack, or takes it out of sight again. */
+static T_void IExtraInBackpack(E_Boolean in)
+{
+    T_inventoryItemStruct *p_inv ;
+    T_inventoryStruct *p_pack = &G_inventories[INVENTORY_PLAYER] ;
+    T_word16 location, page ;
+    T_sword16 x, y ;
+    E_Boolean found ;
+
+    for (location=EQUIP_SAVED_LOCATIONS; location<EQUIP_LOCATION_UNKNOWN;
+            location++)  {
+        if (G_inventoryLocations[location]==DOUBLE_LINK_LIST_ELEMENT_BAD)
+            continue ;
+        p_inv=(T_inventoryItemStruct *)DoubleLinkListElementGetData(
+                G_inventoryLocations[location]) ;
+        p_inv->storepage=INVENTORY_OFF_INVENTORY_PAGE ;
+        if (!in)
+            continue ;
+        found=FALSE ;
+        for (page=0; (page<p_pack->maxpages) && (!found); page++)
+            for (y=0; (y+p_inv->gridspacesy<=p_pack->gridspacesy) && (!found);
+                    y++)
+                for (x=0; (x+p_inv->gridspacesx<=p_pack->gridspacesx) &&
+                        (!found); x++)
+                    if (InventoryIsItemInArea(INVENTORY_PLAYER, (T_byte8)x,
+                            (T_byte8)(x+p_inv->gridspacesx), (T_byte8)y,
+                            (T_byte8)(y+p_inv->gridspacesy),
+                            (T_byte8)page) == DOUBLE_LINK_LIST_ELEMENT_BAD)  {
+                        p_inv->gridstartx=(T_sbyte8)x ;
+                        p_inv->gridstarty=(T_sbyte8)y ;
+                        p_inv->locx=x*INVENTORY_GRID_WIDTH+p_pack->locx1+1 ;
+                        p_inv->locy=y*INVENTORY_GRID_HEIGHT+p_pack->locy1+1 ;
+                        p_inv->storepage=(T_byte8)page ;
+                        found=TRUE ;
+                    }
+    }
+}
+
+#define EXTRA_MAGIC     "AAE1"
+#define NUM_EXTRA       (EQUIP_LOCATION_UNKNOWN-EQUIP_SAVED_LOCATIONS)
+
+static T_void IExtraName(char *p_name, size_t size, const T_byte8 *filename)
+{
+    snprintf(p_name, size, "%s.E", (const char *)filename) ;
+}
+
+T_void InventoryExtraWrite(const T_byte8 *filename)
+{
+    char name[80] ;
+    T_word32 types[NUM_EXTRA] ;
+    T_word16 i ;
+    FILE *fp ;
+
+    for (i=0; i<NUM_EXTRA; i++)  {
+        types[i]=0 ;
+        if (G_inventoryLocations[EQUIP_SAVED_LOCATIONS+i] !=
+                DOUBLE_LINK_LIST_ELEMENT_BAD)
+            types[i]=((T_inventoryItemStruct *)DoubleLinkListElementGetData(
+                    G_inventoryLocations[EQUIP_SAVED_LOCATIONS+i]))->objecttype ;
+    }
+    IExtraName(name, sizeof(name), filename) ;
+    fp=fopen(name, "wb") ;
+    if (fp == NULL)
+        return ;
+    fwrite(EXTRA_MAGIC, 1, 4, fp) ;
+    fwrite(types, sizeof(types), 1, fp) ;
+    fclose(fp) ;
+}
+
+/* After the character's items have been read, and before the effects of what
+   is worn are put back. */
+T_void InventoryExtraRead(const T_byte8 *filename)
+{
+    char name[80] ;
+    char magic[4] ;
+    T_word32 types[NUM_EXTRA] ;
+    T_doubleLinkListElement element ;
+    T_inventoryItemStruct *p_inv ;
+    T_word16 i, j, location ;
+    E_Boolean worn ;
+    FILE *fp ;
+
+    IExtraName(name, sizeof(name), filename) ;
+    fp=fopen(name, "rb") ;
+    if (fp == NULL)
+        return ;
+    if ((fread(magic, 1, 4, fp) != 4) || (memcmp(magic, EXTRA_MAGIC, 4) != 0) ||
+            (fread(types, sizeof(types), 1, fp) != 1))
+        memset(types, 0, sizeof(types)) ;
+    fclose(fp) ;
+
+    for (i=0; i<NUM_EXTRA; i++)  {
+        location=(T_word16)(EQUIP_SAVED_LOCATIONS+i) ;
+        if (types[i] == 0)
+            continue ;
+        for (element=DoubleLinkListGetFirst(
+                    G_inventories[INVENTORY_PLAYER].itemslist) ;
+                element != DOUBLE_LINK_LIST_ELEMENT_BAD ;
+                element=DoubleLinkListElementGetNext(element))  {
+            p_inv=(T_inventoryItemStruct *)DoubleLinkListElementGetData(element) ;
+            if ((p_inv->objecttype != types[i]) || (p_inv->numitems != 1))
+                continue ;
+            if (p_inv->itemdesc.type != (IIsRingLocation(location) ?
+                    EQUIP_OBJECT_TYPE_RING : EQUIP_OBJECT_TYPE_AMULET))
+                continue ;
+            for (worn=FALSE, j=0; j<EQUIP_LOCATION_UNKNOWN; j++)
+                if (G_inventoryLocations[j] == element)
+                    worn=TRUE ;
+            if (worn)
+                continue ;
+            G_inventoryLocations[location]=element ;
+            p_inv->storepage=INVENTORY_OFF_INVENTORY_PAGE ;
+            break ;
+        }
+    }
+}
+
+T_void InventoryExtraRemove(const T_byte8 *filename)
+{
+    char name[80] ;
+
+    IExtraName(name, sizeof(name), filename) ;
+    remove(name) ;
 }
 
 static T_void IInventoryWriteItem(

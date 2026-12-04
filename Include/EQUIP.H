@@ -7,7 +7,11 @@
 #include "GENERAL.H"
 #include "EFFECT.H"
 
-#define EQUIP_NUMBER_OF_LOCATIONS 15
+#define EQUIP_NUMBER_OF_LOCATIONS 20
+/* How many the character file holds.  Those past them, the second four
+   rings and amulet, are noted in CHDATAnn.E; in the character file they go
+   with the backpack. */
+#define EQUIP_SAVED_LOCATIONS 15
 #define EQUIP_TOTAL_COIN_TYPES 4
 #define EQUIP_TOTAL_BOLT_TYPES 7
 #define EQUIP_LOC_X1 0
@@ -44,6 +48,13 @@ typedef enum
     EQUIP_LOCATION_RING_2,
     EQUIP_LOCATION_RING_3,
     EQUIP_LOCATION_RING_4,
+    EQUIP_LOCATION_SPARE_1,     /* in the file, never used */
+    EQUIP_LOCATION_SPARE_2,
+    EQUIP_LOCATION_RING_5,
+    EQUIP_LOCATION_RING_6,
+    EQUIP_LOCATION_RING_7,
+    EQUIP_LOCATION_RING_8,
+    EQUIP_LOCATION_NECK_2,
     EQUIP_LOCATION_UNKNOWN
 //  EQUIP_LOCATION_BODY,
 //  EQUIP_LOCATION_LEFT_LEG,

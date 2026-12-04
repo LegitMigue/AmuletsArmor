@@ -185,7 +185,7 @@ typedef struct _T_playerStats
    T_sword16           Bolts[EQUIP_TOTAL_BOLT_TYPES];
    T_sword16           SavedCoins[EQUIP_TOTAL_COIN_TYPES];
    /* specific armor values for each location */
-   T_byte8             ArmorValues[EQUIP_NUMBER_OF_LOCATIONS];
+   T_byte8             ArmorValues[EQUIP_SAVED_LOCATIONS];
    /* total armor level */
    T_byte8             ArmorLevel;
    T_word16            Load;
