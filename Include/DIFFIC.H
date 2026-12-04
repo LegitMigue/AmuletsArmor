@@ -76,8 +76,9 @@ T_word32 DifficultyShopMissions(T_void) ;
 T_word32 DifficultyShopStocked(T_void) ;
 T_void DifficultyShopSetStocked(T_word32 missions) ;
 T_word32 DifficultyShopSeedFor(T_word32 missions) ;
-/* Offers stay until bought; past the most kept, the oldest goes. */
-T_void DifficultyShopKeep(T_word16 objectType) ;
+/* Offers stay until bought; past the most kept, the oldest goes and is
+   returned, 0 if none. */
+T_word16 DifficultyShopKeep(T_word16 objectType) ;
 T_word16 DifficultyShopOffer(T_word16 index) ;     /* 0 past the last */
 T_void DifficultyShopBought(T_word16 objectType) ;
 E_Boolean DifficultyShopWasBought(T_word16 objectType) ;

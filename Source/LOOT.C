@@ -506,8 +506,12 @@ static T_void INewOffers(T_word16 level, T_word32 state, E_Boolean last)
         /* Bought before offers were kept. */
         if (last && DifficultyShopWasBought(type))
             InventoryRemoveObjectFromInventory(INVENTORY_STORE, type, 1) ;
-        else
-            DifficultyShopKeep(type) ;
+        else {
+            T_word16 gone = DifficultyShopKeep(type) ;
+
+            if (gone != 0)
+                InventoryRemoveObjectFromInventory(INVENTORY_STORE, gone, 1) ;
+        }
     }
 }
 

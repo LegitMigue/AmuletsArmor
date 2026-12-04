@@ -369,16 +369,19 @@ static T_void IForgetOffer(T_word16 index)
             (G_offers.count - index) * sizeof(G_offers.offer[0])) ;
 }
 
-T_void DifficultyShopKeep(T_word16 objectType)
+T_word16 DifficultyShopKeep(T_word16 objectType)
 {
-    T_word16 i ;
+    T_word16 i, gone = 0 ;
 
     for (i=0; i<G_offers.count; i++)
         if (G_offers.offer[i] == objectType)
-            return ;
-    if (G_offers.count == MOST_OFFERS)
+            return 0 ;
+    if (G_offers.count == MOST_OFFERS) {
+        gone = G_offers.offer[0] ;
         IForgetOffer(0) ;
+    }
     G_offers.offer[G_offers.count++] = objectType ;
+    return gone ;
 }
 
 T_void DifficultyShopBought(T_word16 objectType)
