@@ -522,11 +522,15 @@ T_void LootStockStore(T_void)
     T_word32 mission = DifficultyShopStocked() ;
     T_word16 i, type ;
 
-    if (level == 0)
-        return ;
+    /* What was kept is on sale whatever the last mission was. */
     for (i=0; (type = DifficultyShopOffer(i)) != 0; i++)
         if (LootIsNew(type) && !InventoryHasItem(INVENTORY_STORE, type))
             StoreAddItem(type, 1) ;
+    /* A mission on Normal brings nothing. */
+    if (level == 0) {
+        DifficultyShopSetStocked(missions) ;
+        return ;
+    }
     /* Missions finished without a visit to the store bring theirs too. */
     if (missions > mission + 6)
         mission = missions - 6 ;
