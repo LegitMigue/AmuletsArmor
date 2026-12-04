@@ -943,14 +943,17 @@ E_Boolean TownUIFinishedQuest(T_word16 multiplayerStatus, T_byte8 numPlayers, T_
                 StatsAddCoin(COIN_TYPE_GOLD, rewardGold);
                 {
                     /* Harder difficulties pay more, while it fits. */
-                    T_word16 bonus = (T_word16)(DifficultyGoldBonus(rewardGold) +
+                    T_word32 bonus = DifficultyGoldBonus(rewardGold) +
                             ((T_word32)rewardGold *
-                                    SkillsValue(SKILL_GOLD)) / 100);
+                                    SkillsValue(SKILL_GOLD)) / 100;
 
+                    /* coins are added as a signed 16 bit number */
+                    if (bonus > 32767)
+                        bonus = 32767;
                     if ((bonus != 0) &&
                         ((T_sword32)StatsGetPlayerCoins(COIN_TYPE_GOLD) +
                          bonus <= STATS_MAX_COINS)) {
-                        StatsAddCoin(COIN_TYPE_GOLD, bonus);
+                        StatsAddCoin(COIN_TYPE_GOLD, (T_sword16)bonus);
                         MessageAdd("^009That includes your gold bonus.");
                     }
                 }
@@ -973,8 +976,10 @@ E_Boolean TownUIFinishedQuest(T_word16 multiplayerStatus, T_byte8 numPlayers, T_
              }
              */
             if (rewardExp != 0) {				
-                sprintf(stmp, "^009You have gained ^018%d ^009experience!",
-                        DifficultyExperience(rewardExp));
+                rewardExp = SkillsRaised(rewardExp, SKILL_QUEST_EXPERIENCE);
+                sprintf(stmp, "^009You have gained ^018%ld ^009experience!",
+                        (long)SkillsRaised(DifficultyExperience(rewardExp),
+                                SKILL_EXPERIENCE));
                 FormPush();
                 SoundPlayByNumber(2014, 255);
                 PromptDisplayMessage(stmp);

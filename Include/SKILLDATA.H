@@ -73,7 +73,7 @@ static const T_skill G_warriorSkills[] = {
         { { SKILL_JUMP, 8 } } },
     { "Rations", "25% less food and water used", CAMPAIGN, 1, 2, 3,
         { { SKILL_RATIONS, 25 } } },
-    { "Scavenger", "+10% chance of Torment objects", CAMPAIGN, 2, 0, 5,
+    { "Scavenger", "+10% chance of new objects", CAMPAIGN, 2, 0, 5,
         { { SKILL_LOOT, 10 } } },
     { "Haggler", "Pay 3% less when buying in the store", CAMPAIGN, 2, 1, 5,
         { { SKILL_PRICES, 3 } } },
@@ -168,7 +168,7 @@ static const T_skill G_explorerSkills[] = {
         { { SKILL_JUMP, 8 } } },
     { "Rations", "25% less food and water used", 2, 1, 2, 3,
         { { SKILL_RATIONS, 25 } } },
-    { "Treasure Nose", "+12% chance of Torment objects", 2, 2, 0, 5,
+    { "Treasure Nose", "+12% chance of new objects", 2, 2, 0, 5,
         { { SKILL_LOOT, 12 } } },
     { "Haggler", "Pay 3% less when buying in the store", 2, 2, 1, 5,
         { { SKILL_PRICES, 3 } } },
@@ -262,7 +262,7 @@ static const T_skill G_mageSkills[] = {
         { { SKILL_JUMP, 8 } } },
     { "Rations", "25% less food and water used", 2, 1, 2, 3,
         { { SKILL_RATIONS, 25 } } },
-    { "Scavenger", "+10% chance of Torment objects", 2, 2, 0, 5,
+    { "Scavenger", "+10% chance of new objects", 2, 2, 0, 5,
         { { SKILL_LOOT, 10 } } },
     { "Haggler", "Pay 3% less when buying in the store", 2, 2, 1, 5,
         { { SKILL_PRICES, 3 } } },
@@ -384,6 +384,61 @@ static const T_skill G_sacredSkills[] = {
         { { SKILL_MAGIC_DAMAGE, 2 } } },
     { "Zealot", "+12% damage above 90% health", 2, 4, 0, 3,
         { { SKILL_HALE_DAMAGE, 12 } } },
+} ;
+
+static const char *G_fortuneBranches[SKILL_BRANCHES] = {
+    "Wisdom", "Luck", "Commerce"
+} ;
+
+/* Everyone's tree: a point a rank for every class, and the last row too. */
+static const T_skill G_fortuneSkills[] = {
+    /* Wisdom */
+    { "Student", "+2% experience", 0, 0, 0, 10,
+        { { SKILL_EXPERIENCE, 2 } } },
+    { "Errands", "+5% experience from missions", 0, 0, 2, 5,
+        { { SKILL_QUEST_EXPERIENCE, 5 } } },
+    { "Giant Slayer", "+6% experience from strong foes", 0, 1, 0, 5,
+        { { SKILL_BIG_EXPERIENCE, 6 } } },
+    { "Chronicler", "+2% experience", 0, 1, 2, 5,
+        { { SKILL_EXPERIENCE, 2 } } },
+    { "Insight", "+2% mission experience, no limit", 0, 2, 1, 0,
+        { { SKILL_QUEST_EXPERIENCE, 2 } } },
+    { "Mentor", "+4% experience", 0, 3, 1, 5,
+        { { SKILL_EXPERIENCE, 4 } } },
+    { "Enlightened", "+20% experience, +30% from missions", 0, 4, 1, 1,
+        { { SKILL_EXPERIENCE, 20 }, { SKILL_QUEST_EXPERIENCE, 30 } } },
+
+    /* Luck */
+    { "Lucky", "+6% chance of new objects", 1, 0, 0, 10,
+        { { SKILL_LOOT, 6 } } },
+    { "Discerning", "+6% finds of your difficulty", 1, 0, 2, 5,
+        { { SKILL_FINE_LOOT, 6 } } },
+    { "Twin Finds", "3% that a find brings two", 1, 1, 0, 5,
+        { { SKILL_DOUBLE_LOOT, 3 } } },
+    { "Magpie", "+6% chance of new objects", 1, 1, 2, 5,
+        { { SKILL_LOOT, 6 } } },
+    { "Serendipity", "+2% new objects, no limit", 1, 2, 1, 0,
+        { { SKILL_LOOT, 2 } } },
+    { "Big Game", "+15% finds from strong foes", 1, 3, 1, 5,
+        { { SKILL_BIG_LOOT, 15 } } },
+    { "Charmed", "+25% new objects, +15% two", 1, 4, 1, 1,
+        { { SKILL_LOOT, 25 }, { SKILL_DOUBLE_LOOT, 15 } } },
+
+    /* Commerce */
+    { "Bargainer", "Pay 2% less in the store", 2, 0, 0, 5,
+        { { SKILL_PRICES, 2 } } },
+    { "Merchant", "Sell for 4% more", 2, 0, 2, 10,
+        { { SKILL_SELL, 4 } } },
+    { "Contracts", "+6% gold from missions", 2, 1, 0, 5,
+        { { SKILL_GOLD, 6 } } },
+    { "Connections", "20% of one more store offer", 2, 1, 2, 5,
+        { { SKILL_OFFERS, 20 } } },
+    { "Tycoon", "+3% mission gold, no limit", 2, 2, 1, 0,
+        { { SKILL_GOLD, 3 } } },
+    { "Fence", "Sell for 5% more", 2, 3, 1, 3,
+        { { SKILL_SELL, 5 } } },
+    { "Magnate", "+50% mission gold, pay 5% less", 2, 4, 1, 1,
+        { { SKILL_GOLD, 50 }, { SKILL_PRICES, 5 } } },
 } ;
 
 /****************************************************************************/

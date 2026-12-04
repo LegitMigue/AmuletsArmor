@@ -4252,7 +4252,14 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
 //printf("%d actually done.\n", damageAmt) ;  fflush(stdout) ;
                         if (ownerID == ObjectGetServerId(PlayerGetObject()))  {
                             if (!(type & EFFECT_DAMAGE_SPECIAL))
-                                StatsChangePlayerExperience(damageAmt);
+                                StatsChangePlayerExperience(
+                                    ((p_logic->hitPoints >=
+                                            LOOT_BIG_MONSTER) &&
+                                     CreatureTypeIsMonster(
+                                        (T_word16)p_logic->objectType)) ?
+                                            SkillsRaised(damageAmt,
+                                                SKILL_BIG_EXPERIENCE) :
+                                            damageAmt) ;
                             /* The skills that heal feed on monsters only, */
                             /* not on whatever else can be broken. */
                             if (meleeOfPlayer && CreatureTypeIsMonster(

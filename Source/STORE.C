@@ -1142,14 +1142,17 @@ T_word16 StoreGetBuyValue (T_inventoryItemStruct *p_inv)
             /* won't buy runes */
             buyValue=0;
         }
-        else if (LootIsNew(objtype))
-        {
-            /* plenty of these fall in Torment */
-            buyValue=(ObjectGetValue(p_inv->object))/10;
-        }
         else
         {
-            buyValue=(ObjectGetValue(p_inv->object))/3;
+            /* plenty of the new ones fall in Torment */
+            buyValue=(ObjectGetValue(p_inv->object))/
+                    (LootIsNew(objtype) ? 10 : 3);
+            if (SkillsValue(SKILL_SELL))
+            {
+                T_word32 more=SkillsRaised(buyValue,SKILL_SELL);
+
+                buyValue=(more>0xFFFF) ? 0xFFFF : (T_word16)more;
+            }
         }
     }
 

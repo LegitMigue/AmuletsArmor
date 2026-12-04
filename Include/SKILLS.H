@@ -3,8 +3,9 @@
 /****************************************************************************/
 /* Passive skills bought with points, one for each level, in trees by family
    of classes.  A character may buy in the other families' trees too, at twice
-   the price and without their last row.  The ranks are kept in a file of their
-   own beside each character (CHDATAnn.K). */
+   the price and without their last row.  The Fortune tree, of experience,
+   finds and trade, is everyone's.  The ranks are kept in a file of their own
+   beside each character (CHDATAnn.K). */
 #ifndef _SKILLS_H_
 #define _SKILLS_H_
 
@@ -16,7 +17,8 @@
 #define SKILL_COLUMNS           3
 #define SKILL_MAX_EFFECTS       3
 #define SKILLS_MAX              48      /* in one tree */
-#define SKILL_TREES             4       /* one for each family */
+#define SKILL_TREES             5       /* one for each family, and one more */
+#define SKILL_TREE_FORTUNE      4       /* everyone's own */
 #define SKILL_FOREIGN_COST      2       /* points a rank in another's tree */
 
 typedef enum {
@@ -89,6 +91,14 @@ typedef enum {
     SKILL_POTIONS,              /* % more from potions of health and mana */
     SKILL_SAVE_BOLT,            /* % that a bolt is not spent */
     SKILL_GOLD,                 /* % more gold from missions */
+    /* Experience, finds and trade */
+    SKILL_QUEST_EXPERIENCE,     /* % more experience for finishing a mission */
+    SKILL_BIG_EXPERIENCE,       /* % more experience from strong monsters */
+    SKILL_FINE_LOOT,            /* points of % that a find is of the level */
+    SKILL_DOUBLE_LOOT,          /* % that a find brings a second one */
+    SKILL_BIG_LOOT,             /* % more finds from strong monsters */
+    SKILL_SELL,                 /* % more when selling in the store */
+    SKILL_OFFERS,               /* % of one more offer after a mission */
     SKILL_EFFECT_UNKNOWN
 } E_skillEffect ;
 
@@ -113,6 +123,8 @@ E_Boolean SkillsHaveTree(T_void) ;
 T_void SkillsShowOwnTree(T_void) ;
 T_void SkillsShowNextTree(T_sword16 step) ;
 E_Boolean SkillsTreeIsForeign(T_void) ;
+/* TRUE for the tree that is everyone's. */
+E_Boolean SkillsTreeIsShared(T_void) ;
 /* Points a rank costs in the tree on show. */
 T_word16 SkillsRankCost(T_void) ;
 /* TRUE for a skill that only the tree's own family can have. */

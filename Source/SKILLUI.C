@@ -4,7 +4,7 @@
 /**
  * The screen where skill points are spent: one tab for each branch of the
  * tree, a row for each tier, and arrows in the title to turn to the other
- * families' trees.  It takes the place of the left panel of the town screens.
+ * trees.  It takes the place of the left panel of the town screens.
  *
  * @addtogroup SKILLUI
  * @brief Skill tree screen
@@ -52,7 +52,7 @@
 #define CLOSE_LEFT          196     /* the button HARDFORM puts there */
 #define CLOSE_RIGHT         206
 
-#define PAGE_PROFICIENCIES  SKILL_TREES     /* after the four trees */
+#define PAGE_PROFICIENCIES  SKILL_TREES     /* after the trees */
 #define PAGES               (SKILL_TREES + 1)
 #define PROF_ROWS           5
 #define PROF_WIDTH          99
@@ -344,7 +344,8 @@ static T_void IDraw(T_void)
         sprintf(line, "%s (%u points a rank)", SkillsTreeName(),
                 SkillsRankCost()) ;
     else
-        sprintf(line, "%s (your own)", SkillsTreeName()) ;
+        sprintf(line, "%s (%s)", SkillsTreeName(),
+                SkillsTreeIsShared() ? "open to all" : "your own") ;
     ITextCentred(TAB_LEFT, TITLE_RIGHT, TITLE_TOP + 3,
             SkillsHaveTree() ? line : SkillsTreeName(), INK_TITLE) ;
     if (SkillsHaveTree()) {

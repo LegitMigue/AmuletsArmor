@@ -41,7 +41,8 @@ typedef struct {
 typedef char skills_fit[((NUM_OF(G_warriorSkills) <= SKILLS_MAX) &&
         (NUM_OF(G_explorerSkills) <= SKILLS_MAX) &&
         (NUM_OF(G_mageSkills) <= SKILLS_MAX) &&
-        (NUM_OF(G_sacredSkills) <= SKILLS_MAX)) ? 1 : -1] ;
+        (NUM_OF(G_sacredSkills) <= SKILLS_MAX) &&
+        (NUM_OF(G_fortuneSkills) <= SKILLS_MAX)) ? 1 : -1] ;
 
 #define TREE(name, family) \
     { name, G_##family##Branches, G_##family##Skills, \
@@ -53,6 +54,7 @@ static const T_tree G_trees[SKILL_TREES] = {
     TREE("Explorer Skills", explorer),
     TREE("Mage Skills", mage),
     TREE("Sacred Skills", sacred),
+    TREE("Fortune Skills", fortune),
 } ;
 
 #define CLASS_BIT(name)     (1 << CLASS_##name)
@@ -136,9 +138,15 @@ static const T_tree *ITree(T_void)
     return (IShown() == NO_TREE) ? NULL : &G_trees[IShown()] ;
 }
 
+static E_Boolean IForeign(T_sword16 tree)
+{
+    return ((tree != IOwnTree()) && (tree != SKILL_TREE_FORTUNE)) ?
+            TRUE : FALSE ;
+}
+
 static T_word16 ICost(T_sword16 tree)
 {
-    return (tree == IOwnTree()) ? 1 : SKILL_FOREIGN_COST ;
+    return IForeign(tree) ? SKILL_FOREIGN_COST : 1 ;
 }
 
 T_void SkillsShowOwnTree(T_void)
@@ -154,7 +162,12 @@ T_void SkillsShowNextTree(T_sword16 step)
 
 E_Boolean SkillsTreeIsForeign(T_void)
 {
-    return (IShown() != IOwnTree()) ? TRUE : FALSE ;
+    return IForeign(IShown()) ;
+}
+
+E_Boolean SkillsTreeIsShared(T_void)
+{
+    return (IShown() == SKILL_TREE_FORTUNE) ? TRUE : FALSE ;
 }
 
 T_word16 SkillsRankCost(T_void)
@@ -414,6 +427,11 @@ static T_word32 IMost(E_skillEffect effect)
         case SKILL_FALL:            return 100 ;
         case SKILL_RATIONS:         return 75 ;
         case SKILL_EXPERIENCE:      return 60 ;
+        case SKILL_FINE_LOOT:       return 50 ; /* every find, at that */
+        case SKILL_DOUBLE_LOOT:     return 50 ;
+        /* with the 50 off a price, selling never pays more than buying */
+        case SKILL_SELL:            return 50 ;
+        case SKILL_OFFERS:          return 100 ;
         case SKILL_LIFE_ON_HIT:     return 40 ;
         case SKILL_MANA_SHIELD:     return 50 ;
         case SKILL_SAVE_BOLT:       return 75 ;
@@ -633,7 +651,7 @@ static E_Boolean IReadRanks(FILE *fp, T_sword16 tree, T_word16 count)
         p_skill = &G_trees[tree].skills[i] ;
         if ((p_skill->maxRank != 0) && (ranks[i] > p_skill->maxRank))
             continue ;
-        if ((tree != IOwnTree()) && (p_skill->tier == SKILL_TIERS - 1))
+        if (IForeign(tree) && (p_skill->tier == SKILL_TIERS - 1))
             continue ;
         G_ranks[tree][i] = ranks[i] ;
     }

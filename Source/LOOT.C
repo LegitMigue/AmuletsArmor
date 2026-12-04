@@ -33,7 +33,6 @@
 #define STORE_OFFERS        2       /* at most; there is always one */
 #define FIRST_NUMBER        2000    /* no object of the game from here to 2999 */
 #define REGEN_UNIT          50      /* of the game's, for each point shown */
-#define BIG_MONSTER         10000       /* hit points; drops three times as often */
 
 typedef enum {
     KIND_WEAPON,            /* power is the damage value */
@@ -428,8 +427,14 @@ static T_word32 IDice(T_void)
 static T_word16 IPick(T_word16 level)
 {
     T_word16 wanted, i, fewest = 0xFFFF, count = 0, chosen ;
+    E_Boolean own ;
 
-    wanted = (IDice() & 1) ? level : (T_word16)(1 + IDice() % level) ;
+    own = (IDice() & 1) ? TRUE : FALSE ;
+    /* skill can make more of the other half of the level too */
+    if (!own && SkillsValue(SKILL_FINE_LOOT) &&
+            (IDice() % 50 < SkillsValue(SKILL_FINE_LOOT)))
+        own = TRUE ;
+    wanted = own ? level : (T_word16)(1 + IDice() % level) ;
     for (i=0; i<NUM_ITEMS; i++)  {
         if ((ILevelOf(i) != wanted) || (G_dropped[i] > fewest))
             continue ;
@@ -462,11 +467,17 @@ T_void LootMonsterDied(
     if (level == DIFFICULTY_NORMAL)
         return ;
     chance = IChance(level) ;
-    if (hitPoints >= BIG_MONSTER)
+    if (hitPoints >= LOOT_BIG_MONSTER) {
         chance *= 3 ;
+        chance = SkillsRaised(chance, SKILL_BIG_LOOT) ;
+    }
     chance = SkillsRaised(chance, SKILL_LOOT) ;
-    if ((IDice() % 1000) < chance)
+    if ((IDice() % 1000) < chance) {
         ServerCreateObjectGlobal(IPick(level), x, y, z) ;
+        if (SkillsValue(SKILL_DOUBLE_LOOT) &&
+                (IDice() % 100 < SkillsValue(SKILL_DOUBLE_LOOT)))
+            ServerCreateObjectGlobal(IPick(level), x, y, z) ;
+    }
 }
 
 T_void LootLevelBegin(T_word32 mapNumber)
@@ -474,7 +485,8 @@ T_void LootLevelBegin(T_word32 mapNumber)
     ISeedDice(mapNumber) ;
 }
 
-/* What finishing a mission brings to the store: one or two new objects. */
+/* What finishing a mission brings to the store: one or two new objects, and
+   with skill one more. */
 static T_void INewOffers(T_word16 level, T_word32 state, E_Boolean last)
 {
     T_word16 offers = 0, tries, wanted, most, i, count, chosen, type ;
@@ -483,6 +495,9 @@ static T_void INewOffers(T_word16 level, T_word32 state, E_Boolean last)
     for (i=0; i<8; i++)
         IThrow(&state) ;
     most = (T_word16)(1 + IThrow(&state) % STORE_OFFERS) ;
+    if (SkillsValue(SKILL_OFFERS) &&
+            (IThrow(&state) % 100 < SkillsValue(SKILL_OFFERS)))
+        most++ ;
     for (tries=0; (tries<200) && (offers<most); tries++) {
         wanted = (IThrow(&state) & 1) ? level :
                 (T_word16)(1 + IThrow(&state) % level) ;

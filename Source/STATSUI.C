@@ -586,6 +586,13 @@ static T_void ISpecial(T_void)
         { SKILL_POTIONS,            "Potions",          "+%lu%%" },
         { SKILL_SAVE_BOLT,          "Bolts spared",     "%lu%%" },
         { SKILL_GOLD,               "Mission gold",     "+%lu%%" },
+        { SKILL_QUEST_EXPERIENCE,   "Mission exp",      "+%lu%%" },
+        { SKILL_BIG_EXPERIENCE,     "Strong foe exp",   "+%lu%%" },
+        { SKILL_BIG_LOOT,           "Strong foe finds", "+%lu%%" },
+        { SKILL_FINE_LOOT,          "Finer finds",      "+%lu%%" },
+        { SKILL_DOUBLE_LOOT,        "Double finds",     "%lu%%" },
+        { SKILL_SELL,               "Selling",          "+%lu%%" },
+        { SKILL_OFFERS,             "One more offer",   "%lu%%" },
     } ;
     T_word16 i, more = 0 ;
 

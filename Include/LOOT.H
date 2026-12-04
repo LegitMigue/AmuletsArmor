@@ -47,6 +47,9 @@ T_word32 LootDropChance(T_void) ;
 
 T_word16 LootBowPower(T_word16 objectType) ;
 
+/* Hit points of a strong monster: it drops three times as often. */
+#define LOOT_BIG_MONSTER    10000
+
 /* Where they come from, on Torment only. */
 T_void LootMonsterDied(
            T_word16 hitPoints,
