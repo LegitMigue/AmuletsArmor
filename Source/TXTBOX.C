@@ -1064,6 +1064,13 @@ T_void TxtboxSetData (T_TxtboxID TxtboxID, T_byte8 *string)
     DebugRoutine ("TxtboxSetData");
     p_Txtbox=(T_TxtboxStruct *)TxtboxID;
 
+    /* A side panel may still count as open after a message box has taken
+       its boxes away; DOS did not mind writing to none. */
+    if (p_Txtbox == NULL) {
+        DebugEnd();
+        return;
+    }
+
     /* delete old data string */
     MemFree (p_Txtbox->data);
     MemCheck (304);
@@ -1113,6 +1120,13 @@ T_void TxtboxSetNData (T_TxtboxID TxtboxID, T_byte8 *string, T_word32 len)
     T_byte8 val;
     DebugRoutine ("TxtboxSetData");
     p_Txtbox=(T_TxtboxStruct *)TxtboxID;
+
+    /* A side panel may still count as open after a message box has taken
+       its boxes away; DOS did not mind writing to none. */
+    if (p_Txtbox == NULL) {
+        DebugEnd();
+        return;
+    }
 
     /* delete old data string */
     MemFree (p_Txtbox->data);
