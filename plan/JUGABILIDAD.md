@@ -255,3 +255,10 @@ Corregido:
 - Con los cuerpos durando 5 minutos, los generadores de monstruos y las invocaciones los seguían contando: la reaparición se frenaba. Ahora dejan de contar al minuto, como en el original.
 - Bajar por la lista de mensajes no volvía a mostrar los que ya se habían ido.
 - Dos lecturas de números escribían fuera de su sitio (`stepdown` en `config.ini` y órdenes del modo dios).
+
+## Árbol de Fortuna (4 dic)
+
+Quinto árbol, de todas las clases a 1 punto por rango: experiencia, botín y comercio (ver `plan/HABILIDADES.md`). El tope de
+experiencia por habilidades y objetos pasa de +60 % a +150 %. El aviso de experiencia al completar una misión ya cuenta
+las habilidades. En `CHDATAnn.K` va como un árbol más; los archivos anteriores se leen igual, pero una versión anterior
+del juego no lee los nuevos.

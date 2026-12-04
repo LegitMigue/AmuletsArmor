@@ -24,7 +24,7 @@ Cada árbol tiene 7 más, marcadas con ★: cambian cómo funciona el personaje 
 
 ## Árboles de otras familias
 
-Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del título de la pantalla pasan de uno a otro.
+Cualquier clase puede comprar en los cuatro árboles de familia (y en el de Fortuna, más abajo). Las flechas `<` `>` del título de la pantalla pasan de uno a otro.
 
 - En el árbol de tu familia cada rango cuesta 1 punto; en los otros tres, **2 puntos**.
 - La habilidad de la última fila de cada rama es **solo para su familia**.
@@ -40,7 +40,11 @@ Cualquier clase puede comprar en los cuatro árboles. Las flechas `<` `>` del t�
 | Salto | +40 % |
 | Aguante a caídas | +100 % |
 | Ahorro de comida y agua | 75 % |
-| Experiencia | +60 % |
+| Experiencia | +150 % |
+| Objetos de la dificultad jugada (por habilidades) | +50 puntos |
+| Que un hallazgo traiga dos | 50 % |
+| Precio de venta | +50 % |
+| Una oferta más en la tienda | 100 % |
 | Vida recuperada por golpe | 4 % |
 | Reducción de daño | 75 % |
 | Ahorro de maná | 50 % |
@@ -79,6 +83,50 @@ para todas las clases; lo que tu clase ya tiene sale como *your class*.
 | Exploradores | Rogue, Archer | hecho |
 | Magos | Mage, Warlock, Magician | hecho |
 | Sagrados | Priest, Paladin | hecho |
+
+## Fortuna (para todas las clases)
+
+Árbol de experiencia, botín y comercio. Todas las clases pagan **1 punto por rango** y pueden comprar también la última
+fila. Se llega con las flechas `<` `>` del título.
+
+### Wisdom (experiencia)
+
+| Fila | Habilidad | Rangos | Cada rango |
+|---|---|---|---|
+| 1 | Student | 10 | +2 % experiencia |
+| 1 | Errands | 5 | +5 % de la experiencia que da completar una misión |
+| 2 | Giant Slayer | 5 | +6 % experiencia al golpear monstruos fuertes (10.000 de vida base o más) |
+| 2 | Chronicler | 5 | +2 % experiencia |
+| 3 | Insight | sin límite | +2 % experiencia de misión |
+| 4 | Mentor | 5 | +4 % experiencia |
+| 5 | Enlightened | 1 | +20 % experiencia, +30 % experiencia de misión |
+
+### Luck (botín, desde Hard)
+
+| Fila | Habilidad | Rangos | Cada rango |
+|---|---|---|---|
+| 1 | Lucky | 10 | +6 % de probabilidad de objetos nuevos |
+| 1 | Discerning | 5 | +6 puntos a que el objeto sea de la dificultad jugada (sin habilidad, la mitad) |
+| 2 | Twin Finds | 5 | 3 % de que un hallazgo traiga dos |
+| 2 | Magpie | 5 | +6 % de probabilidad de objetos nuevos |
+| 3 | Serendipity | sin límite | +2 % de probabilidad de objetos nuevos |
+| 4 | Big Game | 5 | +15 % de probabilidad con monstruos fuertes |
+| 5 | Charmed | 1 | +25 % de objetos nuevos, +15 % de que sean dos |
+
+### Commerce (comercio)
+
+| Fila | Habilidad | Rangos | Cada rango |
+|---|---|---|---|
+| 1 | Bargainer | 5 | pagas un 2 % menos |
+| 1 | Merchant | 10 | vendes por un 4 % más |
+| 2 | Contracts | 5 | +6 % de oro en las recompensas de misión |
+| 2 | Connections | 5 | 20 % de una oferta más en la tienda tras cada misión (no en Normal) |
+| 3 | Tycoon | sin límite | +3 % de oro de misión |
+| 4 | Fence | 3 | vendes por un 5 % más |
+| 5 | Magnate | 1 | +50 % de oro de misión, pagas un 5 % menos |
+
+El precio de venta nunca pasa de lo que cuesta comprar. Las gemas, los anillos de tesoro, las bolsas de oro y los virotes
+se venden como antes.
 
 ## Guerreros
 
