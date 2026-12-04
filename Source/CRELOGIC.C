@@ -4711,7 +4711,8 @@ static E_Boolean IDeathFastDisappear(
     return deathIsDone ;
 }
 
-#define DEATH_LOGIC_TIME_TO_DECAY      (60*70)  /* One minute to decay */
+#define DEATH_LOGIC_TIME_TO_DECAY      (5*60*70)  /* Five minutes to
+                                          decay; one in the original */
 static E_Boolean IDeathDecay(
                      T_creatureState *p_creature,
                      T_creatureLogic *p_logic,
