@@ -28,6 +28,16 @@ extern T_sword16 VIEW3D_CLIP_RIGHT ;
 
 extern T_byte8 P_shadeIndex[16384] ;
 
+/* The column (counted as VIEW3D_CLIP_LEFT is) and row of the view where a
+   point of the world is seen; FALSE if it is not in front of the player.
+   Coordinates are 16.16, as objects keep them. */
+E_Boolean View3dProjectPoint(
+              T_sword32 x,
+              T_sword32 y,
+              T_sword32 z,
+              T_sword32 *p_column,
+              T_sword32 *p_row) ;
+
 T_void View3dInitialize(T_void) ;
 
 T_void View3dSetView(

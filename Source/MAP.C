@@ -14,6 +14,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "HITSHOW.H"
 #include "LOOT.H"
 #include "3D_COLLI.H"
 #include "3D_IO.H"
@@ -297,6 +298,7 @@ MemFree(p_memTest) ;
     CreaturesCheck() ;
     HordeSpawn() ;
     LootLevelBegin(mapNumber) ;
+    HitShowClear() ;
 
     /* Get our lighting table. */
     G_mapLightTable = LightTableLoad(mapNumber) ;

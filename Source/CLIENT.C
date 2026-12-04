@@ -19,6 +19,7 @@
  *<!-----------------------------------------------------------------------*/
 #include <ctype.h>
 #include <malloc.h>
+#include "HITSHOW.H"
 #include "LOOT.H"
 #include "3D_COLLI.H"
 #include "ACTIVITY.H"
@@ -820,6 +821,8 @@ T_void ClientHandleOverlay(
     }
 
     EffectDrawEffectIcons (left, right, top, bottom);
+
+    HitShowDraw();
 
     /* Draw the messages at the top. */
     MessageDraw(left+2, top+2, 10, COLOR_WHITE) ;

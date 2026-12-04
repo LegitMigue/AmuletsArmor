@@ -10,6 +10,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "HITSHOW.H"
 #include "LOOT.H"
 #include "3D_COLLI.H"
 #include "3D_IO.H"
@@ -4217,6 +4218,21 @@ printf("Creature %d (%d) takes damage %d (was health %d) by %s\n",
                             damageAmt = SkillsRaised(damageAmt,
                                     SKILL_FINISHING_DAMAGE) ;
                     }
+
+                    /* The figure of the blow, as the player deals it, */
+                    /* before the difficulty has its say. */
+                    if ((damageAmt) &&
+                        (G_dealingItemBlows ||
+                         (ownerID == ObjectGetServerId(PlayerGetObject()))) &&
+                        (!(type & EFFECT_DAMAGE_SPECIAL)))
+                        HitShowDealt(p_obj, damageAmt,
+                                (meleeOfPlayer && StatsHitWasCritical()) ?
+                                        StatsCriticalPercent() :
+                                ((G_playerProjectile !=
+                                        PROJECTILE_NOT_THE_PLAYERS) &&
+                                 (ownerID ==
+                                        ObjectGetServerId(PlayerGetObject()))) ?
+                                        StatsProjectileCriticalPercent() : 0) ;
 
                     /* On harder difficulties the player's blows count */
                     /* for less, as if the creature had more health. */

@@ -4043,6 +4043,33 @@ T_void IDrawTextureColumnNew(
  *  wall runs.
  *
  *<!-----------------------------------------------------------------------*/
+E_Boolean View3dProjectPoint(
+              T_sword32 x,
+              T_sword32 y,
+              T_sword32 z,
+              T_sword32 *p_column,
+              T_sword32 *p_row)
+{
+    T_sword32 relX, relY, ahead, aside, invD ;
+
+    relX = x - PlayerGetX() ;
+    relY = y - PlayerGetY() ;
+    ahead = MultAndShift16(relX, G_3dCosPlayerAngle) -
+            MultAndShift16(relY, G_3dSinPlayerAngle) ;
+    if ((ahead>>16) < 8)
+        return FALSE ;
+    aside = MultAndShift16(relX, G_3dSinPlayerAngle) +
+            MultAndShift16(relY, G_3dCosPlayerAngle) ;
+    aside = (T_sword32)(((double)aside * 65536.0) / G_fovTanHalf) ;
+    invD = MathInvDistanceLookup(((ahead>>16) < MATH_MAX_DISTANCE) ?
+            (ahead>>16) : MATH_MAX_DISTANCE-1) ;
+    *p_column = VIEW3D_HALF_WIDTH - MultAndShift32(aside, invD) ;
+    if ((*p_column < VIEW3D_CLIP_LEFT) || (*p_column >= VIEW3D_CLIP_RIGHT))
+        return FALSE ;
+    *p_row = VIEW3D_HALF_HEIGHT + MultAndShift32(G_eyeLevel32 - z, invD) ;
+    return TRUE ;
+}
+
 T_void IFindObjects(T_void)
 {
     T_word16 i ;

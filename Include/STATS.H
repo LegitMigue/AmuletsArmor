@@ -444,6 +444,11 @@ T_word32 StatsGetPlayerTotalCarriedWealth(T_void);
 T_void StatsChangePlayerTotalCarriedWealth(T_sword32 amount);
 T_void StatsDrawCharacterPortrait(T_word16 x1, T_word16 y1);
 
+/* What a critical hit multiplies by, in %. */
+T_word32 StatsCriticalPercent (T_void);
+/* The same for the last bolt or spell, 0 if it was not critical. */
+T_word32 StatsProjectileCriticalPercent (T_void);
+
 E_Boolean StatsHitWasCritical(T_void);
 E_effectDamageType StatsGetPlayerDamageType(T_void);
 

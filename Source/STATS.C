@@ -11,6 +11,7 @@
  * @{
  *
  *<!-----------------------------------------------------------------------*/
+#include "HITSHOW.H"
 #include "BANNER.H"
 #include "CLIENT.H"
 #include "COLOR.H"
@@ -51,6 +52,8 @@ static E_Boolean G_success=FALSE;
 static E_Boolean G_statsLCSuccess=FALSE;
 static E_Boolean G_playNextHurtSound=TRUE;
 static E_Boolean G_hitWasCritical=FALSE;
+/* What the last bolt or spell was multiplied by, in %, or 0. */
+static T_word32 G_projectileCritical=0;
 static E_statsClassType G_charTypeSelected=CLASS_CITIZEN;
 
 #define NO_CHARACTER_LOADED   0xFF
@@ -1364,6 +1367,7 @@ T_void StatsTakeDamage (T_word16 type, T_word16 amt)
         }
 
         /* take damage specified by amt */
+        HitShowTaken (amt);
         StatsChangePlayerHealth (-amt);
 
         /* reorient the player's view a little */
@@ -2634,19 +2638,30 @@ T_word32 StatsProjectileCritical (T_word32 damage, E_Boolean isBolt)
 {
     unsigned long long hard = damage;
 
+    G_projectileCritical = 0;
     if (isBolt) {
         T_word32 chance = (ICriticalIn200() *
                 SkillsValue(SKILL_BOLT_CRITICAL)) / 100;
 
-        if ((chance != 0) && ((T_word32)(rand() % 200) < chance))
-            hard = (hard * ICriticalPercent()) / 100;
+        if ((chance != 0) && ((T_word32)(rand() % 200) < chance)) {
+            G_projectileCritical = ICriticalPercent();
+            hard = (hard * G_projectileCritical) / 100;
+        }
     } else {
         T_word32 chance = SkillsValue(SKILL_SPELL_CRITICAL);
 
-        if ((chance != 0) && ((T_word32)(rand() % 100) < chance))
+        if ((chance != 0) && ((T_word32)(rand() % 100) < chance)) {
+            G_projectileCritical = 200;
             hard *= 2;
+        }
     }
     return (hard > STATS_MAX_BLOW) ? STATS_MAX_BLOW : (T_word32)hard;
+}
+
+
+T_word32 StatsProjectileCriticalPercent (T_void)
+{
+    return G_projectileCritical;
 }
 
 
@@ -2794,6 +2809,12 @@ static T_word32 ICriticalPercent(T_void)
         percent += (StatsGetPlayerAttribute(ATTRIBUTE_STEALTH) *
                 SkillsValue(SKILL_STEALTH_CRITICAL)) / 100;
     return 200 + percent + SkillsValue(SKILL_CRITICAL_DAMAGE);
+}
+
+
+T_word32 StatsCriticalPercent (T_void)
+{
+    return ICriticalPercent();
 }
 
 
