@@ -20,6 +20,9 @@ T_void TrueColorSetEnabled(E_Boolean enabled) ;
 
 /* Forgets the notes for the 3D view, which is about to be drawn again.
    p_view is its top left pixel in the frame buffer. */
+/* Pixels drawn over the view show their plain palette color. */
+T_void TrueColorCover(const T_byte8 *p_pixel, T_word32 count) ;
+
 T_void TrueColorBeginView(
            const T_byte8 *p_view,
            T_word16 width,

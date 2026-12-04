@@ -517,6 +517,14 @@ T_void TrueColorRow(
     }
 }
 
+T_void TrueColorCover(const T_byte8 *p_pixel, T_word32 count)
+{
+    T_word16 *p_note = INoteAt(p_pixel, count, 1) ;
+
+    if (p_note != NULL)
+        memset(p_note, 0, sizeof(T_word16) * count) ;
+}
+
 E_Boolean TrueColorPrepare(
               const T_byte8 *p_screen,
               const T_byte8 *p_palette)

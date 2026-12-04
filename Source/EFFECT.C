@@ -19,6 +19,7 @@
 #include "CONTROL.H"
 #include "CSYNCPCK.H"
 #include "EFFECT.H"
+#include "OVERDRAW.H"
 #include "INVENTOR.H"
 #include "MEMORY.H"
 #include "MESSAGE.H"
@@ -863,7 +864,9 @@ T_void EffectUpdateAllPlayerEffects (T_void)
 }
 
 
-/* routine displays all in effect icons */
+/* routine displays all in effect icons: small, in a row from the lower
+   right corner of the view, just above the experience bar, going up a row
+   past the middle. */
 T_void EffectDrawEffectIcons (T_word16 left,
                               T_word16 right,
                               T_word16 top,
@@ -874,13 +877,18 @@ T_void EffectDrawEffectIcons (T_word16 left,
 	T_byte8 *p_pic ;
     T_bitmap *p_bitmap;
 	T_resource res ;
-    T_word16 time;
-    T_sword16 x,y;
+    T_word16 time, scale;
+    T_sword32 x,y,width,height;
+    E_Boolean dim;
 
     DebugRoutine ("EffectDrawEffectIcons");
 
-    x=right-26;
-    y=bottom-22;
+    /* two fifths of the size of the rest of the screen */
+    scale=(T_word16)((G_uiScale*2+2)/5);
+    if (scale<1) scale=1;
+    x=OverDrawWidth()-2*G_uiScale;
+    /* the level, below, overlaps the last rows of the view */
+    y=OverDrawHeight()-4*G_uiScale;
 
     /* cycle through all effects and draw icons */
     element=DoubleLinkListGetFirst (G_playerEffectsList);
@@ -897,39 +905,27 @@ T_void EffectDrawEffectIcons (T_word16 left,
 	        res = p_effect->p_effectpic;
             p_pic = PictureLockQuick (res);
             p_bitmap=PictureToBitmap(p_pic);
+            width=(T_sword32)p_bitmap->sizex*scale;
+            height=(T_sword32)p_bitmap->sizey*scale;
 
-//            printf ("l=%d r=%d t=%d b=%d\n",left,right,top,bottom);
-//            printf ("drawing @ %d, %d\n",x,y);
-//            fflush (stdout);
-
+            if (x-width < OverDrawWidth()/2)
+            {
+                x=OverDrawWidth()-2*G_uiScale;
+                y-=height+2*scale;
+            }
+            x-=width;
 
             /* duration < 700 ticks, flash icon */
-            if (p_effect->duration < 700)
+            dim=FALSE;
+            if ((p_effect->duration < 700) && (p_effect->duration != 0))
             {
                 time=(700-p_effect->duration)/10;
-
-                if (p_effect->duration % 55 > time )
-                {
-                    GrDrawShadedAndMaskedBitmap (p_bitmap, x+3, y+2, 0);
-                    GrDrawBitmapMasked(p_bitmap, x, y) ;
-                }
-                else
-                {
-                    GrDrawShadedAndMaskedBitmap (p_bitmap, x+3, y+2, 0);
-                    GrDrawShadedAndMaskedBitmap (p_bitmap, x, y, 100);
-                }
+                if (p_effect->duration % 55 <= time) dim=TRUE;
             }
-            else
-            {
-                GrDrawShadedAndMaskedBitmap (p_bitmap, x+3, y+2, 0);
-                GrDrawBitmapMasked(p_bitmap, x, y) ;
-            }
-            y-=21;
-            if (y<top)
-            {
-                y=bottom-22;
-                x-=25;
-            }
+            OverDrawBitmap (p_bitmap, x+scale, y-height+scale, scale, 0);
+            OverDrawBitmap (p_bitmap, x, y-height, scale,
+                    dim ? 100 : OVERDRAW_AS_IS);
+            x-=2*scale;
 		    PictureUnlock(res) ;
         }
         element=DoubleLinkListElementGetNext(element);
