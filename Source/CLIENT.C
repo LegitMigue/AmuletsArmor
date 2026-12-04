@@ -1687,14 +1687,14 @@ T_void ClientHandleKeyboard(E_keyboardEvent event, T_word16 scankey)
                         /*******************/
                         if (ClientIsGod()) {
                             if (strncmp(G_message, "@goto", 5) == 0) {
-                                sscanf(G_message + 5, "%d%d%d%d", &x, &y,
+                                sscanf(G_message + 5, "%hd%hd%hd%hu", &x, &y,
                                         &height, &angle);
                                 PlayerTeleport(x, y, angle);
                             } else if (strncmp(G_message, "@jump", 5) == 0) {
-                                sscanf(G_message + 5, "%d", &x);
+                                sscanf(G_message + 5, "%hd", &x);
                                 ClientSetNextPlace(x, 0);
                             } else if (strncmp(G_message, "@play", 5) == 0) {
-                                sscanf(G_message + 5, "%d", &x);
+                                sscanf(G_message + 5, "%hd", &x);
                                 SoundPlayByNumber(x, 255);
                             } else if (strncmp(G_message, "@where", 6) == 0) {
                                 char buf[40];
@@ -1714,7 +1714,7 @@ T_void ClientHandleKeyboard(E_keyboardEvent event, T_word16 scankey)
                             }
 #if defined(_DEBUG)
                             else if (strncmp(G_message, "@heap", 5) == 0) {
-                                sscanf(G_message + 5, "%d", &x);
+                                sscanf(G_message + 5, "%hd", &x);
                                 if (x) {
                                     MessageAdd("Heap Check On");
                                     DebugHeapOn();
@@ -1735,7 +1735,7 @@ T_void ClientHandleKeyboard(E_keyboardEvent event, T_word16 scankey)
                             } else if (strncmp(G_message, "@create", 7) == 0) {
                                 if (!InventoryObjectIsInMouseHand()) {
                                     y = 0;
-                                    sscanf(G_message + 7, "%d%d", &x, &y);
+                                    sscanf(G_message + 7, "%hd%hd", &x, &y);
                                     Effect(EFFECT_CREATE_OBJECT,
                                             EFFECT_TRIGGER_NONE, y, /* Object acc data */
                                             0, x, /* Object type */

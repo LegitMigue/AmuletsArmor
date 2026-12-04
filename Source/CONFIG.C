@@ -136,7 +136,6 @@ T_void ConfigLoad(T_void)
     p_stepdown = INIFileGet(G_configINIFile, "engine", "stepdown") ;
 //printf("INI got: '%s'\n", p_stepdown) ;
     if (p_stepdown)  {
-        stepdown = sscanf(p_stepdown, "%d", &stepdown) ;
 stepdown = (*p_stepdown) - '0' ;
 //printf("stepdown = %d\n", stepdown) ;
     } else  {
