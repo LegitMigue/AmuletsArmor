@@ -825,7 +825,7 @@ T_void ClientHandleOverlay(
     HitShowDraw();
 
     /* Draw the messages at the top. */
-    MessageDraw(left+2, top+2, 10, COLOR_WHITE) ;
+    MessageDrawOverView() ;
 
     /* if a bow is being used, draw ammo counter */
     if ((InventoryWeaponIsBow()) && (!isGrabDrawn))

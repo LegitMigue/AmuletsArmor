@@ -18,6 +18,10 @@ T_void MessageScrollUp(T_void) ;
 
 T_void MessageScrollDown(T_void) ;
 
+/* The same over the 3D view, in smaller letters; to be called from its
+   overlay. */
+T_void MessageDrawOverView(T_void) ;
+
 T_void MessageDraw(
            T_word16 x,
            T_word16 y,

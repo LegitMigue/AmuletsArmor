@@ -17,12 +17,16 @@
 #include "GENERAL.H"
 #include "MESSAGE.H"
 #include "MEMORY.H"
+#include "OVERDRAW.H"
+#include "TICKER.H"
 #include "PICS.H"
 #include "TXTBOX.H"
 
 #define MAX_NUM_MESSAGES 50
 #define MAX_SIZE_MESSAGE 70
 #define MAX_VIEWED_MESSAGES 4
+/* How long a line stays on the view, in ticks of 70 a second. */
+#define MESSAGE_LASTS       (70*6)
 
 static E_Boolean G_alternateOutput=FALSE;
 static T_TxtboxID G_altOutputBox = NULL;
@@ -88,6 +92,12 @@ static T_byte8 *P_Messages[MAX_NUM_MESSAGES] ;
 /* new messages.  */
 static T_word16 G_realMessage = 0 ;
 
+/* When each place of G_Messages was written, and when the player last went
+   through the list, which shows old lines again. */
+static T_word32 G_messageTime[MAX_NUM_MESSAGES] ;
+static T_word32 G_lookedBack = 0 ;
+static E_Boolean G_lookingBack = FALSE ;
+
 /*-------------------------------------------------------------------------*
  * Routine:  MessageScrollUp
  *-------------------------------------------------------------------------*/
@@ -102,6 +112,8 @@ T_void MessageScrollUp(T_void)
     /* Scroll the message up one line. */
     if (G_currentMessage > 0)
         G_currentMessage-- ;
+    G_lookingBack = TRUE ;
+    G_lookedBack = TickerGet() ;
 
     DebugEnd() ;
 }
@@ -247,6 +259,91 @@ T_void MessageDraw(
     DebugEnd() ;
 }
 
+/* One line over the view, with its color codes. */
+static T_void IDrawOverLine(
+                  T_bitfont *p_font,
+                  const T_byte8 *p_line,
+                  T_sword32 x,
+                  T_sword32 y,
+                  T_word16 scale)
+{
+    T_byte8 part[MAX_SIZE_MESSAGE+1] ;
+    T_color color = G_extendedColors[7] ;
+    T_word16 length = 0, value, digits ;
+
+    for (;;)  {
+        if ((*p_line == '\0') || (*p_line == '^') ||
+                (length == MAX_SIZE_MESSAGE))  {
+            if (length != 0)  {
+                part[length] = '\0' ;
+                OverDrawText(p_font, part, x, y, scale, color) ;
+                x += (T_sword32)OverDrawTextWidth(p_font, part, scale) ;
+                length = 0 ;
+            }
+            if (*p_line != '^')
+                break ;
+            p_line++ ;
+            for (value=0, digits=0;
+                    (digits<3) && (*p_line>='0') && (*p_line<='9');
+                    digits++, p_line++)
+                value = (T_word16)(value*10 + (*p_line - '0')) ;
+            if ((digits != 0) && (value < MAX_EXTENDED_COLORS))
+                color = G_extendedColors[value] ;
+        } else if (*p_line < ' ')  {
+            p_line++ ;
+        } else {
+            part[length++] = *p_line++ ;
+        }
+    }
+}
+
+T_void MessageDrawOverView(T_void)
+{
+    T_resourceFile res ;
+    T_resource font ;
+    T_bitfont *p_font = NULL ;
+    T_word32 now = TickerGet() ;
+    T_word16 i, current, scale, slot ;
+    T_sword32 y ;
+
+    DebugRoutine("MessageDrawOverView") ;
+
+    if (G_lookingBack && (now - G_lookedBack >= MESSAGE_LASTS))  {
+        G_lookingBack = FALSE ;
+        /* Back to the latest lines. */
+        G_currentMessage = (G_numMessages > MAX_VIEWED_MESSAGES) ?
+                (T_word16)(G_numMessages - MAX_VIEWED_MESSAGES) : 0 ;
+    }
+    /* Three fifths of the size of the rest of the screen. */
+    scale = (T_word16)((G_uiScale*3 + 2)/5) ;
+    if (scale < 1)
+        scale = 1 ;
+    y = 2*G_uiScale ;
+
+    for (i=0, current=G_currentMessage;
+            (i<MAX_VIEWED_MESSAGES) && (current<G_numMessages);
+            i++, current++)  {
+        slot = (T_word16)((P_Messages[current] - &G_Messages[0][0]) /
+                (MAX_SIZE_MESSAGE+1)) ;
+        if (!G_lookingBack && (now - G_messageTime[slot] >= MESSAGE_LASTS))
+            continue ;
+        if (p_font == NULL)  {
+            res = ResourceOpen("sample.res") ;
+            font = ResourceFind(res, "FontTiny") ;
+            p_font = ResourceLock(font) ;
+        }
+        IDrawOverLine(p_font, P_Messages[current], 2*G_uiScale, y, scale) ;
+        y += (T_sword32)(p_font->height + 2)*scale ;
+    }
+
+    if (p_font != NULL)  {
+        ResourceUnlock(font) ;
+        ResourceClose(res) ;
+    }
+
+    DebugEnd() ;
+}
+
 /*-------------------------------------------------------------------------*
  * Routine:  MessageAdd
  *-------------------------------------------------------------------------*/
@@ -283,6 +380,7 @@ T_void MessageAdd(T_byte8 *p_string)
     }
 
     /* Add the new message. */
+    G_messageTime[G_realMessage] = TickerGet() ;
     /* Get a pointer to next message slot. */
     P_Messages[G_numMessages] = G_Messages[G_realMessage++] ;
 
