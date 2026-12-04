@@ -55,6 +55,11 @@ T_void CreatureGoSplat(
 
 T_void CreaturesAllOnOneTarget(T_word16 targetId);
 
+/* Dead creatures still lying past the time they lasted in the original. */
+T_word32 CreaturesCountLingeringBodies(
+             T_word16 objectType,
+             E_Boolean basicType) ;
+
 #ifdef SERVER_ONLY
 T_3dObject *CreatureLookForPlayer(T_3dObject *p_obj);
 #else

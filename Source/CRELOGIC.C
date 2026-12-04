@@ -4711,8 +4711,43 @@ static E_Boolean IDeathFastDisappear(
     return deathIsDone ;
 }
 
+#define DEATH_LOGIC_ORIGINAL_DECAY     (60*70)
 #define DEATH_LOGIC_TIME_TO_DECAY      (5*60*70)  /* Five minutes to
                                           decay; one in the original */
+
+/* Bodies that by now would be gone in the original.  What counts the objects
+   of a kind, to make no more than so many, leaves them out, so that the
+   longer stay holds nothing back. */
+T_word32 CreaturesCountLingeringBodies(
+             T_word16 objectType,
+             E_Boolean basicType)
+{
+    T_doubleLinkListElement element ;
+    T_creatureState *p_creature ;
+    T_word32 count = 0 ;
+    T_word32 now = SyncTimeGet() ;
+
+    DebugRoutine("CreaturesCountLingeringBodies") ;
+
+    if (basicType)
+        objectType &= OBJECT_TYPE_BASIC_MASK ;
+    for (element = DoubleLinkListGetFirst(G_creatureList) ;
+            element != DOUBLE_LINK_LIST_ELEMENT_BAD ;
+            element = DoubleLinkListElementGetNext(element))  {
+        p_creature = (T_creatureState *)DoubleLinkListElementGetData(element) ;
+        if ((p_creature->timeOfDeath != 0) &&
+                ((now - p_creature->timeOfDeath) >=
+                        DEATH_LOGIC_ORIGINAL_DECAY) &&
+                ((basicType ? ObjectGetBasicType(p_creature->p_obj) :
+                        ObjectGetType(p_creature->p_obj)) == objectType))
+            count++ ;
+    }
+
+    DebugEnd() ;
+
+    return count ;
+}
+
 static E_Boolean IDeathDecay(
                      T_creatureState *p_creature,
                      T_creatureLogic *p_logic,

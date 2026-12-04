@@ -17,6 +17,7 @@
 #include "MEMORY.H"
 #include "OBJECT.H"
 #include "HORDE.H"
+#include "CRELOGIC.H"
 #include "OBJGEN.H"
 #include "SYNCMEM.H"
 #include "SYNCTIME.H"
@@ -453,10 +454,13 @@ static T_void IGeneratorGenerate(T_objectGenerator *p_generator)
     /* Can this generator create more? */
     if (p_generator->maxGenerate != 0)  {
         /* Are there already too many objects with same type? */
-        if (ObjectsCountType(p_generator->objectType) <
+        if (ObjectsCountType(p_generator->objectType) -
+                CreaturesCountLingeringBodies(p_generator->objectType, FALSE) <
             p_generator->maxObjectsOfThisType)  {
             /* Are there already too many basic objects? */
-            if (ObjectsCountBasicType(p_generator->objectType) <
+            if (ObjectsCountBasicType(p_generator->objectType) -
+                    CreaturesCountLingeringBodies(p_generator->objectType,
+                            TRUE) <
                 p_generator->maxLikeObjects)  {
                 p_obj = ObjectCreate() ;
                 DebugCheck(p_obj != NULL) ;
