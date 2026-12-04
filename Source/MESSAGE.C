@@ -98,6 +98,13 @@ static T_word32 G_messageTime[MAX_NUM_MESSAGES] ;
 static T_word32 G_lookedBack = 0 ;
 static E_Boolean G_lookingBack = FALSE ;
 
+/* The player going through the list sees again the lines that had gone. */
+T_void MessageShowAgain(T_void)
+{
+    G_lookingBack = TRUE ;
+    G_lookedBack = TickerGet() ;
+}
+
 /*-------------------------------------------------------------------------*
  * Routine:  MessageScrollUp
  *-------------------------------------------------------------------------*/
@@ -112,8 +119,7 @@ T_void MessageScrollUp(T_void)
     /* Scroll the message up one line. */
     if (G_currentMessage > 0)
         G_currentMessage-- ;
-    G_lookingBack = TRUE ;
-    G_lookedBack = TickerGet() ;
+    MessageShowAgain() ;
 
     DebugEnd() ;
 }

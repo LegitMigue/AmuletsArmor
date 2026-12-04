@@ -671,6 +671,7 @@ T_void ClientCheckScrolling(T_void)
 
         if (KeyMapGetScan(KEYMAP_SCROLL_MSG_DOWN)==TRUE)  {
             MessageScrollDown() ;
+            MessageShowAgain() ;
             /* Only allow the scrolling of about 4 items per second. */
             nextAttempt = time+timeNext ;
         }
