@@ -247,3 +247,11 @@ nivel, y el número del nivel en su extremo derecho. No tapa la vista.
 - **Tienda.** Cada misión completada añade 1 o 2 objetos nuevos, que se quedan hasta comprarlos; como mucho 12 (sale el más antiguo). Se guardan en `CHDATAnn.P`.
 - **Cuerpos.** Tardan 5 minutos en desaparecer (1 en el original).
 - **Mensajes.** En la vista 3D son más pequeños y desaparecen a los 6 segundos; al recorrer la lista con sus teclas vuelven a verse.
+
+## Repaso completo (4 dic, tarde)
+
+Corregido:
+- Tras una misión en Normal, las ofertas guardadas dejaban de salir en la tienda.
+- Con los cuerpos durando 5 minutos, los generadores de monstruos y las invocaciones los seguían contando: la reaparición se frenaba. Ahora dejan de contar al minuto, como en el original.
+- Bajar por la lista de mensajes no volvía a mostrar los que ya se habían ido.
+- Dos lecturas de números escribían fuera de su sitio (`stepdown` en `config.ini` y órdenes del modo dios).
