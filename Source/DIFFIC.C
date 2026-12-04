@@ -208,6 +208,17 @@ typedef struct {
 } T_progress ;
 
 static T_progress G_progress ;
+
+/* What the store offers, kept after the shop level in the file. */
+#define MOST_OFFERS         12
+
+typedef struct {
+    T_word32 stocked ;          /* missions whose offers are in */
+    T_word16 count ;
+    T_word16 offer[MOST_OFFERS] ;   /* the oldest first */
+} T_offers ;
+
+static T_offers G_offers ;
 static E_Boolean G_haveCharacter = FALSE ;
 /* The level of the last mission finished, for what the store offers.  Kept
    after the rest in the file, where older files have nothing. */
@@ -315,6 +326,11 @@ T_word16 DifficultyShopLevel(T_void)
 
 T_word32 DifficultyShopSeed(T_void)
 {
+    return DifficultyShopSeedFor(G_progress.missions) ;
+}
+
+T_word32 DifficultyShopSeedFor(T_word32 missions)
+{
     const T_byte8 *p_name = StatsGetName() ;
     T_word32 seed = 2166136261UL ;
     T_word16 i ;
@@ -322,12 +338,58 @@ T_word32 DifficultyShopSeed(T_void)
     for (i=0; (i<STATS_CHARACTER_NAME_MAX_LENGTH) && p_name[i]; i++)
         seed = (seed ^ p_name[i]) * 16777619UL ;
     seed = (seed ^ (T_word32)StatsGetPlayerClassType()) * 16777619UL ;
-    seed = (seed ^ G_progress.missions) * 16777619UL ;
+    seed = (seed ^ missions) * 16777619UL ;
     return seed ? seed : 1 ;
+}
+
+T_word32 DifficultyShopMissions(T_void)
+{
+    return G_progress.missions ;
+}
+
+T_word32 DifficultyShopStocked(T_void)
+{
+    return G_offers.stocked ;
+}
+
+T_void DifficultyShopSetStocked(T_word32 missions)
+{
+    G_offers.stocked = missions ;
+}
+
+T_word16 DifficultyShopOffer(T_word16 index)
+{
+    return (index < G_offers.count) ? G_offers.offer[index] : 0 ;
+}
+
+static T_void IForgetOffer(T_word16 index)
+{
+    G_offers.count-- ;
+    memmove(G_offers.offer + index, G_offers.offer + index + 1,
+            (G_offers.count - index) * sizeof(G_offers.offer[0])) ;
+}
+
+T_void DifficultyShopKeep(T_word16 objectType)
+{
+    T_word16 i ;
+
+    for (i=0; i<G_offers.count; i++)
+        if (G_offers.offer[i] == objectType)
+            return ;
+    if (G_offers.count == MOST_OFFERS)
+        IForgetOffer(0) ;
+    G_offers.offer[G_offers.count++] = objectType ;
 }
 
 T_void DifficultyShopBought(T_word16 objectType)
 {
+    T_word16 i ;
+
+    for (i=0; i<G_offers.count; i++)
+        if (G_offers.offer[i] == objectType) {
+            IForgetOffer(i) ;
+            break ;
+        }
     if (!DifficultyShopWasBought(objectType) &&
             (G_progress.numBought < MOST_BOUGHT))
         G_progress.bought[G_progress.numBought++] = objectType ;
@@ -346,6 +408,7 @@ E_Boolean DifficultyShopWasBought(T_word16 objectType)
 T_void DifficultyProgressReset(T_void)
 {
     memset(&G_progress, 0, sizeof(G_progress)) ;
+    memset(&G_offers, 0, sizeof(G_offers)) ;
     G_haveCharacter = FALSE ;
     G_adventure = 0 ;
     G_shopLevel = 0 ;
@@ -371,6 +434,7 @@ T_void DifficultyProgressWrite(const T_byte8 *filename)
     fwrite(PROGRESS_MAGIC, 1, 4, fp) ;
     fwrite(&G_progress, sizeof(G_progress), 1, fp) ;
     fwrite(&G_shopLevel, sizeof(G_shopLevel), 1, fp) ;
+    fwrite(&G_offers, sizeof(G_offers), 1, fp) ;
     fclose(fp) ;
 }
 
@@ -397,6 +461,14 @@ T_void DifficultyProgressRead(const T_byte8 *filename)
             if ((fread(&G_shopLevel, sizeof(G_shopLevel), 1, fp) != 1) ||
                     (G_shopLevel >= DIFFICULTY_COUNT))
                 G_shopLevel = 0 ;
+            if ((fread(&G_offers, sizeof(G_offers), 1, fp) != 1) ||
+                    (G_offers.count > MOST_OFFERS)) {
+                /* From before offers were kept: only what the last
+                   mission brought can still be told. */
+                memset(&G_offers, 0, sizeof(G_offers)) ;
+                if (G_progress.missions != 0)
+                    G_offers.stocked = G_progress.missions - 1 ;
+            }
         }
         fclose(fp) ;
     }

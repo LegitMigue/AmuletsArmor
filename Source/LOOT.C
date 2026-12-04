@@ -474,15 +474,11 @@ T_void LootLevelBegin(T_word32 mapNumber)
     ISeedDice(mapNumber) ;
 }
 
-T_void LootStockStore(T_void)
+/* What finishing a mission brings to the store: one or two new objects. */
+static T_void INewOffers(T_word16 level, T_word32 state, E_Boolean last)
 {
-    T_word16 level = DifficultyShopLevel() ;
-    T_word32 state = DifficultyShopSeed() ;
     T_word16 offers = 0, tries, wanted, most, i, count, chosen, type ;
-    T_word16 offered[STORE_OFFERS] ;
 
-    if (level == 0)
-        return ;
     /* The first throws of a seed are much alike from one to the next. */
     for (i=0; i<8; i++)
         IThrow(&state) ;
@@ -500,19 +496,42 @@ T_void LootStockStore(T_void)
             if ((ILevelOf(i) == wanted) && (chosen-- == 0))
                 break ;
         type = ITEM_TYPE(i) ;
-        for (i=0; (i<offers) && (offered[i] != type); i++)
-            ;
-        if ((i < offers) || InventoryHasItem(INVENTORY_STORE, type))
+        if (InventoryHasItem(INVENTORY_STORE, type))
             continue ;
         /* The store drops what the character cannot use. */
         StoreAddItem(type, 1) ;
         if (!InventoryHasItem(INVENTORY_STORE, type))
             continue ;
-        offered[offers++] = type ;
-        /* One bought leaves its place empty. */
-        if (DifficultyShopWasBought(type))
+        offers++ ;
+        /* Bought before offers were kept. */
+        if (last && DifficultyShopWasBought(type))
             InventoryRemoveObjectFromInventory(INVENTORY_STORE, type, 1) ;
+        else
+            DifficultyShopKeep(type) ;
     }
+}
+
+T_void LootStockStore(T_void)
+{
+    T_word16 level = DifficultyShopLevel() ;
+    T_word32 missions = DifficultyShopMissions() ;
+    T_word32 mission = DifficultyShopStocked() ;
+    T_word16 i, type ;
+
+    if (level == 0)
+        return ;
+    for (i=0; (type = DifficultyShopOffer(i)) != 0; i++)
+        if (LootIsNew(type) && !InventoryHasItem(INVENTORY_STORE, type))
+            StoreAddItem(type, 1) ;
+    /* Missions finished without a visit to the store bring theirs too. */
+    if (missions > mission + 6)
+        mission = missions - 6 ;
+    while (mission < missions) {
+        mission++ ;
+        INewOffers(level, DifficultyShopSeedFor(mission),
+                (mission == missions) ? TRUE : FALSE) ;
+    }
+    DifficultyShopSetStocked(missions) ;
 }
 
 /** @} */

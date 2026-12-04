@@ -70,7 +70,15 @@ E_Boolean DifficultyMissionDone(T_void) ;
 T_word16 DifficultyShopLevel(T_void) ;
 /* The same until another mission is finished. */
 T_word32 DifficultyShopSeed(T_void) ;
-/* An offer bought is not offered again until then. */
+/* Missions finished, the last one whose offers the store has, and the seed
+   of the offers of one of them. */
+T_word32 DifficultyShopMissions(T_void) ;
+T_word32 DifficultyShopStocked(T_void) ;
+T_void DifficultyShopSetStocked(T_word32 missions) ;
+T_word32 DifficultyShopSeedFor(T_word32 missions) ;
+/* Offers stay until bought; past the most kept, the oldest goes. */
+T_void DifficultyShopKeep(T_word16 objectType) ;
+T_word16 DifficultyShopOffer(T_word16 index) ;     /* 0 past the last */
 T_void DifficultyShopBought(T_word16 objectType) ;
 E_Boolean DifficultyShopWasBought(T_word16 objectType) ;
 
