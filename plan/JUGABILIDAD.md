@@ -240,3 +240,10 @@ un personaje con varios miles de vida aguanta muchos.
 
 En el marco de madera entre la vista y el panel de abajo: una barra fina que se llena según se acerca el siguiente
 nivel, y el número del nivel en su extremo derecho. No tapa la vista.
+
+## Anillos, amuletos, tienda y vista (4 dic)
+
+- **8 anillos y 2 amuletos.** El archivo del personaje no cambia: los cuatro anillos y el amuleto nuevos se guardan en él como mochila, y `CHDATAnn.E` anota cuáles van puestos. Sin ese archivo aparecen en la mochila.
+- **Tienda.** Cada misión completada añade 1 o 2 objetos nuevos, que se quedan hasta comprarlos; como mucho 12 (sale el más antiguo). Se guardan en `CHDATAnn.P`.
+- **Cuerpos.** Tardan 5 minutos en desaparecer (1 en el original).
+- **Mensajes.** En la vista 3D son más pequeños y desaparecen a los 6 segundos; al recorrer la lista con sus teclas vuelven a verse.
