@@ -426,7 +426,7 @@ static T_word32 IMost(E_skillEffect effect)
         case SKILL_JUMP:            return 40 ;
         case SKILL_FALL:            return 100 ;
         case SKILL_RATIONS:         return 75 ;
-        case SKILL_EXPERIENCE:      return 60 ;
+        case SKILL_EXPERIENCE:      return 150 ;
         case SKILL_FINE_LOOT:       return 50 ; /* every find, at that */
         case SKILL_DOUBLE_LOOT:     return 50 ;
         /* with the 50 off a price, selling never pays more than buying */
